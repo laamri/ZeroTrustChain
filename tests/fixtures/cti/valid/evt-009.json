@@ -1,0 +1,39 @@
+{
+  "Event": {
+    "uuid": "9a46ae15-1c1d-5982-afef-dc3ee70b312e",
+    "info": "[SYNTHÉTIQUE ZTC] Compromission interne — diffusion restreinte au producteur",
+    "date": "2026-11-18",
+    "threat_level_id": "1",
+    "analysis": "2",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:red"
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "81754e87-ba5e-54b2-91fb-79a119281fc6",
+        "type": "ip-src",
+        "category": "Network activity",
+        "value": "198.51.100.77",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE] poste interne simulé"
+      },
+      {
+        "uuid": "3b50d982-b685-5dd8-875f-9649590859b5",
+        "type": "domain",
+        "category": "Network activity",
+        "value": "exfil-drop.example",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      }
+    ]
+  }
+}

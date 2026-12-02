@@ -1,0 +1,39 @@
+{
+  "Event": {
+    "uuid": "9b9d63ff-7bb4-5740-98b2-a8aae0f7bca9",
+    "info": "[SYNTHÉTIQUE ZTC] Contexte de campagne sans indicateur technique",
+    "date": "2026-11-15",
+    "threat_level_id": "4",
+    "analysis": "1",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:green"
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "e2220b0f-0a85-596e-8a48-01658715167e",
+        "type": "campaign-name",
+        "category": "Attribution",
+        "value": "SYNTH-PAPER-HERON",
+        "to_ids": false,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      },
+      {
+        "uuid": "f6b695c9-d015-53e8-b044-48d82c5be87a",
+        "type": "text",
+        "category": "Other",
+        "value": "Campagne fictive ciblant les services comptables ; lien avec evt-001 et evt-007.",
+        "to_ids": false,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      }
+    ]
+  }
+}

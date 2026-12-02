@@ -1,0 +1,117 @@
+{
+  "corpus": "ztc-cti-synthetique",
+  "version": "1.0.0",
+  "story": "SCRUM-17 / US-004",
+  "avertissement": "Données entièrement fictives. Domaines en .example (RFC 2606), IP des plages de documentation (RFC 5737 / RFC 3849), empreintes calculées sur des chaînes de texte inoffensives. Aucun indicateur réel, aucun malware.",
+  "marqueur_synthetique": {
+    "tag": "zerotrustchain:synthetic=\"true\"",
+    "prefixe_info": "[SYNTHÉTIQUE ZTC]"
+  },
+  "organisations": {
+    "A": {
+      "nom": "ZTC-SYNTH-ORG-A",
+      "uuid": "5a7e0001-2026-4c1d-8a00-00000000000a",
+      "role": "productrice : crée et publie les événements du corpus"
+    },
+    "B": {
+      "nom": "ZTC-SYNTH-ORG-B",
+      "uuid": "5a7e0001-2026-4c1d-8a00-00000000000b",
+      "role": "destinataire autorisée selon la restriction de chaque événement"
+    },
+    "C": {
+      "nom": "ZTC-SYNTH-ORG-C",
+      "uuid": "5a7e0001-2026-4c1d-8a00-00000000000c",
+      "role": "membre refusée : ne doit recevoir aucun événement du corpus"
+    }
+  },
+  "legende_resultats": {
+    "accepte": "événement valide, à partager selon ses restrictions",
+    "doublon": "valide pour MISP, mais doit être détecté comme doublon de l'événement cité",
+    "remplace": "version antérieure, remplacée par l'événement cité",
+    "correction": "nouvelle version qui remplace l'événement cité",
+    "faux_positif": "valide pour MISP, mais l'indicateur est volontairement faux : la plateforme ne doit pas l'affirmer malveillant",
+    "rejete": "doit être refusé par la validation (jamais chargé dans MISP)"
+  },
+  "fixtures": [
+    {
+      "id": "evt-001", "fichier": "valid/evt-001.json", "uuid": "558c4f1b-9203-5dcf-bc6f-d6a0d1e86275",
+      "scenario": "phishing : domaine, URL et IP avec first_seen/last_seen",
+      "resultat_attendu": "accepte", "tlp": "green",
+      "restrictions": { "producteur": "A", "autorises": ["B"], "refuses": ["C"] }
+    },
+    {
+      "id": "evt-002", "fichier": "valid/evt-002.json", "uuid": "900a9153-aab5-50ac-b52d-9de79de99d24",
+      "scenario": "serveur C2 : IP et domaine",
+      "resultat_attendu": "accepte", "tlp": "amber",
+      "restrictions": { "producteur": "A", "autorises": ["B"], "refuses": ["C"] }
+    },
+    {
+      "id": "evt-003", "fichier": "valid/evt-003.json", "uuid": "a64087b3-9bd9-5e35-ba61-cca4c96c907d",
+      "scenario": "pièce jointe : nom de fichier, SHA-256, IP de téléchargement erronée (V1)",
+      "resultat_attendu": "remplace", "remplace_par": "evt-012", "version": 1, "tlp": "amber",
+      "restrictions": { "producteur": "A", "autorises": ["B"], "refuses": ["C"] }
+    },
+    {
+      "id": "evt-004", "fichier": "valid/evt-004.json", "uuid": "06a5634c-518f-59b3-973a-a5d67ab8628f",
+      "scenario": "attribut composite domain|ip",
+      "resultat_attendu": "accepte", "tlp": "green",
+      "restrictions": { "producteur": "A", "autorises": ["B"], "refuses": ["C"] }
+    },
+    {
+      "id": "evt-005", "fichier": "valid/evt-005.json", "uuid": "8670e074-aac2-57dd-9fc0-bede6eed8887",
+      "scenario": "empreintes MD5, SHA-1 et SHA-256 d'un même fichier fictif",
+      "resultat_attendu": "accepte", "tlp": "amber",
+      "restrictions": { "producteur": "A", "autorises": ["B"], "refuses": ["C"] }
+    },
+    {
+      "id": "evt-006", "fichier": "valid/evt-006.json", "uuid": "4b921a70-504d-5dc5-8ab2-40c8b5e701c9",
+      "scenario": "IP source IPv6 (2001:db8::/32)",
+      "resultat_attendu": "accepte", "tlp": "green",
+      "restrictions": { "producteur": "A", "autorises": ["B"], "refuses": ["C"] }
+    },
+    {
+      "id": "evt-007", "fichier": "valid/evt-007.json", "uuid": "d0c48f41-040a-54e3-874f-d26954597872",
+      "scenario": "expéditeur et objet de courriel",
+      "resultat_attendu": "accepte", "tlp": "green",
+      "restrictions": { "producteur": "A", "autorises": ["B"], "refuses": ["C"] }
+    },
+    {
+      "id": "evt-008", "fichier": "valid/evt-008.json", "uuid": "9b9d63ff-7bb4-5740-98b2-a8aae0f7bca9",
+      "scenario": "contexte seul (nom de campagne, texte), aucun IOC",
+      "resultat_attendu": "accepte", "tlp": "green",
+      "restrictions": { "producteur": "A", "autorises": ["B"], "refuses": ["C"] }
+    },
+    {
+      "id": "evt-009", "fichier": "valid/evt-009.json", "uuid": "9a46ae15-1c1d-5982-afef-dc3ee70b312e",
+      "scenario": "TLP:RED, diffusion restreinte au producteur",
+      "resultat_attendu": "accepte", "tlp": "red",
+      "restrictions": { "producteur": "A", "autorises": [], "refuses": ["B", "C"] }
+    },
+    {
+      "id": "evt-010", "fichier": "valid/evt-010.json", "uuid": "cbfc8c03-94cc-5202-90b3-860a6518da98",
+      "scenario": "indicateur volontairement faux (résolveur DNS interne signalé comme C2)",
+      "resultat_attendu": "faux_positif", "tlp": "green",
+      "restrictions": { "producteur": "A", "autorises": ["B"], "refuses": ["C"] }
+    },
+    {
+      "id": "evt-011", "fichier": "valid/evt-011.json", "uuid": "43938695-a662-5ad8-bc9d-7a673b93ecac",
+      "scenario": "resoumission des mêmes indicateurs que evt-001 sous un autre UUID",
+      "resultat_attendu": "doublon", "doublon_de": "evt-001", "tlp": "green",
+      "restrictions": { "producteur": "A", "autorises": ["B"], "refuses": ["C"] }
+    },
+    {
+      "id": "evt-012", "fichier": "valid/evt-012.json", "uuid": "79604a31-7725-578f-8689-87e4efe04988",
+      "scenario": "correction V2 de evt-003 (IP de téléchargement corrigée)",
+      "resultat_attendu": "correction", "remplace": "evt-003", "version": 2, "tlp": "amber",
+      "restrictions": { "producteur": "A", "autorises": ["B"], "refuses": ["C"] }
+    },
+    { "id": "inv-001", "fichier": "invalid/inv-001.json", "scenario": "champ info absent", "resultat_attendu": "rejete", "erreur_attendue": "info_manquant" },
+    { "id": "inv-002", "fichier": "invalid/inv-002.json", "scenario": "IPv4 mal formée (203.0.113.300)", "resultat_attendu": "rejete", "erreur_attendue": "ip_invalide" },
+    { "id": "inv-003", "fichier": "invalid/inv-003.json", "scenario": "SHA-256 tronqué à 40 caractères", "resultat_attendu": "rejete", "erreur_attendue": "empreinte_invalide" },
+    { "id": "inv-004", "fichier": "invalid/inv-004.json", "scenario": "date 2026-13-45", "resultat_attendu": "rejete", "erreur_attendue": "date_invalide" },
+    { "id": "inv-005", "fichier": "invalid/inv-005.json", "scenario": "tag synthétique absent", "resultat_attendu": "rejete", "erreur_attendue": "marqueur_synthetique_absent" },
+    { "id": "inv-006", "fichier": "invalid/inv-006.json", "scenario": "IP privée hors plages de documentation", "resultat_attendu": "rejete", "erreur_attendue": "ip_hors_documentation" },
+    { "id": "inv-007", "fichier": "invalid/inv-007.json", "scenario": "domaine hors .example", "resultat_attendu": "rejete", "erreur_attendue": "domaine_non_reserve" },
+    { "id": "inv-008", "fichier": "invalid/inv-008.json", "scenario": "événement sans attribut", "resultat_attendu": "rejete", "erreur_attendue": "aucun_attribut" }
+  ]
+}

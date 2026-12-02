@@ -1,0 +1,30 @@
+{
+  "Event": {
+    "uuid": "06a5634c-518f-59b3-973a-a5d67ab8628f",
+    "info": "[SYNTHÉTIQUE ZTC] Résolution domaine vers IP d'hébergement",
+    "date": "2026-11-08",
+    "threat_level_id": "2",
+    "analysis": "1",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:green"
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "8d6d5e3f-f831-560e-8b68-e256162c3454",
+        "type": "domain|ip",
+        "category": "Network activity",
+        "value": "cdn-assets.example|198.51.100.23",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE] résolution observée"
+      }
+    ]
+  }
+}
