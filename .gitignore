@@ -1,0 +1,6 @@
+# Secrets locaux ZeroTrustChain — ne jamais versionner les volumes privés
+/.ztc-secrets/
+/.secrets/
+/secrets/
+*.private.pem
+*_private.hex
