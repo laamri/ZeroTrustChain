@@ -1,0 +1,12 @@
+body { margin: 0; font: 16px system-ui, sans-serif; background: #f3f6fa; color: #19243a; }
+main { max-width: 720px; margin: 3rem auto; padding: 2rem; background: #fff; border-radius: 16px; box-shadow: 0 8px 30px #14213d18; }
+h1 { font-size: 1.6rem; margin-top: 0; }
+.note { color: #55607a; }
+.toolbar { display: flex; gap: 1rem; align-items: center; color: #55607a; font-size: .9rem; }
+button { border: 0; background: #24499e; color: #fff; padding: .6rem 1rem; border-radius: 8px; cursor: pointer; }
+ul { padding: 0; list-style: none; }
+li { display: flex; justify-content: space-between; padding: .9rem .25rem; border-bottom: 1px solid #e3e7ef; }
+.badge { font-weight: 600; padding: .15rem .6rem; border-radius: 999px; }
+.badge.up { background: #e3f6ea; color: #17663a; }
+.badge.down { background: #fde7e7; color: #a12020; }
+.badge.pending { background: #eef1f6; color: #55607a; }
