@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.zerotrustchain.local/v1/schemas/assessment.schema.json",
+  "title": "Évaluation d'un renseignement reçu",
+  "description": "Avis attribué à une organisation sur une version précise. La justification reste hors chaîne ; seul son hash est enregistré. Une évaluation n'est jamais une preuve de véracité.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "publication_id",
+    "version",
+    "assessor_org_id",
+    "verdict",
+    "confidence",
+    "justification_sha256",
+    "created_at"
+  ],
+  "properties": {
+    "publication_id": {
+      "$ref": "common.schema.json#/$defs/PublicationId"
+    },
+    "version": {
+      "$ref": "common.schema.json#/$defs/Version"
+    },
+    "assessor_org_id": {
+      "$ref": "common.schema.json#/$defs/OrgId"
+    },
+    "verdict": {
+      "enum": [
+        "corroborated",
+        "plausible",
+        "doubtful",
+        "false_positive"
+      ]
+    },
+    "confidence": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "justification_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "tx": {
+      "$ref": "common.schema.json#/$defs/TxRef"
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    }
+  }
+}

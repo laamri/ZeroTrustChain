@@ -1,0 +1,28 @@
+{
+  "format": "CTI1",
+  "publication_id": "0x000e3726d472c85d07cbd95523a5117852ef016d12290938f6b82c2422354126",
+  "version": 1,
+  "producer_org_id": "0x67fdc560cc8565032bee5b5c74fcb34096c487dd04c94c79c8b07c08adf720dc",
+  "ciphertext_sha256": "0x126f4ffa7aa641c82d7d0ef0ddc08355b19b994253ca1fb6e9bbdda26300e83a",
+  "ciphertext_size": 1059,
+  "aead": {
+    "alg": "A256GCM",
+    "aad": "CTI-SHARE/v1|pkg|0x000e3726d472c85d07cbd95523a5117852ef016d12290938f6b82c2422354126|1|0x67fdc560cc8565032bee5b5c74fcb34096c487dd04c94c79c8b07c08adf720dc"
+  },
+  "envelopes": [
+    {
+      "org_id": "0x67fdc560cc8565032bee5b5c74fcb34096c487dd04c94c79c8b07c08adf720dc",
+      "kid": "org-a-enc-2026-01",
+      "alg": "RSA-OAEP-256",
+      "wrapped_key": "dzR-Zr9a17REm75NVWplkmaGuEuDGVAJ_PsWTiyC4HBeQ_JROAl312igAmUyPOxbQhwnx2U3XWpPi4ysw8uKZn807giJkhSHtUqLBmzpzBaldRKCwaF21GOjYVfnTV2L-Bzie6YwyJqV1pyL4q95oKXZiHio6q5uPVe2KAvE9c_NwyY0fcOtduSSASxGLZD_ey6vtAxTOP1w6v4WmG7pB5GQwK244uoeR1dZ2tqR_sk_1j025FNSbpvkNdogp1yjBnFHuDPHEM8KBByqa7vBEBIIb7ecc5IBlT0kIfM3SryNuIFp39DfBy_UNSycRhadhLi-yfnhbPjBmOzckkbGKmizuPy_R_fgbMgZh35G3wdICJ9ydJv1bl1YYdDwJgZeMR4Hr4TEbKRTs5VGy4UYFdUNEpHalLe3yg-8SfXgzzJXqQOeKEm6rh_eK0nx0U9yOymohWiPlrDy9s_L8W26zIOlAokQgLpXgnHYnOq7OPFYkcSHqwuDEA6UQQ0FjgaF"
+    },
+    {
+      "org_id": "0x8d62e18d2c6e0015f07656ec271321ec6f2d1d1abe6bc45709e5543df33d69a4",
+      "kid": "org-b-enc-2026-01",
+      "alg": "RSA-OAEP-256",
+      "wrapped_key": "nJE8QjChyYVRQwiYfT9b3xiyCYbv67trSUZWhZNTF-avZHT8vEyWopiKZu3VVGhY4SoQHBjAsEaets7C4olB_UzBereFqC260edUp0zX07t7kEAObOzQz3N1eOqSelPc5PRW-tzLxl-mAyW5vUWQnqqJbA2y05FKxlejgfUQay0KTvgHP3eR-2bgyHNcnk8UI19xR3BKwCtYK_CqaO3cVczdO3ACkFkjrnvqDsrw01ctrSkgIhvb3FvxbLGv1O4dOn15NbvIlLO2wCh9FpZSp5NSGP5THuKeqtv6Y18EqbqD7HpNzUTasMjYShJql_KOtExwA-e1BIf_k7oUq_3ArT8ytMriq0MzcDdu4Kk4gkSOBL-QsKqocIjkZzsK6alTGrI1pTeFp9oAJezNDpQkjIYjHW3VygVAYdnVQe2vxscRWr29-2TwEGWjxl4ndibAoG89qUFGkoz23I_KZajPKLXUwxrVtYwwxPg5YB39FQ1D5SzmUWT-JH0gGXRx6jbo"
+    }
+  ],
+  "created_at": "2026-12-02T14:56:00Z",
+  "availability": "available"
+}

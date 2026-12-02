@@ -1,0 +1,1 @@
+Identifiant ATT&CK mal formé.

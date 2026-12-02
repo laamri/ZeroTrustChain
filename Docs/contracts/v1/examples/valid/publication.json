@@ -1,0 +1,18 @@
+{
+  "publication_id": "0x000e3726d472c85d07cbd95523a5117852ef016d12290938f6b82c2422354126",
+  "version": 1,
+  "previous_version": null,
+  "author_org_id": "0x67fdc560cc8565032bee5b5c74fcb34096c487dd04c94c79c8b07c08adf720dc",
+  "author_account": "0x1A2b3C4d5E6f708192A3b4C5d6E7f8091a2B3c4D",
+  "ciphertext_hash": "0x126f4ffa7aa641c82d7d0ef0ddc08355b19b994253ca1fb6e9bbdda26300e83a",
+  "recipients": [
+    "0x8d62e18d2c6e0015f07656ec271321ec6f2d1d1abe6bc45709e5543df33d69a4"
+  ],
+  "status": "active",
+  "tx": {
+    "tx_hash": "0x4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f",
+    "block_number": 128,
+    "confirmed_at": "2026-12-02T14:58:12Z"
+  },
+  "recorded_at": "2026-12-02T14:58:12Z"
+}

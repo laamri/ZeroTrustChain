@@ -1,0 +1,365 @@
+# Contrat de conception CTI-SHARE v1 (US-001). Source de vérité : éditer ce fichier directement.
+openapi: 3.1.0
+info:
+  title: Service blockchain
+  version: 1.0.0
+  description: Seul détenteur de la clé de transaction de l'organisation (via le composant de signature local). Soumission,
+    suivi des confirmations, index reconstruisible des événements du registre.
+  x-owner-service: blockchain
+  license:
+    name: Projet académique
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+servers:
+- url: http://blockchain:8003
+security:
+- serviceToken: []
+components:
+  securitySchemes:
+    serviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Jeton court émis par la passerelle (aud = service cible, org_id, user_id, role). Appels internes uniquement,
+        réseau privé de l'organisation.
+  schemas:
+    TxTask:
+      type: object
+      additionalProperties: false
+      required:
+      - operation_id
+      - state
+      properties:
+        operation_id:
+          $ref: ../schemas/common.schema.json#/$defs/OperationId
+        state:
+          enum:
+          - pending
+          - submitted
+          - confirmed
+          - reverted
+          - failed
+        tx_hash:
+          $ref: ../schemas/common.schema.json#/$defs/TxHash
+        block_number:
+          type: integer
+        confirmed_at:
+          $ref: ../schemas/common.schema.json#/$defs/Timestamp
+        revert_reason:
+          type: string
+          maxLength: 200
+paths:
+  /api/v1/chain/proofs/{publication_id}/versions/{version}:
+    get:
+      operationId: getProof
+      summary: Preuve d'une version (registre de référence)
+      x-roles:
+      - reader
+      - contributor
+      - org_admin
+      - service:sharing
+      responses:
+        '200':
+          description: Publication
+          content:
+            application/json:
+              schema:
+                $ref: ../schemas/publication.schema.json
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '503':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: publication_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/PublicationId
+      - name: version
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/Version
+  /api/v1/chain/proofs/{publication_id}/history:
+    get:
+      operationId: getHistory
+      summary: Chronologie versions/retraits/évaluations
+      x-roles:
+      - reader
+      - contributor
+      - org_admin
+      responses:
+        '200':
+          description: Historique
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - versions
+                - assessments
+                properties:
+                  versions:
+                    type: array
+                    items:
+                      $ref: ../schemas/publication.schema.json
+                  assessments:
+                    type: array
+                    items:
+                      $ref: ../schemas/assessment.schema.json
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: publication_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/PublicationId
+  /api/v1/chain/organizations/{org_id}:
+    get:
+      operationId: getOrgStatus
+      summary: Statut on-chain d'une organisation
+      x-roles:
+      - reader
+      - contributor
+      - org_admin
+      - service:*
+      responses:
+        '200':
+          description: Statut
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - org_id
+                - status
+                - account
+                properties:
+                  org_id:
+                    $ref: ../schemas/common.schema.json#/$defs/OrgId
+                  status:
+                    $ref: ../schemas/common.schema.json#/$defs/OrgStatus
+                  account:
+                    $ref: ../schemas/common.schema.json#/$defs/Address
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '503':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/OrgId
+  /internal/chain/transactions:
+    post:
+      operationId: submitTransaction
+      summary: Soumettre une action signée
+      x-roles:
+      - service:sharing
+      - service:admin
+      responses:
+        '202':
+          description: Soumise ou déjà soumise (même operation_id)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxTask'
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '409':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '503':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/OperationId
+        description: 'operation_id : une reprise avec la même clé renvoie la même tâche ; un corps différent → 409 IDEMPOTENCY_CONFLICT.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+                additionalProperties: false
+                required:
+                - action
+                - publication_id
+                - version
+                - ciphertext_hash
+                - recipients
+                properties:
+                  action:
+                    const: publish
+                  publication_id:
+                    $ref: ../schemas/common.schema.json#/$defs/PublicationId
+                  version:
+                    $ref: ../schemas/common.schema.json#/$defs/Version
+                  previous_version:
+                    type:
+                    - integer
+                    - 'null'
+                  ciphertext_hash:
+                    $ref: ../schemas/common.schema.json#/$defs/Sha256
+                  recipients:
+                    $ref: ../schemas/publication.schema.json#/properties/recipients
+              - type: object
+                additionalProperties: false
+                required:
+                - action
+                - publication_id
+                - version
+                properties:
+                  action:
+                    const: withdraw
+                  publication_id:
+                    $ref: ../schemas/common.schema.json#/$defs/PublicationId
+                  version:
+                    $ref: ../schemas/common.schema.json#/$defs/Version
+              - type: object
+                additionalProperties: false
+                required:
+                - action
+                - publication_id
+                - version
+                - verdict
+                - confidence
+                - justification_sha256
+                properties:
+                  action:
+                    const: assess
+                  publication_id:
+                    $ref: ../schemas/common.schema.json#/$defs/PublicationId
+                  version:
+                    $ref: ../schemas/common.schema.json#/$defs/Version
+                  verdict:
+                    $ref: ../schemas/assessment.schema.json#/properties/verdict
+                  confidence:
+                    $ref: ../schemas/assessment.schema.json#/properties/confidence
+                  justification_sha256:
+                    $ref: ../schemas/common.schema.json#/$defs/Sha256
+              - type: object
+                additionalProperties: false
+                required:
+                - action
+                - org_id
+                properties:
+                  action:
+                    enum:
+                    - register_org
+                    - suspend_org
+                    - reactivate_org
+                  org_id:
+                    $ref: ../schemas/common.schema.json#/$defs/OrgId
+                  account:
+                    $ref: ../schemas/common.schema.json#/$defs/Address
+  /internal/chain/transactions/{operation_id}:
+    get:
+      operationId: getTransaction
+      summary: État d'une soumission
+      x-roles:
+      - service:sharing
+      - service:admin
+      responses:
+        '200':
+          description: Tâche
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TxTask'
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: operation_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/OperationId
