@@ -1,0 +1,1 @@
+"""Provisionnement local des secrets ZeroTrustChain (US-005)."""
