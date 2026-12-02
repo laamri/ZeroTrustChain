@@ -1,3 +1,10 @@
+# Secrets locaux ZeroTrustChain — ne jamais versionner les volumes privés
+/.ztc-secrets/
+/.secrets/
+/secrets/
+*.private.pem
+*_private.hex
+
 # Configuration locale (les *.env.example restent versionnés)
 .env
 *.env
@@ -18,3 +25,4 @@ dist/
 data/
 *.sqlite3
 *.db
+
