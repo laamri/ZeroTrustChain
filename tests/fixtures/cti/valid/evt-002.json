@@ -1,0 +1,39 @@
+{
+  "Event": {
+    "uuid": "900a9153-aab5-50ac-b52d-9de79de99d24",
+    "info": "[SYNTHÉTIQUE ZTC] Serveur de commande et contrôle",
+    "date": "2026-11-05",
+    "threat_level_id": "1",
+    "analysis": "2",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:amber"
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "d2b49ea8-a6a9-5eb7-b4e0-ecd01e9fb1be",
+        "type": "ip-dst",
+        "category": "Network activity",
+        "value": "203.0.113.45",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE] C2 HTTPS"
+      },
+      {
+        "uuid": "9a1be126-f065-5254-bdbd-24175bd87d31",
+        "type": "domain",
+        "category": "Network activity",
+        "value": "update-check.example",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE] nom du C2"
+      }
+    ]
+  }
+}

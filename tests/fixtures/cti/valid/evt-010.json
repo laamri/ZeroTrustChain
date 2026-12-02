@@ -1,0 +1,30 @@
+{
+  "Event": {
+    "uuid": "cbfc8c03-94cc-5202-90b3-860a6518da98",
+    "info": "[SYNTHÉTIQUE ZTC] Indicateur signalé à tort comme C2",
+    "date": "2026-11-20",
+    "threat_level_id": "2",
+    "analysis": "0",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:green"
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "e6c4b262-79f2-5e73-bf11-90cc4b05eaf9",
+        "type": "ip-dst",
+        "category": "Network activity",
+        "value": "198.51.100.53",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE] signalé comme C2 mais il s'agit du résolveur DNS interne simulé : faux positif volontaire"
+      }
+    ]
+  }
+}

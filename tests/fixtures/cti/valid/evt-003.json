@@ -1,0 +1,51 @@
+{
+  "Event": {
+    "uuid": "a64087b3-9bd9-5e35-ba61-cca4c96c907d",
+    "info": "[SYNTHÉTIQUE ZTC] Pièce jointe malveillante facture — V1",
+    "date": "2026-11-07",
+    "threat_level_id": "2",
+    "analysis": "2",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:amber"
+      },
+      {
+        "name": "zerotrustchain:version=\"1\""
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "af30e778-ec96-56d0-840d-49cd4acbf65f",
+        "type": "filename",
+        "category": "Payload delivery",
+        "value": "facture_2026-11.pdf.exe",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      },
+      {
+        "uuid": "c50a2555-0d67-508f-ae13-63c7dbdcb4df",
+        "type": "sha256",
+        "category": "Payload delivery",
+        "value": "27bc833a33d8522f83071560533b8fd71129864f9e5d3f4d72242766f3adfe29",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE] empreinte de la chaîne ztc-synthetic-sample-003-invoice-dropper"
+      },
+      {
+        "uuid": "9f75e5fe-04fd-56ed-b2f5-f0e454dbe11e",
+        "type": "ip-dst",
+        "category": "Network activity",
+        "value": "192.0.2.10",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE] IP de téléchargement (erronée, corrigée en V2)"
+      }
+    ]
+  }
+}

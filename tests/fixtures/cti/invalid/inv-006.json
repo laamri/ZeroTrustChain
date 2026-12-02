@@ -1,0 +1,30 @@
+{
+  "Event": {
+    "uuid": "ec0d2950-5e77-5371-a987-84059362c46f",
+    "info": "[SYNTHÉTIQUE ZTC] IP hors plages de documentation",
+    "date": "2026-11-25",
+    "threat_level_id": "2",
+    "analysis": "2",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:green"
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "9c776451-4214-5f19-aea5-d95ad4f94698",
+        "type": "ip-dst",
+        "category": "Network activity",
+        "value": "10.20.30.40",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      }
+    ]
+  }
+}

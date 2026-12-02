@@ -1,0 +1,27 @@
+{
+  "Event": {
+    "uuid": "1c9ff3c4-6238-517b-8145-2292b8647306",
+    "info": "[SYNTHÉTIQUE ZTC] Marqueur synthétique absent",
+    "date": "2026-11-25",
+    "threat_level_id": "2",
+    "analysis": "2",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "tlp:green"
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "c6256350-5d43-58bd-85fa-19d7ec13076c",
+        "type": "domain",
+        "category": "Network activity",
+        "value": "no-marker.example",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      }
+    ]
+  }
+}

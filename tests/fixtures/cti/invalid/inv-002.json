@@ -1,0 +1,30 @@
+{
+  "Event": {
+    "uuid": "e9026985-5fb0-5933-a551-9df9cc21543b",
+    "info": "[SYNTHÉTIQUE ZTC] IP mal formée",
+    "date": "2026-11-25",
+    "threat_level_id": "2",
+    "analysis": "2",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:green"
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "0be7983e-7dbd-5e9d-8a91-622290700cb3",
+        "type": "ip-dst",
+        "category": "Network activity",
+        "value": "203.0.113.300",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      }
+    ]
+  }
+}
