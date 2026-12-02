@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.zerotrustchain.local/v1/schemas/request-signature.schema.json",
+  "title": "Signature d'une requête inter-organisations",
+  "description": "Champs transportés dans les en-têtes CTI-Share-*. La chaîne signée est décrite dans crypto/request-signing.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "org_id",
+    "kid",
+    "chain_id",
+    "recipient_org_id",
+    "method",
+    "target",
+    "body_sha256",
+    "date",
+    "nonce",
+    "signature"
+  ],
+  "properties": {
+    "org_id": {
+      "$ref": "common.schema.json#/$defs/OrgId"
+    },
+    "kid": {
+      "$ref": "common.schema.json#/$defs/Kid"
+    },
+    "chain_id": {
+      "$ref": "common.schema.json#/$defs/ChainId"
+    },
+    "recipient_org_id": {
+      "$ref": "common.schema.json#/$defs/OrgId"
+    },
+    "method": {
+      "enum": [
+        "GET",
+        "POST"
+      ]
+    },
+    "target": {
+      "type": "string",
+      "pattern": "^/exchange/v1/[A-Za-z0-9/_.~%-]*(\\?[A-Za-z0-9=&_.~%-]*)?$"
+    },
+    "body_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "nonce": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Base64Url"
+        }
+      ],
+      "minLength": 22,
+      "maxLength": 22,
+      "description": "16 octets aléatoires."
+    },
+    "signature": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Base64Url"
+        }
+      ],
+      "minLength": 86,
+      "maxLength": 86,
+      "description": "Ed25519, 64 octets."
+    }
+  }
+}

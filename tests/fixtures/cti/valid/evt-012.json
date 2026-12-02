@@ -1,0 +1,51 @@
+{
+  "Event": {
+    "uuid": "79604a31-7725-578f-8689-87e4efe04988",
+    "info": "[SYNTHÉTIQUE ZTC] Pièce jointe malveillante facture — V2 (corrige evt-003)",
+    "date": "2026-11-22",
+    "threat_level_id": "2",
+    "analysis": "2",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:amber"
+      },
+      {
+        "name": "zerotrustchain:version=\"2\""
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "a1f1a0fe-65f3-5357-96a6-afdca92498b9",
+        "type": "filename",
+        "category": "Payload delivery",
+        "value": "facture_2026-11.pdf.exe",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      },
+      {
+        "uuid": "405f6aea-e297-5654-b200-bd9e6e4a2f4f",
+        "type": "sha256",
+        "category": "Payload delivery",
+        "value": "27bc833a33d8522f83071560533b8fd71129864f9e5d3f4d72242766f3adfe29",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      },
+      {
+        "uuid": "d7e89da9-3c22-577e-b6b5-4667645f1898",
+        "type": "ip-dst",
+        "category": "Network activity",
+        "value": "192.0.2.20",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE] IP de téléchargement corrigée"
+      }
+    ]
+  }
+}

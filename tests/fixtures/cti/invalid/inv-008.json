@@ -1,0 +1,20 @@
+{
+  "Event": {
+    "uuid": "290dafa8-7caa-5300-a73a-9544edad2702",
+    "info": "[SYNTHÉTIQUE ZTC] Événement sans attribut",
+    "date": "2026-11-25",
+    "threat_level_id": "2",
+    "analysis": "2",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:green"
+      }
+    ],
+    "Attribute": []
+  }
+}

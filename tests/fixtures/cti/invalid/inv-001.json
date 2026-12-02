@@ -1,0 +1,29 @@
+{
+  "Event": {
+    "uuid": "08b6c978-f39e-5456-9ce7-acff18199170",
+    "date": "2026-11-25",
+    "threat_level_id": "2",
+    "analysis": "2",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:green"
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "36675d1d-6563-511a-8053-dc745ad97e31",
+        "type": "domain",
+        "category": "Network activity",
+        "value": "missing-info.example",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      }
+    ]
+  }
+}

@@ -1,0 +1,238 @@
+# Contrat de conception CTI-SHARE v1 (US-001). Source de vérité : éditer ce fichier directement.
+openapi: 3.1.0
+info:
+  title: Passerelle API et identités locales
+  version: 1.0.0
+  description: Authentification des utilisateurs, sessions, rôles locaux et routage vers les services. Seul service exposé
+    au navigateur.
+  x-owner-service: gateway
+  license:
+    name: Projet académique
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+servers:
+- url: https://app.org-x.lab.local
+security:
+- sessionCookie: []
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-cti_session
+      description: Cookie HttpOnly, Secure, SameSite=Strict émis par la passerelle. Aucun secret d'organisation dans le navigateur.
+paths:
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      summary: Ouvrir une session
+      x-roles:
+      - anonymous
+      responses:
+        '204':
+          description: Session ouverte (Set-Cookie)
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '429':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - username
+              - password
+              properties:
+                username:
+                  type: string
+                  maxLength: 64
+                password:
+                  type: string
+                  minLength: 12
+                  maxLength: 256
+                  writeOnly: true
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      summary: Fermer la session
+      x-roles:
+      - reader
+      - contributor
+      - org_admin
+      - coordinator
+      responses:
+        '204':
+          description: Session révoquée côté serveur
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+  /api/v1/auth/session:
+    get:
+      operationId: getSession
+      summary: Contexte courant (organisation, rôle)
+      x-roles:
+      - reader
+      - contributor
+      - org_admin
+      - coordinator
+      responses:
+        '200':
+          description: Contexte
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - user_id
+                - org_id
+                - role
+                properties:
+                  user_id:
+                    $ref: ../schemas/common.schema.json#/$defs/LocalId
+                  org_id:
+                    $ref: ../schemas/common.schema.json#/$defs/OrgId
+                  role:
+                    $ref: ../schemas/common.schema.json#/$defs/Role
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+  /api/v1/auth/users:
+    post:
+      operationId: createUser
+      summary: Créer un collaborateur de son organisation
+      x-roles:
+      - org_admin
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - user_id
+                properties:
+                  user_id:
+                    $ref: ../schemas/common.schema.json#/$defs/LocalId
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '409':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - username
+              - role
+              properties:
+                username:
+                  type: string
+                  maxLength: 64
+                role:
+                  enum:
+                  - org_admin
+                  - contributor
+                  - reader
+  /api/v1/auth/users/{user_id}:
+    patch:
+      operationId: updateUserRole
+      summary: Changer le rôle ou désactiver
+      x-roles:
+      - org_admin
+      responses:
+        '200':
+          description: Mis à jour
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/LocalId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                role:
+                  enum:
+                  - org_admin
+                  - contributor
+                  - reader
+                disabled:
+                  type: boolean

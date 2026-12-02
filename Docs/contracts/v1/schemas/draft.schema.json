@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.zerotrustchain.local/v1/schemas/draft.schema.json",
+  "title": "Brouillon de publication (tâche locale)",
+  "description": "Objet local au service de partage. Porte la sélection et l'état de la tâche de publication.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "draft_id",
+    "operation_id",
+    "state",
+    "source_event_uuid",
+    "selected_attribute_uuids",
+    "recipients",
+    "previous",
+    "created_by",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "draft_id": {
+      "$ref": "common.schema.json#/$defs/LocalId"
+    },
+    "operation_id": {
+      "$ref": "common.schema.json#/$defs/OperationId"
+    },
+    "state": {
+      "$ref": "common.schema.json#/$defs/PublicationTaskState"
+    },
+    "source_event_uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "selected_attribute_uuids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    "include_tags": {
+      "type": "boolean",
+      "default": true
+    },
+    "include_attack": {
+      "type": "boolean",
+      "default": true
+    },
+    "recipients": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/OrgId"
+      }
+    },
+    "previous": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "publication_id",
+            "version"
+          ],
+          "properties": {
+            "publication_id": {
+              "$ref": "common.schema.json#/$defs/PublicationId"
+            },
+            "version": {
+              "$ref": "common.schema.json#/$defs/Version"
+            }
+          }
+        }
+      ],
+      "description": "null pour une première version ; sinon version corrigée."
+    },
+    "publication_id": {
+      "$ref": "common.schema.json#/$defs/PublicationId"
+    },
+    "version": {
+      "$ref": "common.schema.json#/$defs/Version"
+    },
+    "ciphertext_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "tx": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tx_hash"
+      ],
+      "properties": {
+        "tx_hash": {
+          "$ref": "common.schema.json#/$defs/TxHash"
+        },
+        "block_number": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmed_at": {
+          "$ref": "common.schema.json#/$defs/Timestamp"
+        }
+      }
+    },
+    "failure": {
+      "$ref": "common.schema.json#/$defs/Failure"
+    },
+    "created_by": {
+      "$ref": "common.schema.json#/$defs/LocalId"
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "updated_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "prepared",
+              "submitted",
+              "confirmed",
+              "available",
+              "unavailable"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "publication_id",
+          "version",
+          "ciphertext_sha256"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "submitted",
+              "confirmed",
+              "available",
+              "unavailable"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "tx"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "confirmed",
+              "available",
+              "unavailable"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "tx": {
+            "required": [
+              "tx_hash",
+              "block_number",
+              "confirmed_at"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "failed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "failure"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "failure"
+          ]
+        }
+      }
+    }
+  ]
+}

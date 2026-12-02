@@ -1,0 +1,57 @@
+{
+  "Event": {
+    "uuid": "8670e074-aac2-57dd-9fc0-bede6eed8887",
+    "info": "[SYNTHÉTIQUE ZTC] Chargeur de seconde étape — empreintes multiples",
+    "date": "2026-11-10",
+    "threat_level_id": "2",
+    "analysis": "2",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:amber"
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "cbecbe28-1ada-59a9-9edb-cd5f875e2cbb",
+        "type": "md5",
+        "category": "Payload delivery",
+        "value": "16b7e9413a3ac1e59b74c5a3d02dfc9e",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      },
+      {
+        "uuid": "ed1f7fdc-39d0-58a1-999c-ab3e01bdc025",
+        "type": "sha1",
+        "category": "Payload delivery",
+        "value": "6158dfd378b2b789bb107c594876b01583016127",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      },
+      {
+        "uuid": "4569ebe9-7404-5caa-addc-86ebadbf88a0",
+        "type": "sha256",
+        "category": "Payload delivery",
+        "value": "6000b40216dd482c80fd742e38b8134a5591df3ad56cf20e269818a31e1fed5f",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE] empreintes de la chaîne ztc-synthetic-sample-005-loader"
+      },
+      {
+        "uuid": "d14f65eb-ca44-5783-bd84-1b38d3d6cd3f",
+        "type": "filename",
+        "category": "Payload delivery",
+        "value": "svc-update.dll",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      }
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+Un état confirmé/disponible exige une transaction confirmée (bloc + date).

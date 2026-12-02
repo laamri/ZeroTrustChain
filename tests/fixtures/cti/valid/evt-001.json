@@ -1,0 +1,50 @@
+{
+  "Event": {
+    "uuid": "558c4f1b-9203-5dcf-bc6f-d6a0d1e86275",
+    "info": "[SYNTHÉTIQUE ZTC] Campagne de phishing : faux portail de connexion",
+    "date": "2026-11-03",
+    "threat_level_id": "2",
+    "analysis": "2",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:green"
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "49bb938e-c9e0-5530-8281-60b13535acca",
+        "type": "domain",
+        "category": "Network activity",
+        "value": "login-portal.example",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE] domaine du faux portail"
+      },
+      {
+        "uuid": "7048a90c-1836-5322-ad0d-c815044ed5f1",
+        "type": "url",
+        "category": "Network activity",
+        "value": "https://login-portal.example/session/verify",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE] URL de collecte"
+      },
+      {
+        "uuid": "39c6cc33-b845-5fbf-ac5c-b9acee211869",
+        "type": "ip-dst",
+        "category": "Network activity",
+        "value": "203.0.113.10",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE] hébergement du portail",
+        "first_seen": "2026-11-01T08:00:00Z",
+        "last_seen": "2026-11-03T18:30:00Z"
+      }
+    ]
+  }
+}
