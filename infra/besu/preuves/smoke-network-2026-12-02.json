@@ -1,0 +1,47 @@
+{
+  "chain_id": 20261,
+  "expected_validators": [
+    "0x50382c2ac376a1c64a8f594d40f33bf32bb56a2b",
+    "0x7a0630b929d72033592f7d2ce4d82d4dd58ccbd7",
+    "0xa37f0cca9e8afa44be267564b8a9588862a90852",
+    "0xf8ec22555e3a9bb4780ecacb6f39badaf5ea86f5"
+  ],
+  "nodes": {
+    "node-a": {
+      "chain_id": 20261,
+      "peers": 3,
+      "genesis": "0xb48e7d9aec47927aaebd8fa97c8f8d9cb311c75fb67e77d1f21163585802f5bb",
+      "block": 154
+    },
+    "node-b": {
+      "chain_id": 20261,
+      "peers": 3,
+      "genesis": "0xb48e7d9aec47927aaebd8fa97c8f8d9cb311c75fb67e77d1f21163585802f5bb",
+      "block": 154
+    },
+    "node-c": {
+      "chain_id": 20261,
+      "peers": 3,
+      "genesis": "0xb48e7d9aec47927aaebd8fa97c8f8d9cb311c75fb67e77d1f21163585802f5bb",
+      "block": 154
+    },
+    "node-d": {
+      "chain_id": 20261,
+      "peers": 3,
+      "genesis": "0xb48e7d9aec47927aaebd8fa97c8f8d9cb311c75fb67e77d1f21163585802f5bb",
+      "block": 154
+    }
+  },
+  "validators": [
+    "0x50382c2ac376a1c64a8f594d40f33bf32bb56a2b",
+    "0x7a0630b929d72033592f7d2ce4d82d4dd58ccbd7",
+    "0xa37f0cca9e8afa44be267564b8a9588862a90852",
+    "0xf8ec22555e3a9bb4780ecacb6f39badaf5ea86f5"
+  ],
+  "test_transaction": {
+    "hash": "0x7bf3fbae01ca1be5a7bc7bdd10a7264b2b8018e0bab3b9f99ac442c609fae537",
+    "block": 156,
+    "effective_gas_price": 0,
+    "sender_balance": 0
+  }
+}
