@@ -1,0 +1,19 @@
+{
+  "import_id": "7e8f9a0b-1c2d-4e3f-8a4b-5c6d7e8f9a0b",
+  "operation_id": "8f9a0b1c-2d3e-4f40-9b5c-6d7e8f9a0b1c",
+  "publication_id": "0x000e3726d472c85d07cbd95523a5117852ef016d12290938f6b82c2422354126",
+  "version": 1,
+  "producer_org_id": "0x67fdc560cc8565032bee5b5c74fcb34096c487dd04c94c79c8b07c08adf720dc",
+  "state": "rejected",
+  "verification": {
+    "expected_sha256": "0x126f4ffa7aa641c82d7d0ef0ddc08355b19b994253ca1fb6e9bbdda26300e83a",
+    "computed_sha256": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "match": false
+  },
+  "requested_by": "2e3f4a5b-6c7d-4e8f-9a0b-1c2d3e4f5a6b",
+  "updated_at": "2026-12-02T15:01:00Z",
+  "rejection": {
+    "code": "HASH_MISMATCH",
+    "message": "Empreinte différente du registre"
+  }
+}

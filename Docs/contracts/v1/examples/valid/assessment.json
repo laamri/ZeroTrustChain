@@ -1,0 +1,9 @@
+{
+  "publication_id": "0x000e3726d472c85d07cbd95523a5117852ef016d12290938f6b82c2422354126",
+  "version": 1,
+  "assessor_org_id": "0x8d62e18d2c6e0015f07656ec271321ec6f2d1d1abe6bc45709e5543df33d69a4",
+  "verdict": "plausible",
+  "confidence": 60,
+  "justification_sha256": "0x9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c",
+  "created_at": "2026-12-02T16:00:00Z"
+}

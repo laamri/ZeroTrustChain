@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.zerotrustchain.local/v1/schemas/plaintext.schema.json",
+  "title": "Contenu en clair du paquet (avant chiffrement)",
+  "description": "Sérialisé en JSON canonique (RFC 8785 JCS) puis chiffré. Le contexte (publication, version, producteur) est dupliqué ici ET lié par l'AAD : le destinataire vérifie leur égalité après déchiffrement.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "publication_id",
+    "version",
+    "producer_org_id",
+    "content"
+  ],
+  "properties": {
+    "schema": {
+      "const": "cti-share/plaintext/v1"
+    },
+    "publication_id": {
+      "$ref": "common.schema.json#/$defs/PublicationId"
+    },
+    "version": {
+      "$ref": "common.schema.json#/$defs/Version"
+    },
+    "producer_org_id": {
+      "$ref": "common.schema.json#/$defs/OrgId"
+    },
+    "content": {
+      "$ref": "filtered-event.schema.json"
+    }
+  }
+}

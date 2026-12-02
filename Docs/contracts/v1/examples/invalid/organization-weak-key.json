@@ -1,0 +1,27 @@
+{
+  "org_id": "0x67fdc560cc8565032bee5b5c74fcb34096c487dd04c94c79c8b07c08adf720dc",
+  "display_name": "Entreprise A",
+  "status": "active",
+  "publisher_account": "0x1A2b3C4d5E6f708192A3b4C5d6E7f8091a2B3c4D",
+  "exchange_endpoint": "https://exchange.org-a.lab.local",
+  "encryption_keys": [
+    {
+      "kid": "org-a-enc-2026-01",
+      "alg": "RSA-OAEP-256",
+      "modulus_bits": 2048,
+      "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAupCw4d5R0PM+cpkTD/VM\nQpSfa1sfanmbT6F60jzG3xjD3/7ZqZPs1N3X7sh3FAbEZY7ohZUvVTKBSCgpw5CL\nZyO9lcVnoRAcgySZKpdC/SUE8fwvpeWhffCbIEnZwMfqj9qzzPpjMcIaNdtUOMC/\nNpeuMr1vhbjLyxxNvOb2dCZWKSZ1Y8UPPszVdz1R8mPbbn4WvyezEpa5GMN5nBFE\n+NIE//TwxonP9N3FFy0gUDmnPHDlGMvzqg0vceQlfkT047SFNPB1rQaRtyYBy27g\njuY0o7lN9g/banewuEo9wotjal2IigBCf8bOqnRocvL37NS7uQwX9yKBhtHgtDLL\nvghgKlxKb0hB4CTQJB/z033IyHpI/gpkKBDZfRB8sOqXz6W5YXbP69yx4h34+/mg\nID1SYC61oR/N9wiGmAczoMLKqpiOR8+m9DpKaWmcoAiAfsfWZzu3KtdhZz9SXOMC\nz9mT+zFNAfLm+M68iF4HL1jG01ZD52s4tl5pgimLiKc/AgMBAAE=\n-----END PUBLIC KEY-----\n",
+      "fingerprint_sha256": "0x3320deb186f81f25c8c0d7b28c389fe7deebcc28ace3b8d4e7cee803d39ce1f9",
+      "not_before": "2026-11-28T00:00:00Z"
+    }
+  ],
+  "request_signing_keys": [
+    {
+      "kid": "org-a-sig-2026-01",
+      "alg": "Ed25519",
+      "public_key": "kYfbGCyzRUUbZmcAmEW2w7JqMxEJ_DbMLjK5P5Mpnjc",
+      "not_before": "2026-11-28T00:00:00Z"
+    }
+  ],
+  "created_at": "2026-11-28T10:00:00Z",
+  "updated_at": "2026-11-28T10:00:00Z"
+}

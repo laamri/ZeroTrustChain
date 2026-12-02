@@ -1,0 +1,346 @@
+# Contrat de conception CTI-SHARE v1 (US-001). Source de vérité : éditer ce fichier directement.
+openapi: 3.1.0
+info:
+  title: Administration du consortium et annuaire
+  version: 1.0.0
+  description: Hébergé chez le coordinateur. Gère les demandes d'adhésion (données personnelles hors chaîne, ici seulement)
+    et publie l'annuaire authentifié des clés publiques. Ne reçoit jamais d'IOC ni de clé privée.
+  x-owner-service: admin
+  license:
+    name: Projet académique
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+servers:
+- url: https://consortium.lab.local
+security:
+- sessionCookie: []
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-cti_session
+      description: Cookie HttpOnly, Secure, SameSite=Strict émis par la passerelle. Aucun secret d'organisation dans le navigateur.
+    ctiShareSignature:
+      type: apiKey
+      in: header
+      name: CTI-Share-Signature
+      description: Ed25519 sur la chaîne canonique ; en-têtes CTI-Share-Org, -Kid, -Date, -Nonce, -Content-SHA256 obligatoires.
+paths:
+  /api/v1/admin/membership-requests:
+    post:
+      operationId: requestMembership
+      summary: Déposer une demande d'adhésion
+      x-roles:
+      - anonymous
+      responses:
+        '201':
+          description: Demande enregistrée
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - request_id
+                - status
+                properties:
+                  request_id:
+                    $ref: ../schemas/common.schema.json#/$defs/LocalId
+                  status:
+                    const: pending
+        '409':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '429':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - legal_name
+              - contact_email
+              - display_name
+              - exchange_endpoint
+              - encryption_key
+              - request_signing_key
+              - publisher_account
+              properties:
+                legal_name:
+                  type: string
+                  maxLength: 200
+                contact_email:
+                  type: string
+                  format: email
+                display_name:
+                  $ref: ../schemas/organization.schema.json#/properties/display_name
+                exchange_endpoint:
+                  $ref: ../schemas/organization.schema.json#/properties/exchange_endpoint
+                encryption_key:
+                  $ref: ../schemas/organization.schema.json#/properties/encryption_keys/items
+                request_signing_key:
+                  $ref: ../schemas/organization.schema.json#/properties/request_signing_keys/items
+                publisher_account:
+                  $ref: ../schemas/common.schema.json#/$defs/Address
+  /api/v1/admin/membership-requests/{request_id}:
+    get:
+      operationId: getMembershipRequest
+      summary: Suivre une demande
+      x-roles:
+      - coordinator
+      responses:
+        '200':
+          description: Demande
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/LocalId
+      security:
+      - sessionCookie: []
+    patch:
+      operationId: decideMembership
+      summary: Approuver / rejeter (journalisé, puis register_org on-chain)
+      x-roles:
+      - coordinator
+      responses:
+        '202':
+          description: Décision enregistrée ; transaction soumise si approuvée
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '409':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/LocalId
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/OperationId
+        description: 'operation_id : une reprise avec la même clé renvoie la même tâche ; un corps différent → 409 IDEMPOTENCY_CONFLICT.'
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - decision
+              - reason
+              properties:
+                decision:
+                  enum:
+                  - approve
+                  - reject
+                reason:
+                  type: string
+                  maxLength: 500
+  /api/v1/admin/organizations/{org_id}/status:
+    patch:
+      operationId: setOrgStatus
+      summary: Suspendre / réactiver
+      x-roles:
+      - coordinator
+      responses:
+        '202':
+          description: Transaction soumise
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '409':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/OrgId
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/OperationId
+        description: 'operation_id : une reprise avec la même clé renvoie la même tâche ; un corps différent → 409 IDEMPOTENCY_CONFLICT.'
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - status
+              - reason
+              properties:
+                status:
+                  enum:
+                  - active
+                  - suspended
+                reason:
+                  type: string
+                  maxLength: 500
+  /api/v1/directory/organizations:
+    get:
+      operationId: listDirectory
+      summary: Annuaire authentifié (clés publiques, endpoints)
+      x-roles:
+      - org:member
+      responses:
+        '200':
+          description: Entrées
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - signed_at
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: ../schemas/organization.schema.json
+                  signed_at:
+                    $ref: ../schemas/common.schema.json#/$defs/Timestamp
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      security:
+      - ctiShareSignature: []
+      description: Réponse authentifiée par TLS. Chaque clé est recoupée avec le statut on-chain (OrganizationRegistry) avant
+        usage.
+  /api/v1/directory/organizations/{org_id}:
+    get:
+      operationId: getDirectoryEntry
+      summary: Entrée d'annuaire
+      x-roles:
+      - org:member
+      responses:
+        '200':
+          description: Entrée
+          content:
+            application/json:
+              schema:
+                $ref: ../schemas/organization.schema.json
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/OrgId
+      security:
+      - ctiShareSignature: []

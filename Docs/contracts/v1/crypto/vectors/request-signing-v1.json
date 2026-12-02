@@ -1,0 +1,86 @@
+{
+  "description": "Vecteur de signature Ed25519 (déterministe). Graines FIXES de test uniquement.",
+  "keys": {
+    "A": {
+      "kid": "org-a-sig-2026-01",
+      "seed_hex_TEST_ONLY": "84e5ff3177d87cfcd27cf0450d440de724759a400238ec3ad2843c2339bb84fa",
+      "public_key": "kYfbGCyzRUUbZmcAmEW2w7JqMxEJ_DbMLjK5P5Mpnjc"
+    },
+    "B": {
+      "kid": "org-b-sig-2026-01",
+      "seed_hex_TEST_ONLY": "62fbee02395c8e7d3b9f997f08c00ee40229cf463ceae161eb46c1413f502fcd",
+      "public_key": "4T55ndI77xR15zHZuf9bBbVrvi7o6mQJQzfS3aC5h6c"
+    },
+    "C": {
+      "kid": "org-c-sig-2026-01",
+      "seed_hex_TEST_ONLY": "4a134914cd6aa5736ff61cbd950a5b1a60b1c05226ae37857d0e4157ff08eec7",
+      "public_key": "WMrOzyPu4E6svhk1EX2_XMUU4TCFDSajX_9pB713nV0"
+    }
+  },
+  "request": {
+    "chain_id": 1337,
+    "org_id": "0x8d62e18d2c6e0015f07656ec271321ec6f2d1d1abe6bc45709e5543df33d69a4",
+    "kid": "org-b-sig-2026-01",
+    "recipient_org_id": "0x67fdc560cc8565032bee5b5c74fcb34096c487dd04c94c79c8b07c08adf720dc",
+    "method": "GET",
+    "target": "/exchange/v1/publications/0x000e3726d472c85d07cbd95523a5117852ef016d12290938f6b82c2422354126/versions/1/package",
+    "body": "",
+    "date": "2026-12-02T15:00:00Z",
+    "nonce": "AAECAwQFBgcICQoLDA0ODw"
+  },
+  "signing_string": "CTI-SHARE/v1\n1337\n0x8d62e18d2c6e0015f07656ec271321ec6f2d1d1abe6bc45709e5543df33d69a4\norg-b-sig-2026-01\n0x67fdc560cc8565032bee5b5c74fcb34096c487dd04c94c79c8b07c08adf720dc\nGET\n/exchange/v1/publications/0x000e3726d472c85d07cbd95523a5117852ef016d12290938f6b82c2422354126/versions/1/package\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n2026-12-02T15:00:00Z\nAAECAwQFBgcICQoLDA0ODw",
+  "headers": {
+    "CTI-Share-Org": "0x8d62e18d2c6e0015f07656ec271321ec6f2d1d1abe6bc45709e5543df33d69a4",
+    "CTI-Share-Kid": "org-b-sig-2026-01",
+    "CTI-Share-Date": "2026-12-02T15:00:00Z",
+    "CTI-Share-Nonce": "AAECAwQFBgcICQoLDA0ODw",
+    "CTI-Share-Content-SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "CTI-Share-Signature": "hpYq51mdMpdRovk0x6HADnoq1Gimg3cDBrTmWP_d6pgHkihPQ9_xh9s4D1LEf43gY3YwUAVDAg5bofon9UZlBQ"
+  },
+  "negative_cases": [
+    {
+      "id": "NEG-SIG-01",
+      "what": "cible modifiée (version 2)",
+      "change": {
+        "target": "/exchange/v1/publications/0x000e3726d472c85d07cbd95523a5117852ef016d12290938f6b82c2422354126/versions/2/package"
+      },
+      "expect": "SIGNATURE_INVALID"
+    },
+    {
+      "id": "NEG-SIG-02",
+      "what": "destinataire modifié (C)",
+      "change": {
+        "recipient_org_id": "0x2e93efe371700d0a2e2a35b579c9885c438d9d9a52c919e15a9181f4cb39b8e5"
+      },
+      "expect": "SIGNATURE_INVALID"
+    },
+    {
+      "id": "NEG-SIG-03",
+      "what": "chain_id d'un autre réseau",
+      "change": {
+        "chain_id": 2018
+      },
+      "expect": "SIGNATURE_INVALID"
+    },
+    {
+      "id": "NEG-SIG-04",
+      "what": "signature par la clé de C en se présentant comme B",
+      "signer": "C",
+      "expect": "SIGNATURE_INVALID"
+    },
+    {
+      "id": "NEG-SIG-05",
+      "what": "requête rejouée avec le même nonce",
+      "expect": "REPLAY_DETECTED (comportemental)"
+    },
+    {
+      "id": "NEG-SIG-06",
+      "what": "date décalée de +10 min",
+      "change": {
+        "date": "2026-12-02T15:10:00Z"
+      },
+      "now": "2026-12-02T15:00:00Z",
+      "expect": "CLOCK_SKEW (comportemental)"
+    }
+  ]
+}
