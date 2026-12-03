@@ -4,6 +4,8 @@ Date : **3 décembre 2026**. Ticket : [SCRUM-18](https://zerotrustchain.atlassia
 
 **US-006 ne peut pas encore être acceptée.** La persistance de MISP A est vérifiée après un redémarrage de ses six conteneurs. Les 13 événements sont toujours présents, dont les 12 fixtures US-004 et leurs 27 attributs conformes au dépôt. La seconde instance et son événement local distinct restent à vérifier : aucun conteneur B ni fichier local `misp-b/.env` n'est présent ; aucune URL d'une instance distante B n'a été fournie.
 
+Pour la transmission actuelle, l'utilisateur accepte de différer le déploiement et les tests de B distante. Cette décision permet de poursuivre le développement ; les critères ouverts ci-dessous restent documentés dans la [passation de l'équipe](../../tracking/team-handoff-us006-us007.md).
+
 La branche `scrum-18` décrit un déploiement de B sur le PC d'un collègue par VPN. L'absence de B sur cette machine ne prouve donc pas son absence ailleurs. Il faut son adresse réelle pour vérifier l'isolation. Les changements supplémentaires de cette branche ne sont pas intégrés à la révision de `develop` examinée. La [PR 1](https://github.com/laamri/ZeroTrustChain/pull/1), déjà fusionnée, ne contenait que le premier commit `0380c40`, pas les deux commits suivants de cette branche.
 
 ## Résultat par critère

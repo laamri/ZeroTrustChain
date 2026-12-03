@@ -1,8 +1,10 @@
 # Validation locale du registre US 007
 
-Date : **3 décembre 2026**. Ticket : SCRUM-14. Branche : `SCRUM-14-us-007-organization-registry`. Base : `052bea342073d2237c5e8d1fae9d955ea88c8aa4`. Le code décrit ici est présent dans les modifications de travail de cette branche et n'a pas encore été committé.
+Date : **3 décembre 2026**. Ticket : SCRUM-14. Branche : `SCRUM-14-us-007-organization-registry`. Base : `052bea342073d2237c5e8d1fae9d955ea88c8aa4`. L'implémentation est maintenant enregistrée dans le commit `4f8717cdb4535384de58eae588976b7cfcb13753`.
 
-Le registre est implémenté, son ABI est exportée et **30 tests passent** dans une EVM London simulée. La démonstration locale confirme le cycle admission, suspension et réactivation. Le déploiement sur Besu et la relecture par un autre membre restent à faire ; cette preuve ne marque pas la story Done.
+Le registre est implémenté, son ABI est exportée et **30 tests passent** dans une EVM London simulée. La démonstration locale confirme le cycle admission, suspension et réactivation. La relecture par un autre membre reste à enregistrer. Le déploiement sur Besu est une vérification d'intégration séparée encore à réaliser ; cette preuve ne revendique pas un déploiement réel et ne marque pas la story Done.
+
+Le [relevé JSON de validation](validation-2026-12-03.json) conserve le contexte de l'exécution initiale avant commit, d'où son champ `working_tree_changes=true`. La [passation de l'équipe](../../tracking/team-handoff-us006-us007.md) décrit les prochaines vérifications.
 
 ## Résultats
 

@@ -4,6 +4,8 @@ Partage de renseignements sur les menaces entre organisations : MISP pour les re
 
 Suivi des user stories, statuts Jira relevés et preuves de vérification : [backlog et suivi des changements](Docs/tracking/backlog.md).
 
+Pour reprendre le travail après la fusion du registre : [passation US-006 et US-007](Docs/tracking/team-handoff-us006-us007.md). Le [guide du registre](contracts/README.md) décrit l'installation, la compilation, les tests et la démonstration locale.
+
 ## Démarrer l'environnement de développement (US-002)
 
 Squelette exécutable : trois services sans logique métier, dupliqués pour deux organisations, une passerelle et un écran d'état. MISP (`infra/misp`) et Besu ont leurs propres stories.

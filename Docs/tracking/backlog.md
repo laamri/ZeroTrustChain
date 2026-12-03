@@ -2,13 +2,15 @@
 
 Date du relevé : **3 décembre 2026**. Révision examinée : `052bea342073d2237c5e8d1fae9d955ea88c8aa4`.
 
+**Relevé initial historique.** L'implémentation du registre et les vérifications MISP réalisées ensuite sont transmises dans le [guide de passation US-006 et US-007](team-handoff-us006-us007.md), les [preuves US-007](../evidence/US-007/README.md) et les [preuves US-006](../evidence/US-006/README.md). Les lignes ci-dessous décrivent le premier relevé et ne constituent pas l'état technique actuel du commit `4f8717c`.
+
 Backlog : https://zerotrustchain.atlassian.net/jira/software/projects/SCRUM/boards/1/backlog
 
 ## Sources et limites
 
 Les dix stories ci-dessous proviennent de la capture fournie pour **Sprint 1 — Socle technique**, du 28 novembre au 12 décembre. Les statuts sont ceux de cette capture, dont la date de prise est inconnue. Ce relevé ne couvre pas encore tout le backlog.
 
-La connexion Atlassian Rovo (Legacy) ne donne actuellement accès qu'à un autre site Atlassian. La lecture de SCRUM-10 sur `zerotrustchain.atlassian.net` est refusée, car ce site n'est pas autorisé dans la connexion. Les descriptions, critères d'acceptation, responsables, commentaires et statuts actuels restent à récupérer après connexion au bon site. Aucun ticket Jira n'a été modifié.
+Lors de ce premier relevé, la connexion Atlassian ne permettait pas de lire le site concerné. Cet accès a ensuite été disponible et les descriptions, critères et commentaires ont été lus pour les [audits complémentaires](done-stories-audit-2026-12-03.md). La limitation initiale ne s'applique donc pas à ces audits. Les statuts de cette capture restent historiques ; aucun ticket Jira n'a été modifié par ce relevé.
 
 Un statut Jira « Done », du code présent ou un test réussi ne suffit pas à certifier une story complète : la validation doit couvrir chacun de ses critères d'acceptation. Les constats ci-dessous sont provisoires et limités à cette révision du dépôt.
 

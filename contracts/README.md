@@ -1,6 +1,8 @@
 # Registre des organisations US 007
 
-Ticket : **SCRUM-14 / US-007**. Le contrat `OrganizationRegistry` associe un identifiant opaque à un compte de publication et applique son statut actif ou suspendu. L'ABI, les tests et la démonstration sont livrés dans ce projet. La relecture par un autre membre et le déploiement sur Besu restent à effectuer.
+Ticket : **SCRUM-14 / US-007**. Le contrat `OrganizationRegistry` associe un identifiant opaque à un compte de publication et applique son statut actif ou suspendu. L'ABI, les tests et la démonstration sont livrés dans ce projet. La relecture par un autre membre, prévue par la définition de terminé, reste à enregistrer. Le déploiement sur Besu reste à vérifier pendant l'intégration ; il ne figure pas explicitement dans les critères de livraison du contrat.
+
+La [passation pour l'équipe](../Docs/tracking/team-handoff-us006-us007.md) décrit la reprise après fusion et les validations US-006 et US-007 restantes.
 
 ## Suivre les étapes
 
