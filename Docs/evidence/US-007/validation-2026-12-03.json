@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-03",
+  "story": "SCRUM-14 / US-007",
+  "branch": "SCRUM-14-us-007-organization-registry",
+  "base_revision": "052bea342073d2237c5e8d1fae9d955ea88c8aa4",
+  "working_tree_changes": true,
+  "compiler": "solc 0.8.39 (npm-locked local soljson.js)",
+  "hardhat": "3.24.0",
+  "node": "24.15.0",
+  "evm_target": "london",
+  "simulation_chain_id": 20261,
+  "build": {
+    "solidity_sources_compiled": 4,
+    "passed": true
+  },
+  "tests": {
+    "passed": 30,
+    "failed": 0,
+    "abi_matches_compilation": true
+  },
+  "demo": {
+    "admitted_authorised": true,
+    "suspended_authorised": false,
+    "registration_retained": true,
+    "reactivated_authorised": true
+  },
+  "live_besu_deployed": false,
+  "peer_review": "pending",
+  "sha256": {
+    "contracts/README.md": "7f3669b0e20819cd8b634fd5ac04e4252ede8ffdfa467eddd95d18fef0fd034c",
+    "contracts/abi/OrganizationRegistry.json": "96d0e84f43578d7592abf27235737ef2148924aaedb3e40a638c1436dbffe157",
+    "contracts/hardhat.config.ts": "53e62ba6aae43c1a6ebb7b7451bb88694843a9be90f4b0d77b86595eb7945d79",
+    "contracts/package-lock.json": "9c5ad9afb7aa84273fe8fdaee7e6fbe941772a07d9996a366dd35b68b4222e26",
+    "contracts/package.json": "dfeb8e1220a1d4b7d460c75bd06ca185efebf334b89ab562d328687c8f552cbe",
+    "contracts/scripts/demo.ts": "88b0d7ff6c159e09a2e7a0dfcacc594fbc0bb62369ca59ac6bd990b78980cc94",
+    "contracts/scripts/export-abi.mjs": "535f360397f055904f6fc287162fb13d34f50c8879b817e226c4c49ed4beea95",
+    "contracts/scripts/run.mjs": "44c5a18db693f1f6714c22f123eb821557ed355dddab98548b26c32fea14ba92",
+    "contracts/src/OrganizationRegistry.sol": "e161f13ec686528baef69a40c2acf9f62e7f47331cf52537d405a049cb0f39b1",
+    "contracts/src/interfaces/IOrganizationRegistry.sol": "f4a8fc4973ca7bd58bac0b542bd1adbe08ff3d3ba167f6df8e5ff9f27d56bee8",
+    "contracts/src/test/RegistryCallForwarder.sol": "ce1541e646adb908a2ad91d0d97f6d9a639e070aa1dcef1b7c9c3992eedb2447",
+    "contracts/src/test/RegistryConsumerHarness.sol": "92e77b0c69e05985bec1045993b406dcd09caa5b2bc41cd2a509fc6eb48173f9",
+    "contracts/test/OrganizationRegistry.test.js": "97b7b9ef800f5d25d42847218e83a79ac2dd52c6ce867799a52655a4da84ad36"
+  }
+}

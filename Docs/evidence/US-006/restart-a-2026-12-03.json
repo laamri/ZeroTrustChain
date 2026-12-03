@@ -1,0 +1,119 @@
+{
+  "date": "2026-12-03",
+  "story": "SCRUM-18 / US-006",
+  "criterion": "CA2 restart persistence on MISP A",
+  "source_revision": "052bea342073d2237c5e8d1fae9d955ea88c8aa4",
+  "passed": true,
+  "initial_five_minute_window_exceeded": true,
+  "configured_start_period_seconds": 900,
+  "temporary_keys_deleted": true,
+  "events_before": 13,
+  "events_after": 13,
+  "all_expected_event_uuids_preserved": true,
+  "preexisting_event_present": true,
+  "all_corpus_content_preserved": true,
+  "corpus_events_after": 12,
+  "corpus_attributes_after": 27,
+  "fixtures": [
+    {
+      "fixture": "evt-001",
+      "misp_id": "2",
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-002",
+      "misp_id": "3",
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-003",
+      "misp_id": "4",
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-004",
+      "misp_id": "5",
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-005",
+      "misp_id": "6",
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-006",
+      "misp_id": "7",
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-007",
+      "misp_id": "8",
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-008",
+      "misp_id": "9",
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-009",
+      "misp_id": "10",
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-010",
+      "misp_id": "11",
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-011",
+      "misp_id": "12",
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-012",
+      "misp_id": "13",
+      "matches_fixture": true,
+      "mismatches": []
+    }
+  ],
+  "health_after": {
+    "misp-a-db-1": {
+      "state": "running",
+      "health": "healthy"
+    },
+    "misp-a-redis-1": {
+      "state": "running",
+      "health": "healthy"
+    },
+    "misp-a-misp-modules-1": {
+      "state": "running",
+      "health": "healthy"
+    },
+    "misp-a-misp-core-1": {
+      "state": "running",
+      "health": "healthy"
+    },
+    "misp-a-misp-nginx-1": {
+      "state": "running",
+      "health": "healthy"
+    },
+    "misp-a-mail-1": {
+      "state": "running",
+      "health": null
+    }
+  },
+  "seconds_from_core_restart_to_confirmation": 480.3,
+  "temporary_task_keys_deleted_count": 2
+}

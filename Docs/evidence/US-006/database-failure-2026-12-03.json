@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-03",
+  "story": "SCRUM-18 / US-006",
+  "test": "Isolated MISP core with unreachable database host",
+  "image": "ghcr.io/misp/misp-docker/misp-core:v2.5.53",
+  "uses_real_credentials": false,
+  "shares_live_mounts_or_networks": false,
+  "diagnostic_found": true,
+  "test_password_in_logs": false,
+  "diagnostics": [
+    "ERROR 2005 (HY000): Unknown server host 'ztc-us006-missing-db.invalid' (-3)"
+  ],
+  "container_state_when_observed": "running",
+  "temporary_container_removed": true
+}

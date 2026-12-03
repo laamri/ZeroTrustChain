@@ -2,6 +2,8 @@
 
 Partage de renseignements sur les menaces entre organisations : MISP pour les renseignements, registre Ethereum permissionné pour les preuves. Cadrage et état de l'art : [Docs/README.md](Docs/README.md). Contrats d'interface : [Docs/contracts/v1](Docs/contracts/v1/README.md).
 
+Suivi des user stories, statuts Jira relevés et preuves de vérification : [backlog et suivi des changements](Docs/tracking/backlog.md).
+
 ## Démarrer l'environnement de développement (US-002)
 
 Squelette exécutable : trois services sans logique métier, dupliqués pour deux organisations, une passerelle et un écran d'état. MISP (`infra/misp`) et Besu ont leurs propres stories.

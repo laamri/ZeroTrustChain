@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-03",
+  "story": "SCRUM-18 / US-006",
+  "source_revision": "052bea342073d2237c5e8d1fae9d955ea88c8aa4",
+  "criterion": "CA2 restart persistence for MISP A",
+  "target": "MISP A",
+  "passed": false,
+  "temporary_key_deleted": false,
+  "events_before": 13,
+  "health_before": {
+    "misp-a-db-1": {
+      "state": "running",
+      "health": "healthy"
+    },
+    "misp-a-redis-1": {
+      "state": "running",
+      "health": "healthy"
+    },
+    "misp-a-misp-modules-1": {
+      "state": "running",
+      "health": "healthy"
+    },
+    "misp-a-misp-core-1": {
+      "state": "running",
+      "health": "healthy"
+    },
+    "misp-a-misp-nginx-1": {
+      "state": "running",
+      "health": "healthy"
+    },
+    "misp-a-mail-1": {
+      "state": "running",
+      "health": null
+    }
+  },
+  "error": "RuntimeError: MISP A stack did not recover within five minutes"
+}
