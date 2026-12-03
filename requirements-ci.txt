@@ -1,0 +1,3 @@
+# Dépendances utilisées par les contrôles exécutés sur le runner CI.
+-r requirements-secrets.txt
+-r tools/contracts/requirements.txt
