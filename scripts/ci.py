@@ -5,9 +5,11 @@ Exécution : python scripts/ci.py
 """
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -43,15 +45,39 @@ def write_report() -> None:
     REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def run_secret_tests(python: str) -> bool:
+    """Isole cryptography des tests secrets de la version exigée par les contrats."""
+    with tempfile.TemporaryDirectory(prefix="zerotrustchain-ci-") as temp:
+        env_dir = Path(temp) / "secrets-venv"
+        if not run_step("Créer l'environnement isolé des tests secrets",
+                        [python, "-m", "venv", str(env_dir)]):
+            return False
+
+        venv_python = env_dir / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        if not run_step("Installer les dépendances des tests secrets",
+                        [str(venv_python), "-m", "pip", "install", "--disable-pip-version-check",
+                         "-r", "requirements-secrets.txt"]):
+            return False
+
+        return run_step("Tests unitaires du provisionnement des secrets",
+                        [str(venv_python), "-m", "unittest", "discover",
+                         "-s", "tests/secrets", "-v"])
+
+
 def main() -> int:
     if shutil.which("docker") is None:
-        print("[CI] Docker est requis pour exécuter les tests des services et du frontend.", file=sys.stderr)
+        print("[CI] Docker est requis pour exécuter les tests des services et du frontend.",
+              file=sys.stderr)
         return 2
 
     python = sys.executable
+    if not run_secret_tests(python):
+        write_report()
+        print(f"\n[CI] Pipeline interrompu. Rapport : {REPORT.relative_to(ROOT)}",
+              file=sys.stderr)
+        return 1
+
     steps = [
-        ("Tests unitaires du provisionnement des secrets",
-         [python, "-m", "unittest", "discover", "-s", "tests/secrets", "-v"]),
         ("Validation des contrats, vecteurs cryptographiques et scan de secrets",
          [python, "tools/contracts/validate.py"]),
         ("Validation de la configuration Docker Compose",
@@ -75,7 +101,8 @@ def main() -> int:
     for name, command in steps:
         if not run_step(name, command):
             write_report()
-            print(f"\n[CI] Pipeline interrompu. Rapport : {REPORT.relative_to(ROOT)}", file=sys.stderr)
+            print(f"\n[CI] Pipeline interrompu. Rapport : {REPORT.relative_to(ROOT)}",
+                  file=sys.stderr)
             return 1
 
     write_report()
