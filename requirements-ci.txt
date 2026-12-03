@@ -1,0 +1,4 @@
+# Dépendances de validation des contrats CTI-SHARE/v1.
+# Les tests de provisionnement utilisent un environnement virtuel séparé
+# (requirements-secrets.txt) pour éviter le conflit de versions cryptography.
+-r tools/contracts/requirements.txt
