@@ -1,0 +1,25 @@
+{
+  "name": "zerotrustchain-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "compile": "node scripts/run.mjs compile",
+    "test": "node scripts/run.mjs test",
+    "demo": "node scripts/run.mjs demo"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "4.2.3",
+    "@nomicfoundation/hardhat-ethers-chai-matchers": "3.0.13",
+    "@nomicfoundation/hardhat-mocha": "4.0.2",
+    "chai": "6.3.0",
+    "ethers": "6.17.0",
+    "hardhat": "3.24.0",
+    "mocha": "12.0.3",
+    "solc": "0.8.39"
+  }
+}

@@ -22,6 +22,7 @@ La commande produit `reports/contracts-validation.md` et retourne un code ≠ 0 
 | `examples/invalid/` | Contre-exemples, chacun avec un `.why.txt` expliquant la règle violée |
 | `openapi/` | Un contrat OpenAPI 3.1 par service + `exchange` (surface inter-organisations du service de partage) |
 | `api-owners.md` | Matrice route → service propriétaire → rôles |
+| `organization-registry.md` | Interface Solidity, ABI, statuts et événements du registre des organisations (US-007) |
 | `crypto/` | Format du paquet CTI1, enveloppes, signature des requêtes, vecteurs de test et clés **TEST-ONLY** |
 
 ## Identifiants

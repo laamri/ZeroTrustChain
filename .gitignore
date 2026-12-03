@@ -21,6 +21,11 @@ __pycache__/
 node_modules/
 dist/
 
+# Solidity build products (the standalone ABI in contracts/abi is versioned)
+/contracts/artifacts/
+/contracts/cache/
+/contracts/coverage/
+
 # Données locales
 data/
 *.sqlite3

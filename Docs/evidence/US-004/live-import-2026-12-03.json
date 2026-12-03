@@ -1,0 +1,176 @@
+{
+  "date": "2026-12-03",
+  "source_revision": "052bea342073d2237c5e8d1fae9d955ea88c8aa4",
+  "target": "MISP A",
+  "endpoint": "https://localhost:8443",
+  "fixture_count": 12,
+  "invalid_fixture_count": 8,
+  "method": "Unmodified scripts/seed_misp.py via temporary API key; independent full-event readback",
+  "completed": true,
+  "events_before": 1,
+  "corpus_before": 0,
+  "missing_before": [
+    "evt-001",
+    "evt-002",
+    "evt-003",
+    "evt-004",
+    "evt-005",
+    "evt-006",
+    "evt-007",
+    "evt-008",
+    "evt-009",
+    "evt-010",
+    "evt-011",
+    "evt-012"
+  ],
+  "preexisting_event_count": 1,
+  "first_seed_output": [
+    "Chargement du corpus dans https://localhost:8443 :",
+    "  + evt-001 ajouté (id MISP 2)",
+    "  + evt-002 ajouté (id MISP 3)",
+    "  + evt-003 ajouté (id MISP 4)",
+    "  + evt-004 ajouté (id MISP 5)",
+    "  + evt-005 ajouté (id MISP 6)",
+    "  + evt-006 ajouté (id MISP 7)",
+    "  + evt-007 ajouté (id MISP 8)",
+    "  + evt-008 ajouté (id MISP 9)",
+    "  + evt-009 ajouté (id MISP 10)",
+    "  + evt-010 ajouté (id MISP 11)",
+    "  + evt-011 ajouté (id MISP 12)",
+    "  + evt-012 ajouté (id MISP 13)",
+    "Bilan : 12 ajouté(s), 0 déjà présent(s), 0 conflit(s)"
+  ],
+  "events_after": 13,
+  "fixtures": [
+    {
+      "fixture": "evt-001",
+      "uuid": "558c4f1b-9203-5dcf-bc6f-d6a0d1e86275",
+      "misp_id": "2",
+      "expected_attributes": 3,
+      "actual_attributes": 3,
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-002",
+      "uuid": "900a9153-aab5-50ac-b52d-9de79de99d24",
+      "misp_id": "3",
+      "expected_attributes": 2,
+      "actual_attributes": 2,
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-003",
+      "uuid": "a64087b3-9bd9-5e35-ba61-cca4c96c907d",
+      "misp_id": "4",
+      "expected_attributes": 3,
+      "actual_attributes": 3,
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-004",
+      "uuid": "06a5634c-518f-59b3-973a-a5d67ab8628f",
+      "misp_id": "5",
+      "expected_attributes": 1,
+      "actual_attributes": 1,
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-005",
+      "uuid": "8670e074-aac2-57dd-9fc0-bede6eed8887",
+      "misp_id": "6",
+      "expected_attributes": 4,
+      "actual_attributes": 4,
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-006",
+      "uuid": "4b921a70-504d-5dc5-8ab2-40c8b5e701c9",
+      "misp_id": "7",
+      "expected_attributes": 1,
+      "actual_attributes": 1,
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-007",
+      "uuid": "d0c48f41-040a-54e3-874f-d26954597872",
+      "misp_id": "8",
+      "expected_attributes": 2,
+      "actual_attributes": 2,
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-008",
+      "uuid": "9b9d63ff-7bb4-5740-98b2-a8aae0f7bca9",
+      "misp_id": "9",
+      "expected_attributes": 2,
+      "actual_attributes": 2,
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-009",
+      "uuid": "9a46ae15-1c1d-5982-afef-dc3ee70b312e",
+      "misp_id": "10",
+      "expected_attributes": 2,
+      "actual_attributes": 2,
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-010",
+      "uuid": "cbfc8c03-94cc-5202-90b3-860a6518da98",
+      "misp_id": "11",
+      "expected_attributes": 1,
+      "actual_attributes": 1,
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-011",
+      "uuid": "43938695-a662-5ad8-bc9d-7a673b93ecac",
+      "misp_id": "12",
+      "expected_attributes": 3,
+      "actual_attributes": 3,
+      "matches_fixture": true,
+      "mismatches": []
+    },
+    {
+      "fixture": "evt-012",
+      "uuid": "79604a31-7725-578f-8689-87e4efe04988",
+      "misp_id": "13",
+      "expected_attributes": 3,
+      "actual_attributes": 3,
+      "matches_fixture": true,
+      "mismatches": []
+    }
+  ],
+  "preexisting_events_unchanged": true,
+  "invalid_fixtures_absent": true,
+  "corpus_attribute_count": 27,
+  "second_seed_output": [
+    "Chargement du corpus dans https://localhost:8443 :",
+    "  = evt-001 déjà présent (558c4f1b-9203-5dcf-bc6f-d6a0d1e86275), inchangé",
+    "  = evt-002 déjà présent (900a9153-aab5-50ac-b52d-9de79de99d24), inchangé",
+    "  = evt-003 déjà présent (a64087b3-9bd9-5e35-ba61-cca4c96c907d), inchangé",
+    "  = evt-004 déjà présent (06a5634c-518f-59b3-973a-a5d67ab8628f), inchangé",
+    "  = evt-005 déjà présent (8670e074-aac2-57dd-9fc0-bede6eed8887), inchangé",
+    "  = evt-006 déjà présent (4b921a70-504d-5dc5-8ab2-40c8b5e701c9), inchangé",
+    "  = evt-007 déjà présent (d0c48f41-040a-54e3-874f-d26954597872), inchangé",
+    "  = evt-008 déjà présent (9b9d63ff-7bb4-5740-98b2-a8aae0f7bca9), inchangé",
+    "  = evt-009 déjà présent (9a46ae15-1c1d-5982-afef-dc3ee70b312e), inchangé",
+    "  = evt-010 déjà présent (cbfc8c03-94cc-5202-90b3-860a6518da98), inchangé",
+    "  = evt-011 déjà présent (43938695-a662-5ad8-bc9d-7a673b93ecac), inchangé",
+    "  = evt-012 déjà présent (79604a31-7725-578f-8689-87e4efe04988), inchangé",
+    "Bilan : 0 ajouté(s), 12 déjà présent(s), 0 conflit(s)"
+  ],
+  "events_after_second_run": 13,
+  "second_run_unchanged": true,
+  "temporary_api_key_deleted": true
+}
