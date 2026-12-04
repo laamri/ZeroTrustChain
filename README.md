@@ -8,7 +8,7 @@ Pour reprendre le travail après la fusion du registre : [passation US-006 et US
 
 ## Démarrer l'environnement de développement (US-002)
 
-Squelette exécutable : trois services sans logique métier, dupliqués pour deux organisations, une passerelle et un écran d'état. MISP (`infra/misp`) et Besu ont leurs propres stories.
+Squelette exécutable : trois services sans logique métier, dupliqués pour deux organisations, une passerelle d'authentification par organisation (US-008), un point d'entrée Nginx et un front. MISP (`infra/misp`) et Besu ont leurs propres stories.
 
 ### Prérequis
 
@@ -27,10 +27,37 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Les six services et la passerelle doivent être `healthy`. Ensuite :
+Les six services, les trois passerelles `gateway-org-a|b|d` et le point d'entrée `gateway` doivent être `healthy`. Ensuite :
 
-- écran d'état : http://localhost:5173
-- passerelle : http://localhost:8080/status/gateway
+- choix de l'organisation et état des composants : http://localhost:5173
+- connexion à l'organisation A : http://org-a.localhost:5173 (B : `org-b.localhost`, coordinateur : `org-d.localhost`)
+- point d'entrée : http://localhost:8080/status/gateway
+
+Les navigateurs résolvent `*.localhost` vers la machine locale et le traitent comme un contexte sécurisé : le cookie `__Host-cti_session` (`Secure`) y est accepté sans certificat. Hors poste de développement, la passerelle doit être servie en HTTPS.
+
+### Se connecter (US-008)
+
+Aucun compte ni mot de passe n'est livré. Créer les comptes de démonstration de chaque organisation ; les mots de passe aléatoires s'affichent **une seule fois** :
+
+```powershell
+docker compose exec gateway-org-a python -m app.accounts seed-demo
+```
+
+```powershell
+docker compose exec gateway-org-b python -m app.accounts seed-demo
+```
+
+```powershell
+docker compose exec gateway-org-d python -m app.accounts seed-demo
+```
+
+Comptes créés : `admin-a` (org_admin), `analyste-a` (contributor), `lecteur-a` (reader), `desactive-a` (désactivé) ; `admin-b`, `analyste-b`, `lecteur-b` ; `coordinateur` sur l'instance D. Détails, création d'un compte et désactivation : [services/gateway](services/gateway/README.md).
+
+Vérification de bout en bout (mot de passe demandé en saisie masquée, rien n'est affiché) :
+
+```powershell
+python scripts/e2e_auth.py --org org-a --username analyste-a --disabled-username desactive-a
+```
 
 ### Tester
 
@@ -46,6 +73,10 @@ docker compose exec sharing-org-a python -m pytest -q -p no:cacheprovider
 
 ```powershell
 docker compose exec blockchain-org-a python -m pytest -q -p no:cacheprovider
+```
+
+```powershell
+docker compose exec gateway-org-a python -m pytest -q -p no:cacheprovider
 ```
 
 Indisponibilité d'un service (critère 4) : arrêter un service, constater sur l'écran que lui seul passe à « Indisponible », puis le relancer.
@@ -79,7 +110,8 @@ docker compose logs --tail=50
 | cti | [services/cti](services/cti) | 8001 | `/internal/cti/health` | `/api/v1/cti`, `/internal/cti` |
 | sharing | [services/sharing](services/sharing) | 8002 | `/internal/sharing/health` | `/api/v1/sharing`, `/exchange/v1`, `/internal/sharing` |
 | blockchain | [services/blockchain](services/blockchain) | 8003 | `/internal/chain/health` | `/api/v1/chain`, `/internal/chain` |
-| passerelle | [infra/gateway](infra/gateway/nginx.conf) | 8080 | `/status/gateway` | `/status/<org>/<service>` (développement) |
+| gateway (passerelle d'organisation) | [services/gateway](services/gateway) | 8000 | `/internal/gateway/health` | `/api/v1/auth`, `/internal/gateway` |
+| point d'entrée Nginx (`gateway`) | [infra/gateway](infra/gateway/nginx.conf) | 8080 | `/status/gateway` | `/status/<org>/<service>` (développement) ; `/api/*` relayé selon l'hôte `org-x.localhost` |
 | front | [web](web) | 5173 | — | — |
 
 ## Séparation des organisations
@@ -88,7 +120,8 @@ docker compose logs --tail=50
 - Chaque instance a son propre volume (`cti-org-a-data`, `cti-org-b-data`…).
 - Les paramètres viennent de `config/org-<x>.env.example`. Pour les personnaliser, copier en `config/org-<x>.env`, ignoré par Git.
 - Le dépôt ne contient aucun secret. Un service refuse de démarrer sans `ORG_SLUG` valide.
-- La passerelle de développement voit les deux réseaux pour afficher l'état. Elle n'authentifie rien et n'est pas une frontière d'autorisation (US-008, US-009).
+- Le point d'entrée Nginx voit les réseaux des organisations pour afficher l'état et relayer `/api/*` vers la passerelle de l'organisation désignée par le nom d'hôte. Il n'authentifie rien : la session est contrôlée par `gateway-org-<x>` (US-008).
+- Chaque passerelle a ses comptes, ses sessions et sa clé de session : une session ouverte chez A est refusée par B.
 
 ## Contenu du dépôt
 
@@ -98,5 +131,6 @@ docker compose logs --tail=50
 | `services/` | Services Python (FastAPI) |
 | `web/` | Écran d'état (React, Vite) |
 | `infra/` | Passerelle de développement, MISP |
-| `config/` | Paramètres d'exemple par organisation |
+| `config/` | Paramètres d'exemple par organisation (A, B et D coordinateur) |
+| `scripts/` | CI locale, chargement MISP, vérification de bout en bout de l'authentification |
 | `tools/contracts/` | Validation des contrats (`make contracts-check`) |
