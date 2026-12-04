@@ -1,6 +1,6 @@
 # Rapport de validation des contrats CTI-SHARE v1
 
-Généré par `python tools/contracts/validate.py` le 2026-12-02 17:07 UTC.
+Généré par `python tools/contracts/validate.py` le 2026-12-04 20:46 UTC.
 
 **Résultat : 97/97 contrôles réussis** — ✅ conforme
 
@@ -104,7 +104,7 @@ Généré par `python tools/contracts/validate.py` le 2026-12-02 17:07 UTC.
 
 | Contrôle | Résultat | Détail |
 |---|---|---|
-| une route = un service ; un préfixe = un service | ✅ | 33 routes, 9 préfixes, propriétaire unique |
+| une route = un service ; un préfixe = un service | ✅ | 34 routes, 10 préfixes, propriétaire unique |
 
 ## 5. Crypto — paquet
 

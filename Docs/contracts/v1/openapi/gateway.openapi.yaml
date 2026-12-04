@@ -27,9 +27,13 @@ paths:
       summary: Ouvrir une session
       x-roles:
       - anonymous
+      description: Mot de passe vérifié par Argon2id. Un mauvais mot de passe, un utilisateur inconnu ou désactivé
+        donnent la même réponse 401. Au-delà de 5 échecs par identifiant (ou 50 par client) sur 15 minutes, la
+        connexion est refusée en 429 RATE_LIMITED avec Retry-After, même avec le bon mot de passe. Corps JSON obligatoire.
       responses:
         '204':
-          description: Session ouverte (Set-Cookie)
+          description: Session ouverte. Set-Cookie __Host-cti_session (HttpOnly, Secure, SameSite=Strict, Path=/, Max-Age =
+            durée de session bornée). Aucun corps.
         '401':
           description: Erreur (RFC 9457)
           content:
@@ -114,6 +118,14 @@ paths:
                     $ref: ../schemas/common.schema.json#/$defs/OrgId
                   role:
                     $ref: ../schemas/common.schema.json#/$defs/Role
+                  username:
+                    type: string
+                    maxLength: 64
+                    description: Identifiant local, pour l'affichage (ajout facultatif US-008).
+                  org_name:
+                    type: string
+                    maxLength: 80
+                    description: Nom d'affichage de l'organisation de l'instance, non secret (ajout facultatif US-008).
         '401':
           description: Erreur (RFC 9457)
           content:
@@ -236,3 +248,30 @@ paths:
                   - reader
                 disabled:
                   type: boolean
+  /internal/gateway/health:
+    get:
+      operationId: gatewayHealth
+      summary: Santé de l'instance de passerelle
+      x-roles:
+      - service:*
+      security: []
+      responses:
+        '200':
+          description: Instance prête
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - service
+                - status
+                - organization
+                properties:
+                  service:
+                    const: gateway
+                  status:
+                    const: ok
+                  organization:
+                    type: string
+                    pattern: ^org-[a-z0-9]+(-[a-z0-9]+)*$

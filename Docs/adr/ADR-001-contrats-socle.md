@@ -64,7 +64,7 @@ Le coordinateur stocke l'identité légale et les contacts dans sa base (`/api/v
 Les cycles `draft` et `import` sont ceux du README. Chaque commande qui modifie un état exige `Idempotency-Key` (= `operation_id`). Le paquet est écrit **avant** la transaction. Seul `available` est annoncé aux destinataires.
 
 ### D11. Erreurs RFC 9457 avec un code normatif
-24 codes, chacun lié à un statut HTTP. Les messages ne contiennent ni secret, ni paquet, ni IOC.
+24 codes, chacun lié à un statut HTTP (25 depuis US-008 : ajout additif de `RATE_LIMITED`, 429, déjà annoncé par la réponse 429 de `login`). Les messages ne contiennent ni secret, ni paquet, ni IOC.
 
 ### D12. Propriété unique des routes
 Une route et un préfixe ne relèvent que d'un seul service (`api-owners.md`, contrôle automatique). Le service CTI est le seul à parler à MISP, blockchain le seul à signer des transactions, sharing le seul à manipuler du clair déchiffré et des enveloppes.

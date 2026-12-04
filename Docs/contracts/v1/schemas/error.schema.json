@@ -29,6 +29,7 @@
         "MISP_UNREACHABLE",
         "CHAIN_UNREACHABLE",
         "PAYLOAD_TOO_LARGE",
+        "RATE_LIMITED",
         "INTERNAL"
       ]
     }

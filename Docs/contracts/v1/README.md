@@ -112,6 +112,7 @@ Toutes les erreurs suivent `application/problem+json` (RFC 9457) avec un `code` 
 | `MISP_UNREACHABLE` | 503 | MISP local injoignable |
 | `CHAIN_UNREACHABLE` | 503 | nœud Besu local injoignable |
 | `PAYLOAD_TOO_LARGE` | 413 | paquet supérieur à 10 Mio |
+| `RATE_LIMITED` | 429 | trop d'essais de connexion ; en-tête `Retry-After` (ajout US-008) |
 | `INTERNAL` | 500 | erreur non classée (journalisée avec `correlation_id`) |
 
 ## Mocks

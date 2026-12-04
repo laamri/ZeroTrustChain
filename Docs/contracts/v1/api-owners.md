@@ -42,6 +42,7 @@ Un service ne lit jamais la base d'un autre : il passe par son API.
 | `GET /api/v1/auth/session` | **gateway** | gateway.openapi.yaml | reader, contributor, org_admin, coordinator | navigateur |
 | `POST /api/v1/auth/users` | **gateway** | gateway.openapi.yaml | org_admin | navigateur |
 | `PATCH /api/v1/auth/users/{user_id}` | **gateway** | gateway.openapi.yaml | org_admin | navigateur |
+| `GET /internal/gateway/health` | **gateway** | gateway.openapi.yaml | service:* | interne |
 | `POST /api/v1/sharing/drafts` | **sharing** | sharing.openapi.yaml | contributor, org_admin | navigateur via passerelle |
 | `GET /api/v1/sharing/drafts/{draft_id}` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `POST /api/v1/sharing/drafts/{draft_id}/publish` | **sharing** | sharing.openapi.yaml | contributor, org_admin | navigateur via passerelle |
