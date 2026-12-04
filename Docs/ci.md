@@ -17,7 +17,7 @@ Le script `scripts/ci.py` orchestre les contrôles dans le même ordre en local 
 1. tests unitaires du provisionnement des secrets (`tests/secrets`) ;
 2. validation des schémas, exemples, contrats OpenAPI, vecteurs cryptographiques et scan de secrets (`tools/contracts/validate.py`) ;
 3. validation syntaxique de la configuration Docker Compose ;
-4. construction des images des services CTI, Sharing, Blockchain et du frontend ;
+4. construction des images des services CTI, Sharing, Blockchain, de la passerelle (gateway) et du frontend ;
 5. exécution des tests pytest de chaque service dans son image Docker ;
 6. compilation de production du frontend avec Vite.
 
