@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build"
+    "build": "vite build",
+    "test": "node --test tests/authz.test.mjs"
   },
   "dependencies": {
     "react": "19.1.0",

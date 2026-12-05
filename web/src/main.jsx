@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
+import { MATRIX_VERSION, visibleActions } from './roles.js';
 
 // ------------------------------------------------------------------ organisation courante
 // Une organisation = un nom d'hôte (org-a.localhost, org-b.localhost, org-d.localhost).
@@ -197,7 +198,24 @@ function UserSpace({ session, onLoggedOut }) {
         <dt>Rôle</dt><dd data-testid="role">{ROLE_LABELS[session.role] ?? 'Rôle inconnu'}</dd>
       </dl>
       {error && <p className="error" role="alert">{error}</p>}
+      <h3>Actions disponibles</h3>
+      <ActionList role={session.role} />
     </section>
+  );
+}
+
+// Seules les actions permises par la matrice des rôles sont affichées. Le serveur refuse
+// quand même toute action interdite : ce masquage n'est pas une protection.
+function ActionList({ role }) {
+  const actions = visibleActions(role);
+  if (actions.length === 0) return <p className="note">Aucune action disponible pour ce rôle.</p>;
+  return (
+    <>
+      <ul className="actions" data-testid="actions">
+        {actions.map(({ id, label }) => <li key={id} data-operation={id}>{label}</li>)}
+      </ul>
+      <p className="note small">Matrice des rôles v{MATRIX_VERSION}. Les écrans métier arrivent avec leurs stories.</p>
+    </>
   );
 }
 
