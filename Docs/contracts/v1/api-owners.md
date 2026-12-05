@@ -34,6 +34,9 @@ Un service ne lit jamais la base d'un autre : il passe par son API.
 | `GET /api/v1/cti/events/{event_uuid}` | **cti** | cti.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `POST /internal/cti/filtered-events` | **cti** | cti.openapi.yaml | service:sharing | interne |
 | `POST /internal/cti/misp-imports` | **cti** | cti.openapi.yaml | service:sharing | interne |
+| `GET /api/v1/cti/misp/config` | **cti** | cti.openapi.yaml | org_admin | navigateur via passerelle (configuration non secrète) |
+| `PUT /api/v1/cti/misp/config` | **cti** | cti.openapi.yaml | org_admin | navigateur via passerelle (URL + référence de secret) |
+| `POST /api/v1/cti/misp/diagnostic` | **cti** | cti.openapi.yaml | org_admin | navigateur via passerelle (diagnostic assaini) |
 | `GET /internal/cti/health` | **cti** | cti.openapi.yaml | service:* | interne |
 | `GET /exchange/v1/publications/{publication_id}/versions/{version}/package` | **sharing** | exchange.openapi.yaml | org:recipient | inter-org |
 | `GET /exchange/v1/publications/{publication_id}/versions/{version}/key-envelope` | **sharing** | exchange.openapi.yaml | org:recipient | inter-org |
