@@ -59,6 +59,20 @@ Vérification de bout en bout (mot de passe demandé en saisie masquée, rien n'
 python scripts/e2e_auth.py --org org-a --username analyste-a --disabled-username desactive-a
 ```
 
+### Rôles et isolation (US-009)
+
+Après connexion, l'espace n'affiche que les actions permises par la [matrice des rôles](Docs/contracts/v1/role-matrix.md). Ce masquage n'est pas une protection : chaque service refuse lui-même une action interdite (403 `ROLE_FORBIDDEN`), via la bibliothèque partagée [libs/ztc_auth](libs/ztc_auth/README.md). Rôles : `coordinator`, `org_admin`, `contributor` (« analyste »), `reader`.
+
+```powershell
+python scripts/e2e_roles.py --reader lecteur-a --contributor analyste-a --admin admin-a
+```
+
+Après modification d'un `x-roles` dans un contrat OpenAPI, régénérer la matrice (sinon `make contracts-check` échoue) :
+
+```powershell
+python tools/contracts/gen_role_matrix.py
+```
+
 ### Tester
 
 Tests de démarrage de chaque service, dans son conteneur :
@@ -77,6 +91,14 @@ docker compose exec blockchain-org-a python -m pytest -q -p no:cacheprovider
 
 ```powershell
 docker compose exec gateway-org-a python -m pytest -q -p no:cacheprovider
+```
+
+```powershell
+docker compose exec gateway-org-a python -m pytest -q -p no:cacheprovider tests_ztc_auth
+```
+
+```powershell
+docker compose run --rm --no-deps --entrypoint npm web test
 ```
 
 Indisponibilité d'un service (critère 4) : arrêter un service, constater sur l'écran que lui seul passe à « Indisponible », puis le relancer.
@@ -122,13 +144,15 @@ docker compose logs --tail=50
 - Le dépôt ne contient aucun secret. Un service refuse de démarrer sans `ORG_SLUG` valide.
 - Le point d'entrée Nginx voit les réseaux des organisations pour afficher l'état et relayer `/api/*` vers la passerelle de l'organisation désignée par le nom d'hôte. Il n'authentifie rien : la session est contrôlée par `gateway-org-<x>` (US-008).
 - Chaque passerelle a ses comptes, ses sessions et sa clé de session : une session ouverte chez A est refusée par B.
+- La passerelle relaie `/api/v1/cti|sharing|chain` vers les services **de sa propre organisation** avec un jeton de service signé (Ed25519, 60 s). Chaque service vérifie la signature, l'audience, l'organisation et le rôle (US-009) ; l'organisation et le rôle ne sont jamais lus dans la requête du client.
 
 ## Contenu du dépôt
 
 | Dossier | Contenu |
 |---|---|
 | `Docs/` | Cadrage, ADR, contrats v1, preuves (`Docs/evidence/`) |
-| `services/` | Services Python (FastAPI) |
+| `services/` | Services Python (FastAPI), dont la passerelle d'organisation |
+| `libs/ztc_auth/` | Middleware commun d'authentification et d'autorisation, partagé sans copie |
 | `web/` | Écran d'état (React, Vite) |
 | `infra/` | Passerelle de développement, MISP |
 | `config/` | Paramètres d'exemple par organisation (A, B et D coordinateur) |
