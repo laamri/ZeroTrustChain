@@ -70,6 +70,36 @@ python scripts/seed_misp.py seed --url https://localhost:8443 --insecure
 
 Codes de sortie : 0 succès, 1 erreur (MISP, réseau ou corpus), 2 clé absente, 3 conflit d'UUID.
 
+### MISP de test local (infra/misp/misp-a)
+
+Deux points à connaître sur une installation neuve :
+
+1. **Certificat TLS obligatoire.** Avec `BASE_URL=https://…`, `misp-nginx` redémarre en boucle
+   tant que `ssl/cert.pem` et `ssl/key.pem` n'existent pas. Certificat auto-signé de test
+   (le dossier `ssl/` est ignoré par git) :
+
+   ```powershell
+   cd infra/misp/misp-a
+   docker run --rm -v "${PWD}\ssl:/out" alpine/openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" -keyout /out/key.pem -out /out/cert.pem
+   docker run --rm --entrypoint sh -v "${PWD}\ssl:/out" alpine/openssl -c "chgrp 101 /out/*.pem && chmod 640 /out/key.pem && chmod 644 /out/cert.pem"
+   ```
+
+   La seconde commande rend la clé lisible par l'utilisateur nginx (uid 101).
+
+2. **Premier démarrage long (~30 min sous Docker Desktop Windows).** `misp-core` charge galaxies,
+   taxonomies, warninglists et modèles d'objets dans des dossiers montés depuis Windows, ce qui
+   est lent. PHP-FPM ne démarre qu'à la fin : le conteneur apparaît `unhealthy` et
+   `docker compose up -d` abandonne le démarrage de nginx. Ce n'est pas une panne : attendre
+   que `docker inspect -f '{{.State.Health.Status}}' misp-a-misp-core-1` affiche `healthy`,
+   puis relancer `docker compose up -d`.
+
+### Vérification réalisée le 2 décembre 2026
+
+Sur MISP 2.5.53 local (`https://localhost:8443`) : premier `seed` → 12 ajoutés ; second `seed`
+→ 0 ajouté, 12 déjà présents. MISP contient alors exactement 12 événements, tous avec le tag
+synthétique et le TLP attendu, et 27 attributs (identique aux fixtures). Aucun exemple de
+`invalid/` n'a été chargé.
+
 ## Tests
 
 ```powershell
