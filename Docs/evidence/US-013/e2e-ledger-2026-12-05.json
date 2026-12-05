@@ -1,0 +1,162 @@
+{
+  "story": "US-013",
+  "generated_at": "2026-12-05T11:55:48Z",
+  "rpc": "http://127.0.0.1:8545",
+  "chain_id": 20261,
+  "accounts": {
+    "governance_D": "0x75487E1a22d00bebb9E3601bc08C3B826F4D2D18",
+    "publisher_A": "0x56de88D52abB0676De939EAcc9750Aba1F842efe"
+  },
+  "note": "Aucune clé ni chemin de secret ; adresses publiques uniquement. Application lancée en processus (pile ASGI réelle) contre le nœud Besu réel. PublicationRegistry = substitut de test (US-011 non livré).",
+  "passed": 15,
+  "total": 15,
+  "results": [
+    {
+      "criterion": "CA1",
+      "check": "commande signée par D (gouvernance) confirmée avec D comme auteur",
+      "ok": true,
+      "status": "réel",
+      "http": 202,
+      "state": "confirmed",
+      "tx_hash": "0x26dbc090a4c7f72c645609353a33b044dfbb7d39ec0d23c0029b66a76cc44e53",
+      "tx_from": "0x75487E1a22d00bebb9E3601bc08C3B826F4D2D18",
+      "block": 507,
+      "registered_publisher": "0x56de88D52abB0676De939EAcc9750Aba1F842efe"
+    },
+    {
+      "criterion": "CA1",
+      "check": "signature locale : le nœud ne détient aucun compte, la transaction brute est signée par le service",
+      "ok": true,
+      "status": "réel",
+      "node_accounts": 0
+    },
+    {
+      "criterion": "CA1",
+      "check": "commande de publication refusée explicitement tant que US-011 n'est pas livré",
+      "ok": true,
+      "status": "réel",
+      "http": 503
+    },
+    {
+      "criterion": "CA3",
+      "check": "réponse immédiate : état submitted, sans date de confirmation",
+      "ok": true,
+      "status": "réel",
+      "immediate": "submitted",
+      "second_read": "submitted"
+    },
+    {
+      "criterion": "CA2",
+      "check": "6 commandes concurrentes : nonces distincts et consécutifs, toutes confirmées",
+      "ok": true,
+      "status": "réel",
+      "nonces": [
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "states": [
+        "confirmed"
+      ]
+    },
+    {
+      "criterion": "CA3",
+      "check": "même organisation enregistrée deux fois en parallèle : une confirmée, l'autre jamais confirmée",
+      "ok": true,
+      "status": "réel",
+      "states": [
+        "confirmed",
+        "reverted"
+      ],
+      "reason": "revert : OrganizationAlreadyRegistered",
+      "transactions": 2,
+      "on_chain_revert": true
+    },
+    {
+      "criterion": "CA3",
+      "check": "reçu de statut 0 lu sur la chaîne → reverted",
+      "ok": true,
+      "status": "réel",
+      "block": 509
+    },
+    {
+      "criterion": "CA3",
+      "check": "revert détecté à la simulation : failed, aucune transaction envoyée",
+      "ok": true,
+      "status": "réel",
+      "state": "failed",
+      "reason": "revert : OrganizationAlreadyRegistered",
+      "transactions": 0
+    },
+    {
+      "criterion": "CA2",
+      "check": "reprise avec le même operation_id : une seule transaction ; corps différent → 409",
+      "ok": true,
+      "status": "réel",
+      "transactions": 1,
+      "conflict": 409
+    },
+    {
+      "criterion": "CA4",
+      "check": "appelant absent, inconnu, falsifié ou non habilité : refus avant envoi",
+      "ok": true,
+      "status": "réel",
+      "codes": {
+        "sans_jeton": 401,
+        "appelant_non_autorise": 401,
+        "service_non_habilite": 403,
+        "jeton_falsifie": 401
+      },
+      "transactions": 0
+    },
+    {
+      "criterion": "CA4",
+      "check": "instance sans clé de gouvernance : refus avant envoi",
+      "ok": true,
+      "status": "réel",
+      "http": 403,
+      "code": "ROLE_FORBIDDEN"
+    },
+    {
+      "criterion": "CA4",
+      "check": "chemin de clé configuré mais fichier absent : le service refuse de démarrer",
+      "ok": true,
+      "status": "réel",
+      "message": "clé gouvernance absente ou illisible"
+    },
+    {
+      "criterion": "CA4",
+      "check": "chain_id attendu ≠ chaîne (1337 vs 20261) : refus avant envoi",
+      "ok": true,
+      "status": "réel",
+      "http": 503,
+      "detail": "Chaîne incompatible avec le manifeste de déploiement."
+    },
+    {
+      "criterion": "CA4",
+      "check": "manifeste d'une autre chaîne (genesis différent) : refus avant envoi",
+      "ok": true,
+      "status": "réel",
+      "http": 503,
+      "detail": "Chaîne incompatible avec le manifeste de déploiement."
+    },
+    {
+      "criterion": "CA4",
+      "check": "aucune clé privée dans les réponses, les journaux ou le rapport",
+      "ok": true,
+      "status": "réel",
+      "scanned_chars": 18254
+    }
+  ],
+  "blocked": [
+    {
+      "criterion": "CA1",
+      "check": "commande signée par A (compte de publication) confirmée avec A comme auteur",
+      "status": "bloqué",
+      "reason": "PublicationRegistry (SCRUM-21 / US-011) non livré : aucune action on-chain signée par A n'existe ; signature locale de A couverte par test unitaire (simulé)"
+    }
+  ]
+}
