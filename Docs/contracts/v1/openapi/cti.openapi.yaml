@@ -331,6 +331,126 @@ paths:
                   - string
                   - 'null'
                   format: uuid
+  /api/v1/cti/misp/config:
+    get:
+      operationId: getMispConfig
+      summary: Consulter la configuration MISP de l'organisation
+      x-roles:
+      - org_admin
+      responses:
+        '200':
+          description: Configuration non secrète (URL et référence du secret)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [configured, url, secret_ref]
+                properties:
+                  configured: {type: boolean}
+                  url: {type: [string, 'null'], format: uri}
+                  secret_ref: {type: [string, 'null']}
+        '401':
+          description: Authentification requise
+          content:
+            application/problem+json:
+              schema: {$ref: ../schemas/error.schema.json}
+        '403':
+          description: Réservé à l'administrateur de l'organisation
+          content:
+            application/problem+json:
+              schema: {$ref: ../schemas/error.schema.json}
+    put:
+      operationId: updateMispConfig
+      summary: Configurer l'URL MISP et la référence du secret local
+      x-roles:
+      - org_admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [url, secret_ref]
+              properties:
+                url: {type: string, format: uri, pattern: '^https://'}
+                secret_ref: {type: string, minLength: 1, maxLength: 64, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}    get:
+      operationId: ctiHealth
+      summary: Santé et liaison MISP
+      x-roles:
+      - service:*
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+}
+      responses:
+        '200':
+          description: Configuration enregistrée sans la clé API
+          content:
+            application/json:
+              schema: {type: object}
+        '401':
+          description: Authentification requise
+          content:
+            application/problem+json:
+              schema: {$ref: ../schemas/error.schema.json}
+        '403':
+          description: Réservé à l'administrateur de l'organisation
+          content:
+            application/problem+json:
+              schema: {$ref: ../schemas/error.schema.json}
+        '422':
+          description: URL ou référence invalide
+          content:
+            application/problem+json:
+              schema: {$ref: ../schemas/error.schema.json}
+  /api/v1/cti/misp/diagnostic:
+    post:
+      operationId: diagnoseMisp
+      summary: Diagnostiquer la connexion au MISP de l'organisation
+      x-roles:
+      - org_admin
+      responses:
+        '200':
+          description: Connexion confirmée
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, url, version]
+                properties:
+                  status: {type: string, enum: [connected]}
+                  url: {type: string, format: uri}
+                  version: {type: [string, 'null']}
+        '401':
+          description: Authentification ZeroTrustChain requise
+          content:
+            application/problem+json:
+              schema: {$ref: ../schemas/error.schema.json}
+        '403':
+          description: Réservé à l'administrateur de l'organisation
+          content:
+            application/problem+json:
+              schema: {$ref: ../schemas/error.schema.json}
+        '422':
+          description: Configuration ou secret local indisponible
+          content:
+            application/problem+json:
+              schema: {$ref: ../schemas/error.schema.json}
+        '502':
+          description: Authentification MISP refusée ou réponse invalide
+          content:
+            application/problem+json:
+              schema: {$ref: ../schemas/error.schema.json}
+        '503':
+          description: Instance MISP injoignable
+          content:
+            application/problem+json:
+              schema: {$ref: ../schemas/error.schema.json}
   /internal/cti/health:
     get:
       operationId: ctiHealth
