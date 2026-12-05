@@ -347,7 +347,9 @@ paths:
                 required: [configured, url, secret_ref]
                 properties:
                   configured: {type: boolean}
-                  url: {type: [string, 'null'], format: uri}
+                  url:
+                    type: [string, 'null']
+                    format: uri
                   secret_ref: {type: [string, 'null']}
         '401':
           description: Authentification requise
@@ -373,20 +375,15 @@ paths:
               additionalProperties: false
               required: [url, secret_ref]
               properties:
-                url: {type: string, format: uri, pattern: '^https://'}
-                secret_ref: {type: string, minLength: 1, maxLength: 64, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}    get:
-      operationId: ctiHealth
-      summary: Santé et liaison MISP
-      x-roles:
-      - service:*
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-}
+                url:
+                  type: string
+                  format: uri
+                  pattern: '^https://'
+                secret_ref:
+                  type: string
+                  minLength: 1
+                  maxLength: 64
+                  pattern: '^[A-Za-z0-9][A-Za-z0-9._-]+$'
       responses:
         '200':
           description: Configuration enregistrée sans la clé API
