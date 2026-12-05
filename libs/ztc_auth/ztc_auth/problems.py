@@ -25,6 +25,9 @@ STATUS = {
     "RATE_LIMITED": 429,
     "TX_FAILED": 502,
     "CHAIN_UNREACHABLE": 503,
+    "MISP_UNREACHABLE": 503,
+    "MISP_AUTHENTICATION_FAILED": 502,
+    "MISP_INVALID_RESPONSE": 502,
     "INTERNAL": 500,
 }
 
@@ -40,6 +43,9 @@ TITLES = {
     "RATE_LIMITED": "Trop de tentatives",
     "TX_FAILED": "Transaction rejetée",
     "CHAIN_UNREACHABLE": "Registre indisponible",
+    "MISP_UNREACHABLE": "MISP indisponible",
+    "MISP_AUTHENTICATION_FAILED": "Authentification MISP refusée",
+    "MISP_INVALID_RESPONSE": "Réponse MISP invalide",
     "INTERNAL": "Erreur interne",
 }
 
