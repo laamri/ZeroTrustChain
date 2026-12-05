@@ -26,6 +26,10 @@ STATUS = {
     "TX_FAILED": 502,
     "CHAIN_UNREACHABLE": 503,
     "INTERNAL": 500,
+    "SIGNATURE_INVALID": 401,
+    "CLOCK_SKEW": 401,
+    "REPLAY_DETECTED": 401,
+    "PAYLOAD_TOO_LARGE": 413,
 }
 
 TITLES = {
@@ -41,6 +45,10 @@ TITLES = {
     "TX_FAILED": "Transaction rejetée",
     "CHAIN_UNREACHABLE": "Registre indisponible",
     "INTERNAL": "Erreur interne",
+    "SIGNATURE_INVALID": "Signature invalide",
+    "CLOCK_SKEW": "Horloge hors fenetre",
+    "REPLAY_DETECTED": "Requete deja utilisee",
+    "PAYLOAD_TOO_LARGE": "Requete trop volumineuse",
 }
 
 

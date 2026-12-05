@@ -33,3 +33,7 @@ deploy-core:
 ## Smoke test de lecture du manifeste (aucune clé, aucune transaction)
 deploy-check:
 	python3 tools/chain/deploy_core.py check
+
+.PHONY: directory-test
+directory-test:
+	python3 scripts/admin_service.py test

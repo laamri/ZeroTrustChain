@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.zerotrustchain.local/public-key-directory/directory.schema.json",
+  "$defs": {
+    "declaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation_id",
+        "kid",
+        "alg",
+        "public_key_pem",
+        "fingerprint_sha256"
+      ],
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "kid": {
+          "$ref": "../v1/schemas/common.schema.json#/$defs/Kid"
+        },
+        "alg": {
+          "const": "RSA-OAEP-256"
+        },
+        "public_key_pem": {
+          "type": "string",
+          "maxLength": 8192,
+          "pattern": "^-----BEGIN PUBLIC KEY-----\\r?\\n"
+        },
+        "fingerprint_sha256": {
+          "$ref": "../v1/schemas/common.schema.json#/$defs/Sha256"
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kid",
+        "alg",
+        "public_key_pem",
+        "fingerprint_sha256",
+        "org_id",
+        "publisher_account",
+        "modulus_bits",
+        "not_before"
+      ],
+      "properties": {
+        "kid": {
+          "$ref": "../v1/schemas/common.schema.json#/$defs/Kid"
+        },
+        "alg": {
+          "const": "RSA-OAEP-256"
+        },
+        "public_key_pem": {
+          "type": "string",
+          "maxLength": 8192,
+          "pattern": "^-----BEGIN PUBLIC KEY-----\\n"
+        },
+        "fingerprint_sha256": {
+          "$ref": "../v1/schemas/common.schema.json#/$defs/Sha256"
+        },
+        "org_id": {
+          "$ref": "../v1/schemas/common.schema.json#/$defs/OrgId"
+        },
+        "publisher_account": {
+          "$ref": "../v1/schemas/common.schema.json#/$defs/Address"
+        },
+        "modulus_bits": {
+          "const": 3072
+        },
+        "not_before": {
+          "$ref": "../v1/schemas/common.schema.json#/$defs/Timestamp"
+        }
+      }
+    }
+  }
+}
