@@ -13,27 +13,17 @@ from __future__ import annotations
 
 import secrets
 import time
-from dataclasses import dataclass
 
 import jwt
+from ztc_auth import Principal, ProblemError
 
 from app.config import Settings
-from app.problems import ProblemError
 from app.store import ROLES, Store
 
 COOKIE_NAME = "__Host-cti_session"
 SESSION_AUDIENCE = "ztc-session"
 ALGORITHM = "HS256"
 UNAUTHENTICATED_DETAIL = "Session absente, expirée ou invalide."
-
-
-@dataclass(frozen=True)
-class Principal:
-    user_id: str
-    username: str
-    org_id: str
-    role: str
-    session_id: str
 
 
 class SessionManager:
@@ -88,10 +78,16 @@ class SessionManager:
         user = self.store.get_user(claims["sub"])
         if user is None or user.disabled or user.role != claims.get("role") or user.role not in ROLES:
             raise ProblemError("UNAUTHENTICATED", UNAUTHENTICATED_DETAIL)
-        return Principal(user.user_id, user.username, self.settings.org_id, user.role, str(claims["sid"]))
+        return Principal(user_id=user.user_id, org_id=self.settings.org_id, role=user.role, username=user.username,
+                         session_id=str(claims["sid"]))
+
+    def authenticate(self, headers: dict[str, str], cookies: dict[str, str]) -> Principal:
+        """Authentificateur du middleware partagé : seule la session (cookie) fait foi."""
+        return self.validate(cookies.get(COOKIE_NAME))
 
     def revoke(self, principal: Principal) -> None:
-        self.store.revoke_session(principal.session_id, int(time.time()))
+        if principal.session_id:
+            self.store.revoke_session(principal.session_id, int(time.time()))
 
     def try_revoke_token(self, token: str | None) -> None:
         """Ferme une session encore valide (nouvelle connexion depuis le même navigateur)."""

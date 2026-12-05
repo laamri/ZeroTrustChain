@@ -6,7 +6,7 @@ Connexion, session et déconnexion des utilisateurs locaux d'une organisation (U
 |---|---|
 | Port interne | 8000 (jamais publié : accès par le point d'entrée Nginx) |
 | Santé | `GET /internal/gateway/health` |
-| Routes | `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/session` ([contrat](../../Docs/contracts/v1/openapi/gateway.openapi.yaml)) |
+| Routes | relais `/api/v1/cti/*`, `/api/v1/sharing/*`, `/api/v1/chain/*` (US-009) ; `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/session` ([contrat](../../Docs/contracts/v1/openapi/gateway.openapi.yaml)) |
 | Configuration | [.env.example](.env.example) : `ORG_SLUG`, `ORG_ID`, `ORG_NAME`, `ORG_KIND` obligatoires ou contrôlés au démarrage |
 | Données | volume `/data` : `gateway.sqlite3` et `keys/session-hmac.key` (0600, générée au premier démarrage) |
 
@@ -19,6 +19,13 @@ Connexion, session et déconnexion des utilisateurs locaux d'une organisation (U
 - **Cookie** : `__Host-cti_session`, `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/`, sans `Domain`. Le navigateur ne reçoit aucun secret d'organisation.
 - **Essais limités** : 5 échecs par identifiant ou 50 par client sur 15 minutes, puis `429 RATE_LIMITED` avec `Retry-After`, même avec le bon mot de passe. Nginx ajoute une limite de débit en défense en profondeur.
 - Un utilisateur inconnu, un mauvais mot de passe et un compte désactivé reçoivent la même réponse 401.
+
+## Rôles et relais (US-009)
+
+- Le middleware partagé [libs/ztc_auth](../../libs/ztc_auth/README.md) protège toutes les routes de la passerelle : refus par défaut, rôles des routes `/api/v1/auth/*` selon la [matrice](../../Docs/contracts/v1/role-matrix.md).
+- `/api/v1/cti/*`, `/api/v1/sharing/*`, `/api/v1/chain/*` : la passerelle valide la session puis relaie vers le service **de sa propre organisation** (`CTI_URL`, `SHARING_URL`, `CHAIN_URL`) avec un jeton de service Ed25519 de 60 s (`aud = ztc:<service>`). Elle retire le cookie, tout en-tête `Authorization` du client et les en-têtes non prévus. Le service applique lui-même les rôles.
+- Clé de signature : `/data/keys/service-token-ed25519.key` (0600) ; clé publique publiée dans `SERVICE_TOKEN_PUBLIC_DIR` (volume `gateway-org-<x>-pub`, monté en lecture seule par les services).
+- `/api/v1/auth/users` : la matrice réserve ces routes à `org_admin` (contrôle actif), mais elles ne sont pas livrées (hors périmètre) et répondent 404 après le contrôle.
 
 ## Comptes
 
@@ -41,6 +48,7 @@ docker compose exec gateway-org-a python -m app.accounts list
 ## Tests sans Docker
 
 ```powershell
-python -m pip install -r requirements-dev.txt
+python -m pip install -r requirements-dev.txt -r ../../libs/ztc_auth/requirements.txt
+$env:PYTHONPATH = "../../libs/ztc_auth"
 python -m pytest -q
 ```

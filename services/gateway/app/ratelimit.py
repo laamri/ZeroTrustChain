@@ -12,8 +12,9 @@ from __future__ import annotations
 
 import time
 
+from ztc_auth import ProblemError
+
 from app.config import Settings
-from app.problems import ProblemError
 from app.store import Store, normalize_username
 
 

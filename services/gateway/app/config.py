@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 SERVICE_NAME = "gateway"
 ORG_SLUG_PATTERN = re.compile(r"^org-[a-z0-9]+(-[a-z0-9]+)*$")
@@ -36,6 +37,10 @@ class Settings:
     login_max_failures_per_user: int = 5
     login_max_failures_per_client: int = 50
     login_window_seconds: int = 900
+    # Dossier partagé (lecture seule pour les services) où la clé publique des jetons de service est publiée.
+    public_key_dir: Path | None = None
+    # Services de la même organisation vers lesquels la passerelle relaie /api/v1/<préfixe>/.
+    upstreams: dict[str, str] = field(default_factory=dict)
 
 
 def _int_env(name: str, default: int, minimum: int, maximum: int) -> int:
@@ -49,6 +54,22 @@ def _int_env(name: str, default: int, minimum: int, maximum: int) -> int:
     if not minimum <= value <= maximum:
         raise ConfigError(f"{name} hors bornes [{minimum}, {maximum}]")
     return value
+
+
+UPSTREAM_ENV = {"cti": "CTI_URL", "sharing": "SHARING_URL", "blockchain": "CHAIN_URL"}
+
+
+def _upstreams() -> dict[str, str]:
+    result = {}
+    for service, var in UPSTREAM_ENV.items():
+        url = os.environ.get(var, "").strip().rstrip("/")
+        if not url:
+            continue
+        parts = urlsplit(url)
+        if parts.scheme not in ("http", "https") or not parts.hostname or parts.path or parts.query:
+            raise ConfigError(f"{var} invalide (attendu : http://hote:port)")
+        result[service] = url
+    return result
 
 
 def load_settings() -> Settings:
@@ -75,4 +96,6 @@ def load_settings() -> Settings:
         login_max_failures_per_user=_int_env("LOGIN_MAX_FAILURES_PER_USER", 5, 1, 100),
         login_max_failures_per_client=_int_env("LOGIN_MAX_FAILURES_PER_CLIENT", 50, 1, 10_000),
         login_window_seconds=_int_env("LOGIN_WINDOW_SECONDS", 900, 60, 86_400),
+        public_key_dir=Path(os.environ["SERVICE_TOKEN_PUBLIC_DIR"]) if os.environ.get("SERVICE_TOKEN_PUBLIC_DIR") else None,
+        upstreams=_upstreams(),
     )
