@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.zerotrustchain.local/v1/schemas/deployment-manifest.schema.json",
+  "title": "Manifeste de déploiement des contrats du socle",
+  "description": "Produit par tools/chain/deploy_core.py (US-012), lu par le service blockchain (US-013). Données publiques uniquement : aucune clé privée, aucun mot de passe. Un contrat marqué mock est un substitut de test, jamais utilisable pour une action métier.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifest_format", "environment", "status", "chain", "code_version", "deployer", "governance", "created_at", "updated_at", "contracts"],
+  "properties": {
+    "manifest_format": {"const": "ztc-core-deployment/1"},
+    "environment": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$", "description": "Nom de l'environnement (ex. besu-local)."},
+    "status": {"enum": ["partial", "complete"], "description": "partial : déploiement interrompu, repris par une réexécution compatible."},
+    "chain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chain_id", "genesis_hash"],
+      "properties": {
+        "chain_id": {"type": "integer", "minimum": 1},
+        "genesis_hash": {"$ref": "common.schema.json#/$defs/Bytes32", "description": "Hash du bloc 0 : distingue deux chaînes de même chain_id (réinitialisation)."}
+      }
+    },
+    "code_version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["build_id", "git_commit", "git_dirty", "config_sha256", "compiler"],
+      "properties": {
+        "build_id": {"type": "string", "pattern": "^solc-[0-9_]+-[0-9a-f]{40}$", "description": "Identifiant déterministe du build Hardhat (sources + réglages du compilateur)."},
+        "git_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "git_dirty": {"type": "boolean"},
+        "config_sha256": {"$ref": "common.schema.json#/$defs/Sha256", "description": "SHA-256 de contracts/deploy/core.json."},
+        "compiler": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["solc", "evm_version", "optimizer"],
+          "properties": {
+            "solc": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+            "evm_version": {"type": "string", "maxLength": 20},
+            "optimizer": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["enabled", "runs"],
+              "properties": {"enabled": {"type": "boolean"}, "runs": {"type": "integer", "minimum": 0}}
+            }
+          }
+        }
+      }
+    },
+    "deployer": {"$ref": "common.schema.json#/$defs/Address"},
+    "governance": {"$ref": "common.schema.json#/$defs/Address"},
+    "created_at": {"$ref": "common.schema.json#/$defs/Timestamp"},
+    "updated_at": {"$ref": "common.schema.json#/$defs/Timestamp"},
+    "contracts": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[A-Z][A-Za-z0-9]{1,63}$"},
+      "additionalProperties": {"$ref": "#/$defs/DeployedContract"}
+    }
+  },
+  "$defs": {
+    "DeployedContract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artifact", "address", "runtime_code_hash", "deploy_tx", "block_number", "constructor_args", "mock", "abi"],
+      "properties": {
+        "artifact": {"type": "string", "pattern": "^src/[A-Za-z0-9_/]+\\.sol:[A-Za-z0-9_]+$"},
+        "address": {"$ref": "common.schema.json#/$defs/Address"},
+        "runtime_code_hash": {"$ref": "common.schema.json#/$defs/Bytes32", "description": "keccak256 du code présent à l'adresse après déploiement."},
+        "deploy_tx": {"$ref": "common.schema.json#/$defs/TxHash"},
+        "block_number": {"type": "integer", "minimum": 0},
+        "constructor_args": {"type": "array", "maxItems": 16, "items": {"type": ["string", "boolean", "integer"]}},
+        "mock": {"type": "boolean"},
+        "abi": {"type": "array", "items": {"type": "object"}}
+      }
+    }
+  }
+}

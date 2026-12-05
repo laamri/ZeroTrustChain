@@ -1,0 +1,1 @@
+Un manifeste de déploiement est public : il ne doit contenir aucune clé privée (champ inconnu refusé).

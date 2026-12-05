@@ -1,8 +1,8 @@
 # Rapport de validation des contrats CTI-SHARE v1
 
-Généré par `python tools/contracts/validate.py` le 2026-12-05 09:47 UTC.
+Généré par `python tools/contracts/validate.py` le 2026-12-05 11:44 UTC.
 
-**Résultat : 99/99 contrôles réussis** — ✅ conforme
+**Résultat : 102/102 contrôles réussis** — ✅ conforme
 
 
 ## 1. Schémas
@@ -11,6 +11,7 @@ Généré par `python tools/contracts/validate.py` le 2026-12-05 09:47 UTC.
 |---|---|---|
 | assessment.schema.json | ✅ |  |
 | common.schema.json | ✅ |  |
+| deployment-manifest.schema.json | ✅ |  |
 | draft.schema.json | ✅ |  |
 | error.schema.json | ✅ |  |
 | filtered-event.schema.json | ✅ |  |
@@ -26,6 +27,7 @@ Généré par `python tools/contracts/validate.py` le 2026-12-05 09:47 UTC.
 | Contrôle | Résultat | Détail |
 |---|---|---|
 | assessment.json | ✅ | assessment |
+| deployment-manifest.json | ✅ | deployment-manifest |
 | draft-available.json | ✅ | draft |
 | draft-failed.json | ✅ | draft |
 | draft-new.json | ✅ | draft |
@@ -47,6 +49,7 @@ Généré par `python tools/contracts/validate.py` le 2026-12-05 09:47 UTC.
 |---|---|---|
 | assessment-confidence-out-of-range.json | ✅ | assessment refusé (1 erreur(s)) — La confiance est un entier entre 0 et 100. |
 | assessment-justification-inline.json | ✅ | assessment refusé (1 erreur(s)) — La justification reste hors chaîne : seul son hash est accepté. |
+| deployment-manifest-private-key.json | ✅ | deployment-manifest refusé (1 erreur(s)) — Un manifeste de déploiement est public : il ne doit contenir aucune clé privée (champ inconnu refusé). |
 | draft-confirmed-without-block.json | ✅ | draft refusé (2 erreur(s)) — Un état confirmé/disponible exige une transaction confirmée (bloc + date). |
 | draft-failed-without-reason.json | ✅ | draft refusé (1 erreur(s)) — Un échec doit conserver une raison exploitable. |
 | draft-no-recipient.json | ✅ | draft refusé (1 erreur(s)) — Au moins un destinataire est requis. |
