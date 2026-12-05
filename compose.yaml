@@ -31,6 +31,12 @@ x-org-d-env: &org-d-env
     - path: ./config/org-d.env
       required: false
 
+# Contextes additionnels : la bibliothèque partagée et la matrice des rôles sont lues à leur
+# emplacement unique, sans copie dans les services (US-009).
+x-auth-contexts: &auth-contexts
+  ztc_auth: ./libs/ztc_auth
+  contracts: ./Docs/contracts/v1
+
 x-health: &health
   interval: 10s
   timeout: 3s
@@ -41,8 +47,8 @@ services:
   # ---------------------------------------------------------------- organisation A
   cti-org-a:
     <<: [*service, *org-a-env]
-    build: ./services/cti
-    volumes: [cti-org-a-data:/data]
+    build: {context: ./services/cti, additional_contexts: *auth-contexts}
+    volumes: [cti-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub:ro]
     networks: [org-a]
     healthcheck:
       <<: *health
@@ -50,8 +56,8 @@ services:
 
   sharing-org-a:
     <<: [*service, *org-a-env]
-    build: ./services/sharing
-    volumes: [sharing-org-a-data:/data]
+    build: {context: ./services/sharing, additional_contexts: *auth-contexts}
+    volumes: [sharing-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub:ro]
     networks: [org-a]
     healthcheck:
       <<: *health
@@ -59,8 +65,8 @@ services:
 
   blockchain-org-a:
     <<: [*service, *org-a-env]
-    build: ./services/blockchain
-    volumes: [blockchain-org-a-data:/data]
+    build: {context: ./services/blockchain, additional_contexts: *auth-contexts}
+    volumes: [blockchain-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub:ro]
     networks: [org-a]
     healthcheck:
       <<: *health
@@ -68,8 +74,14 @@ services:
 
   gateway-org-a:
     <<: [*service, *org-a-env]
-    build: ./services/gateway
-    volumes: [gateway-org-a-data:/data]
+    build: {context: ./services/gateway, additional_contexts: *auth-contexts}
+    volumes: [gateway-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub]
+    environment:
+      DATA_DIR: /data
+      SERVICE_TOKEN_PUBLIC_DIR: /run/ztc/gateway-pub
+      CTI_URL: http://cti-org-a:8001
+      SHARING_URL: http://sharing-org-a:8002
+      CHAIN_URL: http://blockchain-org-a:8003
     networks: [org-a]
     healthcheck:
       <<: *health
@@ -78,8 +90,8 @@ services:
   # ---------------------------------------------------------------- organisation B
   cti-org-b:
     <<: [*service, *org-b-env]
-    build: ./services/cti
-    volumes: [cti-org-b-data:/data]
+    build: {context: ./services/cti, additional_contexts: *auth-contexts}
+    volumes: [cti-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub:ro]
     networks: [org-b]
     healthcheck:
       <<: *health
@@ -87,8 +99,8 @@ services:
 
   sharing-org-b:
     <<: [*service, *org-b-env]
-    build: ./services/sharing
-    volumes: [sharing-org-b-data:/data]
+    build: {context: ./services/sharing, additional_contexts: *auth-contexts}
+    volumes: [sharing-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub:ro]
     networks: [org-b]
     healthcheck:
       <<: *health
@@ -96,8 +108,8 @@ services:
 
   blockchain-org-b:
     <<: [*service, *org-b-env]
-    build: ./services/blockchain
-    volumes: [blockchain-org-b-data:/data]
+    build: {context: ./services/blockchain, additional_contexts: *auth-contexts}
+    volumes: [blockchain-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub:ro]
     networks: [org-b]
     healthcheck:
       <<: *health
@@ -105,8 +117,14 @@ services:
 
   gateway-org-b:
     <<: [*service, *org-b-env]
-    build: ./services/gateway
-    volumes: [gateway-org-b-data:/data]
+    build: {context: ./services/gateway, additional_contexts: *auth-contexts}
+    volumes: [gateway-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub]
+    environment:
+      DATA_DIR: /data
+      SERVICE_TOKEN_PUBLIC_DIR: /run/ztc/gateway-pub
+      CTI_URL: http://cti-org-b:8001
+      SHARING_URL: http://sharing-org-b:8002
+      CHAIN_URL: http://blockchain-org-b:8003
     networks: [org-b]
     healthcheck:
       <<: *health
@@ -115,8 +133,11 @@ services:
   # ---------------------------------------------------------------- gouvernance D (coordinateur)
   gateway-org-d:
     <<: [*service, *org-d-env]
-    build: ./services/gateway
-    volumes: [gateway-org-d-data:/data]
+    build: {context: ./services/gateway, additional_contexts: *auth-contexts}
+    volumes: [gateway-org-d-data:/data, gateway-org-d-pub:/run/ztc/gateway-pub]
+    environment:
+      DATA_DIR: /data
+      SERVICE_TOKEN_PUBLIC_DIR: /run/ztc/gateway-pub
     networks: [org-d]
     healthcheck:
       <<: *health
@@ -136,7 +157,7 @@ services:
       test: [CMD, wget, -qO-, http://127.0.0.1:8080/status/gateway]
 
   web:
-    build: ./web
+    build: {context: ./web, additional_contexts: {contracts: ./Docs/contracts/v1}}
     restart: unless-stopped
     environment:
       GATEWAY_URL: http://gateway:8080
@@ -159,3 +180,7 @@ volumes:
   gateway-org-a-data: {}
   gateway-org-b-data: {}
   gateway-org-d-data: {}
+  # Clé publique des jetons de service : écrite par gateway-org-<x>, lue (ro) par ses services.
+  gateway-org-a-pub: {}
+  gateway-org-b-pub: {}
+  gateway-org-d-pub: {}
