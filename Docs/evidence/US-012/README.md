@@ -42,7 +42,7 @@ Livrables : script [deploy-core](../../../tools/chain/deploy_core.py), manifeste
 - La compilation est forcée en un seul build, identifié par son `build_id` déterministe : un build mélangé est refusé.
 - Aucun déploiement silencieux d'un nouvel environnement : seul `--reset` le permet, et l'ancien manifeste est archivé.
 - Les manifestes locaux (`deployments/`) sont ignorés par Git : les adresses dépendent de chaque chaîne locale.
-- La compilation des contrats et le scénario Besu ne sont pas dans `scripts/ci.py` : ils demandent Node et un réseau Besu. Les tests de `libs/ztc_chain` y sont ajoutés avec le service blockchain (US-013).
+- Actualisation de la revue Sprint 1 : la compilation et les tests Solidity sont maintenant dans `scripts/ci.py`, avec Node 24 et une EVM locale. Le scénario Besu reste une recette séparée. Les tests de `libs/ztc_chain` sont exécutés avec ceux du service blockchain (US-013).
 
 ## À faire quand les prérequis seront livrés
 

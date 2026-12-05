@@ -6,12 +6,13 @@ const project = fileURLToPath(new URL("../", import.meta.url));
 const cli = fileURLToPath(new URL("../node_modules/hardhat/dist/src/cli.js", import.meta.url));
 const task = process.argv[2];
 const commands = {
+  build: ["build"], // CI compiles without overwriting the published ABI before checking it.
   compile: ["build"],
   test: ["test", "mocha"],
   demo: ["run", "scripts/demo.ts", "--network", "registryTest"],
 };
 if (!Object.hasOwn(commands, task)) {
-  console.error("Usage: node scripts/run.mjs compile|test|demo");
+  console.error("Usage: node scripts/run.mjs build|compile|test|demo");
   process.exit(2);
 }
 const result = spawnSync(process.execPath, [cli, ...commands[task], ...process.argv.slice(3)], {

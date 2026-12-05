@@ -13,6 +13,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "tests" / "fixtures" / "cti"
@@ -188,6 +189,26 @@ class SeedTest(unittest.TestCase):
         with self.assertRaises(seed_misp.urllib.error.HTTPError):
             seed_misp.seed(bad, CORPUS, log=self.quiet)
         self.assertEqual(self.misp.events, {})
+
+    def test_reponse_ajout_non_confirmee_refusee_sans_diagnostic_sensible(self):
+        _, fixtures = seed_misp.load_corpus(CORPUS)
+        uuid = fixtures[0].uuid
+        sensitive = "detail-serveur-a-ne-pas-afficher"
+        responses = [
+            {}, None, [], {"errors": sensitive}, {"Event": {}}, {"Event": None},
+            {"Event": {"uuid": uuid}}, {"Event": {"id": "1"}},
+            {"Event": {"uuid": sensitive, "id": "1"}},
+            *({"Event": {"uuid": uuid, "id": invalid}} for invalid in [None, "", "0", -1, True, "invalid"]),
+        ]
+        for response in responses:
+            with self.subTest(response_type=type(response).__name__), \
+                    patch.object(self.client, "add_event", return_value=response):
+                lines = []
+                with self.assertRaisesRegex(RuntimeError, "pas confirmé") as caught:
+                    seed_misp.seed(self.client, CORPUS, log=lines.append)
+                self.assertNotIn(sensitive, str(caught.exception))
+                self.assertFalse(lines)
+                self.assertEqual(self.misp.events, {})
 
     def test_corpus_incoherent_rien_charge(self):
         with tempfile.TemporaryDirectory() as tmp:
