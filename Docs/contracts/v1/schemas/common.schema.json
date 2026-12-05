@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.zerotrustchain.local/v1/schemas/common.schema.json",
+  "title": "Types communs CTI-SHARE v1",
+  "description": "Identifiants, énumérations et formats partagés par tous les objets.",
+  "$defs": {
+    "Bytes32": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]{64}$",
+      "description": "32 octets en hexadécimal minuscule préfixé 0x. Forme identique hors chaîne et on-chain (bytes32)."
+    },
+    "OrgId": {
+      "$ref": "#/$defs/Bytes32",
+      "description": "Identifiant opaque d'organisation, aléatoire (CSPRNG), sans lien avec l'identité légale."
+    },
+    "PublicationId": {
+      "$ref": "#/$defs/Bytes32",
+      "description": "Identifiant opaque de publication, aléatoire, commun à toutes ses versions."
+    },
+    "Sha256": {
+      "$ref": "#/$defs/Bytes32",
+      "description": "SHA-256 des octets exacts concernés."
+    },
+    "Address": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{40}$",
+      "description": "Compte Ethereum (EIP-55 accepté)."
+    },
+    "TxHash": {
+      "$ref": "#/$defs/Bytes32"
+    },
+    "LocalId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "description": "UUID v4 local à une organisation (utilisateur, brouillon, import, tâche). Jamais publié on-chain."
+    },
+    "OperationId": {
+      "$ref": "#/$defs/LocalId",
+      "description": "Clé d'idempotence fournie par le client ; une reprise avec la même clé ne crée pas de doublon."
+    },
+    "Timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$",
+      "description": "RFC 3339, UTC obligatoire (suffixe Z)."
+    },
+    "Version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+    },
+    "ChainId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "Kid": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{3,64}$",
+      "description": "Identifiant de clé publié dans l'annuaire."
+    },
+    "Base64Url": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "base64url sans padding (RFC 4648 §5)."
+    },
+    "Tlp": {
+      "enum": [
+        "clear",
+        "green",
+        "amber",
+        "amber+strict",
+        "red"
+      ],
+      "description": "TLP 2.0."
+    },
+    "MispDistribution": {
+      "enum": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "description": "Niveau de diffusion MISP : 0 organisation, 1 communauté, 2 communautés connectées, 3 toutes, 4 groupe de partage, 5 hérité."
+    },
+    "Role": {
+      "enum": [
+        "coordinator",
+        "org_admin",
+        "contributor",
+        "reader"
+      ]
+    },
+    "OrgStatus": {
+      "enum": [
+        "pending",
+        "active",
+        "suspended",
+        "rejected"
+      ]
+    },
+    "PublicationTaskState": {
+      "enum": [
+        "draft",
+        "prepared",
+        "submitted",
+        "confirmed",
+        "available",
+        "failed",
+        "unavailable"
+      ],
+      "description": "Cycle local : draft → prepared → submitted → confirmed → available. failed conserve l'étape atteinte ; unavailable = preuve confirmée mais paquet absent."
+    },
+    "OnchainStatus": {
+      "enum": [
+        "active",
+        "withdrawn"
+      ]
+    },
+    "ImportState": {
+      "enum": [
+        "discovered",
+        "fetched",
+        "verified",
+        "imported",
+        "rejected"
+      ]
+    },
+    "TxRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tx_hash",
+        "block_number",
+        "confirmed_at"
+      ],
+      "properties": {
+        "tx_hash": {
+          "$ref": "#/$defs/TxHash"
+        },
+        "block_number": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmed_at": {
+          "$ref": "#/$defs/Timestamp"
+        }
+      }
+    },
+    "Failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "retryable",
+        "at_state"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "error.schema.json#/$defs/ErrorCode"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "at_state": {
+          "$ref": "#/$defs/PublicationTaskState"
+        }
+      }
+    }
+  }
+}

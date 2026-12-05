@@ -1,0 +1,1 @@
+Champ interne MISP (Org, sharing_group_id…) non retiré.

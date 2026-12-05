@@ -1,0 +1,39 @@
+{
+  "Event": {
+    "uuid": "d0c48f41-040a-54e3-874f-d26954597872",
+    "info": "[SYNTHÉTIQUE ZTC] Expéditeur de courriels d'hameçonnage",
+    "date": "2026-11-14",
+    "threat_level_id": "2",
+    "analysis": "2",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:green"
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "2451feee-8453-5574-bec4-e38495a656c8",
+        "type": "email-src",
+        "category": "Payload delivery",
+        "value": "support@mail-notify.example",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      },
+      {
+        "uuid": "6cba6f39-dd15-5740-8683-1d91049f1c0b",
+        "type": "email-subject",
+        "category": "Payload delivery",
+        "value": "Action requise : vérifiez votre compte",
+        "to_ids": false,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      }
+    ]
+  }
+}

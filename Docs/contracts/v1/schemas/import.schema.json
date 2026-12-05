@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.zerotrustchain.local/v1/schemas/import.schema.json",
+  "title": "Import d'une publication reçue",
+  "description": "Tâche locale du destinataire. L'import conserve organisation source, publication, version et restrictions ; une nouvelle version est liée à l'import précédent sans l'écraser.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "import_id",
+    "operation_id",
+    "publication_id",
+    "version",
+    "producer_org_id",
+    "state",
+    "updated_at"
+  ],
+  "properties": {
+    "import_id": {
+      "$ref": "common.schema.json#/$defs/LocalId"
+    },
+    "operation_id": {
+      "$ref": "common.schema.json#/$defs/OperationId"
+    },
+    "publication_id": {
+      "$ref": "common.schema.json#/$defs/PublicationId"
+    },
+    "version": {
+      "$ref": "common.schema.json#/$defs/Version"
+    },
+    "producer_org_id": {
+      "$ref": "common.schema.json#/$defs/OrgId"
+    },
+    "state": {
+      "$ref": "common.schema.json#/$defs/ImportState"
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expected_sha256",
+        "computed_sha256",
+        "match"
+      ],
+      "properties": {
+        "expected_sha256": {
+          "$ref": "common.schema.json#/$defs/Sha256"
+        },
+        "computed_sha256": {
+          "$ref": "common.schema.json#/$defs/Sha256"
+        },
+        "match": {
+          "type": "boolean"
+        }
+      }
+    },
+    "misp_event_uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "previous_import_id": {
+      "$ref": "common.schema.json#/$defs/LocalId"
+    },
+    "rejection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "ACCESS_DENIED",
+            "HASH_MISMATCH",
+            "DECRYPT_FAILED",
+            "FORMAT_INVALID",
+            "ORG_NOT_ACTIVE",
+            "PACKAGE_UNAVAILABLE"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "requested_by": {
+      "$ref": "common.schema.json#/$defs/LocalId"
+    },
+    "updated_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "verified",
+              "imported"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "verification"
+        ],
+        "properties": {
+          "verification": {
+            "properties": {
+              "match": {
+                "const": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "imported"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "misp_event_uuid"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "rejected"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "rejection"
+        ]
+      }
+    }
+  ]
+}

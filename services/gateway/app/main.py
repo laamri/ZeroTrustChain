@@ -1,0 +1,169 @@
+"""Passerelle d'une organisation : session (US-008), contrôle d'accès et relais (US-009).
+
+Routes propres (Docs/contracts/v1/openapi/gateway.openapi.yaml) :
+- POST /api/v1/auth/login    anonyme : ouvre une session (cookie __Host-cti_session)
+- POST /api/v1/auth/logout   session : révoque la session côté serveur
+- GET  /api/v1/auth/session  session : utilisateur, organisation et rôle courants
+- GET  /internal/gateway/health
+
+Relais : /api/v1/cti/*, /api/v1/sharing/*, /api/v1/chain/* vers les services de la même
+organisation, avec un jeton de service court (Ed25519) portant l'utilisateur, l'organisation
+et le rôle de la session. Le cookie et tout en-tête Authorization du client sont retirés.
+
+Le middleware partagé `ztc_auth` applique la matrice des rôles : refus par défaut, rôles
+de la passerelle vérifiés ici, rôles des services vérifiés par chaque service.
+"""
+import logging
+import time
+from typing import Annotated
+
+import httpx
+from fastapi import Depends, FastAPI, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
+from ztc_auth import (
+    Principal,
+    ProblemError,
+    ServiceTokenIssuer,
+    current_principal,
+    install_authz,
+    load_or_create_signing_key,
+)
+
+from app import passwords
+from app.config import SERVICE_NAME, Settings, load_settings
+from app.keys import load_or_create_session_key
+from app.ratelimit import LoginRateLimiter
+from app.sessions import COOKIE_NAME, SessionManager
+from app.store import Store
+
+HEALTH_PATH = "/internal/gateway/health"
+AUTH_PREFIX = "/api/v1/auth"
+INVALID_CREDENTIALS = "Identifiants invalides ou compte inactif."
+RELAY_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
+# En-têtes du client transmis au service ; tout le reste (Cookie, Authorization, X-Org-Id…) est retiré.
+FORWARD_REQUEST_HEADERS = ("content-type", "accept", "idempotency-key", "if-match", "if-none-match")
+FORWARD_RESPONSE_HEADERS = ("content-type", "retry-after", "location", "etag", "x-correlation-id")
+# Modes du middleware : la passerelle applique ses rôles, les services appliquent les leurs.
+MODES = {"gateway": "authorize", "cti": "authenticate", "sharing": "authenticate", "blockchain": "authenticate"}
+RELAYED_PREFIXES = {"cti": ("/api/",), "sharing": ("/api/",), "blockchain": ("/api/",)}
+
+log = logging.getLogger("ztc.gateway")
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=passwords.PASSWORD_MIN, max_length=passwords.PASSWORD_MAX)
+
+
+def client_key(request: Request) -> str:
+    # X-Real-IP est posé par le point d'entrée Nginx (le service n'est joignable que par le réseau interne).
+    return request.headers.get("x-real-ip") or (request.client.host if request.client else "inconnu")
+
+
+def create_app(settings: Settings | None = None, *, upstream_transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
+    settings = settings or load_settings()  # lève ConfigError : le conteneur s'arrête au lieu de tourner mal configuré
+    if not logging.getLogger().handlers:
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    store = Store(settings.data_dir / "gateway.sqlite3")
+    sessions = SessionManager(settings, store, load_or_create_session_key(settings.data_dir))
+    limiter = LoginRateLimiter(settings, store)
+    issuer = ServiceTokenIssuer(
+        load_or_create_signing_key(settings.data_dir / "keys" / "service-token-ed25519.key", settings.public_key_dir),
+        settings.org_slug,
+    )
+
+    app = FastAPI(title=f"ZeroTrustChain {SERVICE_NAME}", docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.settings = settings
+    app.state.store = store
+    app.state.sessions = sessions
+    install_authz(app, modes=MODES, authenticator=sessions.authenticate, public_paths=(HEALTH_PATH,),
+                  path_prefixes=RELAYED_PREFIXES)
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    def set_session_cookie(response: Response, token: str) -> None:
+        response.set_cookie(COOKIE_NAME, token, max_age=settings.session_ttl_seconds, path="/",
+                            secure=True, httponly=True, samesite="strict")
+
+    def clear_session_cookie(response: Response) -> None:
+        response.delete_cookie(COOKIE_NAME, path="/", secure=True, httponly=True, samesite="strict")
+
+    # ------------------------------------------------------------ routes propres
+    @app.get(HEALTH_PATH)
+    def health() -> dict[str, str]:
+        return {"service": SERVICE_NAME, "status": "ok", "organization": settings.org_slug}
+
+    @app.post(f"{AUTH_PREFIX}/login", status_code=204)
+    def login(body: LoginRequest, request: Request) -> Response:
+        client = client_key(request)
+        limiter.check(body.username, client)
+        user = store.get_user_by_username(body.username)
+        valid = passwords.verify_password(user.password_hash if user else None, body.password)
+        if not valid or user is None or user.disabled:
+            limiter.record_failure(body.username, client)
+            log.info("connexion refusée organisation=%s", settings.org_slug)
+            raise ProblemError("UNAUTHENTICATED", INVALID_CREDENTIALS)
+        limiter.record_success(body.username)
+        if passwords.needs_rehash(user.password_hash):
+            store.update_password_hash(user.user_id, passwords.hash_password(body.password))
+        sessions.try_revoke_token(request.cookies.get(COOKIE_NAME))
+        response = Response(status_code=204)
+        set_session_cookie(response, sessions.open(user.user_id, user.role))
+        store.purge_sessions(int(time.time()) - 86_400)
+        log.info("connexion réussie organisation=%s user_id=%s role=%s", settings.org_slug, user.user_id, user.role)
+        return response
+
+    @app.post(f"{AUTH_PREFIX}/logout", status_code=204)
+    def logout(principal: Annotated[Principal, Depends(current_principal)]) -> Response:
+        sessions.revoke(principal)
+        response = Response(status_code=204)
+        clear_session_cookie(response)
+        log.info("déconnexion organisation=%s user_id=%s", settings.org_slug, principal.user_id)
+        return response
+
+    @app.get(f"{AUTH_PREFIX}/session")
+    def get_session(principal: Annotated[Principal, Depends(current_principal)]) -> dict[str, str]:
+        return {
+            "user_id": principal.user_id,
+            "org_id": principal.org_id,
+            "role": principal.role,
+            "username": principal.username or "",
+            "org_name": settings.org_name,
+        }
+
+    # ------------------------------------------------------------ relais vers les services
+    client = httpx.AsyncClient(transport=upstream_transport, timeout=httpx.Timeout(10.0, connect=2.0),
+                               follow_redirects=False)
+
+    @app.api_route("/api/v1/{segment}/{rest:path}", methods=RELAY_METHODS, include_in_schema=False)
+    async def relay(request: Request, segment: str, rest: str) -> Response:
+        operation = getattr(request.state, "operation", None)
+        base = settings.upstreams.get(operation.service) if operation is not None else None
+        if base is None:
+            raise ProblemError("NOT_FOUND")
+        principal = current_principal(request)
+        headers = {k: v for k, v in request.headers.items() if k.lower() in FORWARD_REQUEST_HEADERS}
+        headers["Authorization"] = f"Bearer {issuer.issue(principal, operation.service)}"
+        raw_path = request.scope.get("raw_path", request.url.path.encode()).decode("latin-1")
+        try:
+            upstream = await client.request(request.method, base + raw_path, params=request.query_params,
+                                            content=await request.body(), headers=headers)
+        except httpx.HTTPError:
+            log.warning("service %s injoignable organisation=%s", operation.service, settings.org_slug)
+            raise ProblemError("INTERNAL", "Service de l'organisation indisponible.") from None
+        out = {k: v for k, v in upstream.headers.items() if k.lower() in FORWARD_RESPONSE_HEADERS}
+        return Response(upstream.content, status_code=upstream.status_code, headers=out)
+
+    app.router.on_shutdown.append(client.aclose)
+
+    return app
+
+
+app = create_app()

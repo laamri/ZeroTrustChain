@@ -1,0 +1,42 @@
+# Matrice des rôles — CTI-SHARE v1
+
+Version **1.0.0**, générée par `python tools/contracts/gen_role_matrix.py` depuis les `x-roles` des contrats OpenAPI. Ne pas éditer : modifier le contrat puis régénérer. Le fichier lu par le code est [role-matrix.v1.json](role-matrix.v1.json).
+
+Règles : refus par défaut (route absente, absence de session, rôle inconnu) ; organisation et rôle viennent uniquement de la session validée ou du jeton de service, jamais d'un identifiant envoyé par le client. Le rôle « analyste » des tickets correspond à `contributor`.
+
+| Service | Méthode | Route | coordinateur | admin-org | analyste (contributor) | lecteur | Autres principaux |
+|---|---|---|---|---|---|---|---|
+| admin | POST | `/api/v1/admin/membership-requests` | — | — | — | — | anonymous |
+| admin | GET | `/api/v1/admin/membership-requests/{request_id}` | ✅ | — | — | — |  |
+| admin | PATCH | `/api/v1/admin/membership-requests/{request_id}` | ✅ | — | — | — |  |
+| admin | PATCH | `/api/v1/admin/organizations/{org_id}/status` | ✅ | — | — | — |  |
+| admin | GET | `/api/v1/directory/organizations` | — | — | — | — | org:member |
+| admin | GET | `/api/v1/directory/organizations/{org_id}` | — | — | — | — | org:member |
+| blockchain | GET | `/api/v1/chain/organizations/{org_id}` | — | ✅ | ✅ | ✅ | service:* |
+| blockchain | GET | `/api/v1/chain/proofs/{publication_id}/history` | — | ✅ | ✅ | ✅ |  |
+| blockchain | GET | `/api/v1/chain/proofs/{publication_id}/versions/{version}` | — | ✅ | ✅ | ✅ | service:sharing |
+| blockchain | POST | `/internal/chain/transactions` | — | — | — | — | service:sharing, service:admin |
+| blockchain | GET | `/internal/chain/transactions/{operation_id}` | — | — | — | — | service:sharing, service:admin |
+| cti | GET | `/api/v1/cti/events` | — | ✅ | ✅ | ✅ |  |
+| cti | POST | `/api/v1/cti/events` | — | ✅ | ✅ | — |  |
+| cti | GET | `/api/v1/cti/events/{event_uuid}` | — | ✅ | ✅ | ✅ |  |
+| cti | POST | `/internal/cti/filtered-events` | — | — | — | — | service:sharing |
+| cti | GET | `/internal/cti/health` | — | — | — | — | service:* |
+| cti | POST | `/internal/cti/misp-imports` | — | — | — | — | service:sharing |
+| gateway | POST | `/api/v1/auth/login` | — | — | — | — | anonymous |
+| gateway | POST | `/api/v1/auth/logout` | ✅ | ✅ | ✅ | ✅ |  |
+| gateway | GET | `/api/v1/auth/session` | ✅ | ✅ | ✅ | ✅ |  |
+| gateway | POST | `/api/v1/auth/users` | — | ✅ | — | — |  |
+| gateway | PATCH | `/api/v1/auth/users/{user_id}` | — | ✅ | — | — |  |
+| gateway | GET | `/internal/gateway/health` | — | — | — | — | service:* |
+| sharing | POST | `/api/v1/sharing/assessments` | — | ✅ | ✅ | — |  |
+| sharing | GET | `/api/v1/sharing/catalog` | — | ✅ | ✅ | ✅ |  |
+| sharing | POST | `/api/v1/sharing/drafts` | — | ✅ | ✅ | — |  |
+| sharing | GET | `/api/v1/sharing/drafts/{draft_id}` | — | ✅ | ✅ | ✅ |  |
+| sharing | POST | `/api/v1/sharing/drafts/{draft_id}/publish` | — | ✅ | ✅ | — |  |
+| sharing | POST | `/api/v1/sharing/publications/{publication_id}/versions/{version}/withdraw` | — | ✅ | ✅ | — |  |
+| sharing | POST | `/api/v1/sharing/receptions` | — | ✅ | ✅ | — |  |
+| sharing | GET | `/api/v1/sharing/receptions/{import_id}` | — | ✅ | ✅ | ✅ |  |
+| sharing | POST | `/api/v1/sharing/receptions/{import_id}/import` | — | ✅ | ✅ | — |  |
+| sharing | GET | `/exchange/v1/publications/{publication_id}/versions/{version}/key-envelope` | — | — | — | — | org:recipient |
+| sharing | GET | `/exchange/v1/publications/{publication_id}/versions/{version}/package` | — | — | — | — | org:recipient |

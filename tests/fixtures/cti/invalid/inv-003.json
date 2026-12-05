@@ -1,0 +1,30 @@
+{
+  "Event": {
+    "uuid": "fb60a9c6-55ef-552f-8a72-3dfe3d3dcea9",
+    "info": "[SYNTHÉTIQUE ZTC] Empreinte SHA-256 tronquée",
+    "date": "2026-11-25",
+    "threat_level_id": "2",
+    "analysis": "2",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:amber"
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "33be3a6d-9022-5305-aeff-a133bff60cb8",
+        "type": "sha256",
+        "category": "Payload delivery",
+        "value": "2d711642b726b04401627ca9fbac32f5c8530fb1",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      }
+    ]
+  }
+}

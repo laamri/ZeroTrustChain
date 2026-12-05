@@ -1,0 +1,186 @@
+# Environnement de développement : 3 services x 2 organisations (US-002), une passerelle
+# d'authentification par organisation (US-008, gateway-org-<x>), le point d'entrée Nginx et un front.
+# Chaque organisation a son réseau, ses volumes et ses paramètres. MISP et Besu sont hors périmètre
+# (infra/misp, US-003). L'instance D (coordinateur) n'a que sa passerelle.
+name: zerotrustchain-dev
+
+x-service: &service
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  environment:
+    DATA_DIR: /data
+
+x-org-a-env: &org-a-env
+  env_file:
+    - path: ./config/org-a.env.example
+    - path: ./config/org-a.env
+      required: false
+
+x-org-b-env: &org-b-env
+  env_file:
+    - path: ./config/org-b.env.example
+    - path: ./config/org-b.env
+      required: false
+
+x-org-d-env: &org-d-env
+  env_file:
+    - path: ./config/org-d.env.example
+    - path: ./config/org-d.env
+      required: false
+
+# Contextes additionnels : la bibliothèque partagée et la matrice des rôles sont lues à leur
+# emplacement unique, sans copie dans les services (US-009).
+x-auth-contexts: &auth-contexts
+  ztc_auth: ./libs/ztc_auth
+  contracts: ./Docs/contracts/v1
+
+x-health: &health
+  interval: 10s
+  timeout: 3s
+  retries: 3
+  start_period: 10s
+
+services:
+  # ---------------------------------------------------------------- organisation A
+  cti-org-a:
+    <<: [*service, *org-a-env]
+    build: {context: ./services/cti, additional_contexts: *auth-contexts}
+    volumes: [cti-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub:ro]
+    networks: [org-a]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8001/internal/cti/health', timeout=2)"]
+
+  sharing-org-a:
+    <<: [*service, *org-a-env]
+    build: {context: ./services/sharing, additional_contexts: *auth-contexts}
+    volumes: [sharing-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub:ro]
+    networks: [org-a]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8002/internal/sharing/health', timeout=2)"]
+
+  blockchain-org-a:
+    <<: [*service, *org-a-env]
+    build: {context: ./services/blockchain, additional_contexts: *auth-contexts}
+    volumes: [blockchain-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub:ro]
+    networks: [org-a]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8003/internal/chain/health', timeout=2)"]
+
+  gateway-org-a:
+    <<: [*service, *org-a-env]
+    build: {context: ./services/gateway, additional_contexts: *auth-contexts}
+    volumes: [gateway-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub]
+    environment:
+      DATA_DIR: /data
+      SERVICE_TOKEN_PUBLIC_DIR: /run/ztc/gateway-pub
+      CTI_URL: http://cti-org-a:8001
+      SHARING_URL: http://sharing-org-a:8002
+      CHAIN_URL: http://blockchain-org-a:8003
+    networks: [org-a]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8000/internal/gateway/health', timeout=2)"]
+
+  # ---------------------------------------------------------------- organisation B
+  cti-org-b:
+    <<: [*service, *org-b-env]
+    build: {context: ./services/cti, additional_contexts: *auth-contexts}
+    volumes: [cti-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub:ro]
+    networks: [org-b]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8001/internal/cti/health', timeout=2)"]
+
+  sharing-org-b:
+    <<: [*service, *org-b-env]
+    build: {context: ./services/sharing, additional_contexts: *auth-contexts}
+    volumes: [sharing-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub:ro]
+    networks: [org-b]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8002/internal/sharing/health', timeout=2)"]
+
+  blockchain-org-b:
+    <<: [*service, *org-b-env]
+    build: {context: ./services/blockchain, additional_contexts: *auth-contexts}
+    volumes: [blockchain-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub:ro]
+    networks: [org-b]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8003/internal/chain/health', timeout=2)"]
+
+  gateway-org-b:
+    <<: [*service, *org-b-env]
+    build: {context: ./services/gateway, additional_contexts: *auth-contexts}
+    volumes: [gateway-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub]
+    environment:
+      DATA_DIR: /data
+      SERVICE_TOKEN_PUBLIC_DIR: /run/ztc/gateway-pub
+      CTI_URL: http://cti-org-b:8001
+      SHARING_URL: http://sharing-org-b:8002
+      CHAIN_URL: http://blockchain-org-b:8003
+    networks: [org-b]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8000/internal/gateway/health', timeout=2)"]
+
+  # ---------------------------------------------------------------- gouvernance D (coordinateur)
+  gateway-org-d:
+    <<: [*service, *org-d-env]
+    build: {context: ./services/gateway, additional_contexts: *auth-contexts}
+    volumes: [gateway-org-d-data:/data, gateway-org-d-pub:/run/ztc/gateway-pub]
+    environment:
+      DATA_DIR: /data
+      SERVICE_TOKEN_PUBLIC_DIR: /run/ztc/gateway-pub
+    networks: [org-d]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8000/internal/gateway/health', timeout=2)"]
+
+  # ---------------------------------------------------------------- communs (développement)
+  gateway:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp, /var/cache/nginx, /etc/nginx/conf.d]
+    volumes: [./infra/gateway/nginx.conf:/etc/nginx/nginx.conf:ro]
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [org-a, org-b, org-d, frontend]
+    healthcheck:
+      <<: *health
+      test: [CMD, wget, -qO-, http://127.0.0.1:8080/status/gateway]
+
+  web:
+    build: {context: ./web, additional_contexts: {contracts: ./Docs/contracts/v1}}
+    restart: unless-stopped
+    environment:
+      GATEWAY_URL: http://gateway:8080
+    ports: ["127.0.0.1:5173:5173"]
+    networks: [frontend]
+
+networks:
+  org-a: {}
+  org-b: {}
+  org-d: {}
+  frontend: {}
+
+volumes:
+  cti-org-a-data: {}
+  sharing-org-a-data: {}
+  blockchain-org-a-data: {}
+  cti-org-b-data: {}
+  sharing-org-b-data: {}
+  blockchain-org-b-data: {}
+  gateway-org-a-data: {}
+  gateway-org-b-data: {}
+  gateway-org-d-data: {}
+  # Clé publique des jetons de service : écrite par gateway-org-<x>, lue (ro) par ses services.
+  gateway-org-a-pub: {}
+  gateway-org-b-pub: {}
+  gateway-org-d-pub: {}

@@ -1,0 +1,109 @@
+{
+  "story": "US-009",
+  "generated_at": "2026-12-04T21:35:53Z",
+  "entry": "http://org-a.localhost:8080",
+  "note": "Aucun mot de passe, jeton ni valeur de cookie n'est enregistré.",
+  "passed": 11,
+  "total": 11,
+  "results": [
+    {
+      "check": "sans session : route protégée refusée",
+      "ok": true,
+      "role": null,
+      "request": "GET /api/v1/sharing/catalog",
+      "status": 401,
+      "code": "UNAUTHENTICATED",
+      "expected": "401 UNAUTHENTICATED"
+    },
+    {
+      "check": "route hors contrat refusée",
+      "ok": true,
+      "role": "org_admin",
+      "request": "GET /api/v1/sharing/administration",
+      "status": 404,
+      "code": "NOT_FOUND",
+      "expected": "404 NOT_FOUND"
+    },
+    {
+      "check": "lecteur : consultation autorisée (route non livrée)",
+      "ok": true,
+      "role": "reader",
+      "request": "GET /api/v1/sharing/catalog",
+      "status": 404,
+      "code": "NOT_FOUND",
+      "expected": "404 NOT_FOUND"
+    },
+    {
+      "check": "lecteur : publication refusée par le service sharing",
+      "ok": true,
+      "role": "reader",
+      "request": "POST /api/v1/sharing/drafts/418862c9-f878-4480-8b0a-f686bb8fd498/publish",
+      "status": 403,
+      "code": "ROLE_FORBIDDEN",
+      "expected": "403 ROLE_FORBIDDEN"
+    },
+    {
+      "check": "lecteur : création d'événement refusée par le service cti",
+      "ok": true,
+      "role": "reader",
+      "request": "POST /api/v1/cti/events",
+      "status": 403,
+      "code": "ROLE_FORBIDDEN",
+      "expected": "403 ROLE_FORBIDDEN"
+    },
+    {
+      "check": "analyste : publication autorisée (route non livrée)",
+      "ok": true,
+      "role": "contributor",
+      "request": "POST /api/v1/sharing/drafts/418862c9-f878-4480-8b0a-f686bb8fd498/publish",
+      "status": 404,
+      "code": "NOT_FOUND",
+      "expected": "404 NOT_FOUND"
+    },
+    {
+      "check": "lecteur : org_id/rôle injectés dans la requête ignorés",
+      "ok": true,
+      "role": "reader",
+      "request": "POST /api/v1/sharing/drafts/418862c9-f878-4480-8b0a-f686bb8fd498/publish",
+      "status": 403,
+      "code": "ROLE_FORBIDDEN",
+      "expected": "403 ROLE_FORBIDDEN"
+    },
+    {
+      "check": "analyste : gestion des utilisateurs refusée",
+      "ok": true,
+      "role": "contributor",
+      "request": "POST /api/v1/auth/users",
+      "status": 403,
+      "code": "ROLE_FORBIDDEN",
+      "expected": "403 ROLE_FORBIDDEN"
+    },
+    {
+      "check": "admin-org : gestion de ses utilisateurs autorisée (route hors périmètre)",
+      "ok": true,
+      "role": "org_admin",
+      "request": "POST /api/v1/auth/users",
+      "status": 404,
+      "code": "NOT_FOUND",
+      "expected": "404 NOT_FOUND"
+    },
+    {
+      "check": "admin-org de org-a : utilisateurs de org-b refusés",
+      "ok": true,
+      "role": "org_admin",
+      "request": "PATCH /api/v1/auth/users/57bbc1b9-f8b9-4dd0-a119-5d720922ac8f",
+      "status": 401,
+      "code": "UNAUTHENTICATED",
+      "expected": "401 UNAUTHENTICATED"
+    },
+    {
+      "check": "admin-org de org-a : services de org-b refusés",
+      "ok": true,
+      "role": "org_admin",
+      "request": "GET /api/v1/sharing/catalog",
+      "status": 401,
+      "code": "UNAUTHENTICATED",
+      "expected": "401 UNAUTHENTICATED"
+    }
+  ]
+}

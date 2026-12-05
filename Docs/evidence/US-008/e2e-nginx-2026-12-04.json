@@ -1,0 +1,72 @@
+{
+  "story": "US-008",
+  "generated_at": "2026-12-04T20:39:30Z",
+  "entry": "http://org-a.localhost:8080",
+  "note": "Aucun mot de passe, jeton ni valeur de cookie n'est enregistré.",
+  "passed": 10,
+  "total": 10,
+  "results": [
+    {
+      "check": "session absente refusée",
+      "ok": true,
+      "status": 401
+    },
+    {
+      "check": "mot de passe erroné refusé",
+      "ok": true,
+      "status": 401,
+      "code": "UNAUTHENTICATED"
+    },
+    {
+      "check": "connexion réussie",
+      "ok": true,
+      "status": 204
+    },
+    {
+      "check": "cookie __Host- HttpOnly Secure SameSite=Strict Path=/ sans Domain",
+      "ok": true,
+      "cookie": {
+        "name": "__Host-cti_session",
+        "httponly": true,
+        "secure": true,
+        "samesite": "strict",
+        "path": "/",
+        "domain_absent": true,
+        "max_age": "3600"
+      }
+    },
+    {
+      "check": "espace : session et organisation courante",
+      "ok": true,
+      "status": 200,
+      "org_name": "Organisation A",
+      "role": "contributor",
+      "username": "analyste-a"
+    },
+    {
+      "check": "session de org-a refusée par org-b",
+      "ok": true,
+      "status": 401
+    },
+    {
+      "check": "compte désactivé refusé",
+      "ok": true,
+      "status": 401
+    },
+    {
+      "check": "déconnexion",
+      "ok": true,
+      "status": 204
+    },
+    {
+      "check": "jeton réutilisé après déconnexion refusé",
+      "ok": true,
+      "status": 401
+    },
+    {
+      "check": "seconde déconnexion avec l'ancien jeton refusée",
+      "ok": true,
+      "status": 401
+    }
+  ]
+}

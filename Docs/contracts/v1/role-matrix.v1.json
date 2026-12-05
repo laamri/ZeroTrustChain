@@ -1,0 +1,357 @@
+{
+  "$comment": "Généré par tools/contracts/gen_role_matrix.py depuis les x-roles OpenAPI. Ne pas éditer.",
+  "version": "1.0.0",
+  "roles": [
+    "coordinator",
+    "org_admin",
+    "contributor",
+    "reader"
+  ],
+  "default": "deny",
+  "principals": {
+    "anonymous": "sans session",
+    "service:<nom>": "appel interne d'un service de la même organisation",
+    "org:<qualité>": "organisation distante vérifiée par signature et registre"
+  },
+  "operations": [
+    {
+      "operation_id": "requestMembership",
+      "service": "admin",
+      "method": "POST",
+      "path": "/api/v1/admin/membership-requests",
+      "roles": [
+        "anonymous"
+      ]
+    },
+    {
+      "operation_id": "getMembershipRequest",
+      "service": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/membership-requests/{request_id}",
+      "roles": [
+        "coordinator"
+      ]
+    },
+    {
+      "operation_id": "decideMembership",
+      "service": "admin",
+      "method": "PATCH",
+      "path": "/api/v1/admin/membership-requests/{request_id}",
+      "roles": [
+        "coordinator"
+      ]
+    },
+    {
+      "operation_id": "setOrgStatus",
+      "service": "admin",
+      "method": "PATCH",
+      "path": "/api/v1/admin/organizations/{org_id}/status",
+      "roles": [
+        "coordinator"
+      ]
+    },
+    {
+      "operation_id": "listDirectory",
+      "service": "admin",
+      "method": "GET",
+      "path": "/api/v1/directory/organizations",
+      "roles": [
+        "org:member"
+      ]
+    },
+    {
+      "operation_id": "getDirectoryEntry",
+      "service": "admin",
+      "method": "GET",
+      "path": "/api/v1/directory/organizations/{org_id}",
+      "roles": [
+        "org:member"
+      ]
+    },
+    {
+      "operation_id": "getOrgStatus",
+      "service": "blockchain",
+      "method": "GET",
+      "path": "/api/v1/chain/organizations/{org_id}",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin",
+        "service:*"
+      ]
+    },
+    {
+      "operation_id": "getHistory",
+      "service": "blockchain",
+      "method": "GET",
+      "path": "/api/v1/chain/proofs/{publication_id}/history",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "getProof",
+      "service": "blockchain",
+      "method": "GET",
+      "path": "/api/v1/chain/proofs/{publication_id}/versions/{version}",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin",
+        "service:sharing"
+      ]
+    },
+    {
+      "operation_id": "submitTransaction",
+      "service": "blockchain",
+      "method": "POST",
+      "path": "/internal/chain/transactions",
+      "roles": [
+        "service:sharing",
+        "service:admin"
+      ]
+    },
+    {
+      "operation_id": "getTransaction",
+      "service": "blockchain",
+      "method": "GET",
+      "path": "/internal/chain/transactions/{operation_id}",
+      "roles": [
+        "service:sharing",
+        "service:admin"
+      ]
+    },
+    {
+      "operation_id": "listEvents",
+      "service": "cti",
+      "method": "GET",
+      "path": "/api/v1/cti/events",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "createEvent",
+      "service": "cti",
+      "method": "POST",
+      "path": "/api/v1/cti/events",
+      "roles": [
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "getEvent",
+      "service": "cti",
+      "method": "GET",
+      "path": "/api/v1/cti/events/{event_uuid}",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "buildFilteredEvent",
+      "service": "cti",
+      "method": "POST",
+      "path": "/internal/cti/filtered-events",
+      "roles": [
+        "service:sharing"
+      ]
+    },
+    {
+      "operation_id": "ctiHealth",
+      "service": "cti",
+      "method": "GET",
+      "path": "/internal/cti/health",
+      "roles": [
+        "service:*"
+      ]
+    },
+    {
+      "operation_id": "writeMispImport",
+      "service": "cti",
+      "method": "POST",
+      "path": "/internal/cti/misp-imports",
+      "roles": [
+        "service:sharing"
+      ]
+    },
+    {
+      "operation_id": "login",
+      "service": "gateway",
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "roles": [
+        "anonymous"
+      ]
+    },
+    {
+      "operation_id": "logout",
+      "service": "gateway",
+      "method": "POST",
+      "path": "/api/v1/auth/logout",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin",
+        "coordinator"
+      ]
+    },
+    {
+      "operation_id": "getSession",
+      "service": "gateway",
+      "method": "GET",
+      "path": "/api/v1/auth/session",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin",
+        "coordinator"
+      ]
+    },
+    {
+      "operation_id": "createUser",
+      "service": "gateway",
+      "method": "POST",
+      "path": "/api/v1/auth/users",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "updateUserRole",
+      "service": "gateway",
+      "method": "PATCH",
+      "path": "/api/v1/auth/users/{user_id}",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "gatewayHealth",
+      "service": "gateway",
+      "method": "GET",
+      "path": "/internal/gateway/health",
+      "roles": [
+        "service:*"
+      ]
+    },
+    {
+      "operation_id": "submitAssessment",
+      "service": "sharing",
+      "method": "POST",
+      "path": "/api/v1/sharing/assessments",
+      "roles": [
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "listCatalog",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/catalog",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "createDraft",
+      "service": "sharing",
+      "method": "POST",
+      "path": "/api/v1/sharing/drafts",
+      "roles": [
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "getDraft",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/drafts/{draft_id}",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "publishDraft",
+      "service": "sharing",
+      "method": "POST",
+      "path": "/api/v1/sharing/drafts/{draft_id}/publish",
+      "roles": [
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "withdrawPublication",
+      "service": "sharing",
+      "method": "POST",
+      "path": "/api/v1/sharing/publications/{publication_id}/versions/{version}/withdraw",
+      "roles": [
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "startReception",
+      "service": "sharing",
+      "method": "POST",
+      "path": "/api/v1/sharing/receptions",
+      "roles": [
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "getReception",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/receptions/{import_id}",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "confirmImport",
+      "service": "sharing",
+      "method": "POST",
+      "path": "/api/v1/sharing/receptions/{import_id}/import",
+      "roles": [
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "getKeyEnvelope",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/exchange/v1/publications/{publication_id}/versions/{version}/key-envelope",
+      "roles": [
+        "org:recipient"
+      ]
+    },
+    {
+      "operation_id": "getPackage",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/exchange/v1/publications/{publication_id}/versions/{version}/package",
+      "roles": [
+        "org:recipient"
+      ]
+    }
+  ]
+}

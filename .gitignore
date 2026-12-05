@@ -1,0 +1,33 @@
+# Secrets locaux ZeroTrustChain — ne jamais versionner les volumes privés
+/.ztc-secrets/
+/.secrets/
+/secrets/
+*.private.pem
+*_private.hex
+
+# Configuration locale (les *.env.example restent versionnés)
+.env
+*.env
+!*.env.example
+!template.env
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Node
+node_modules/
+dist/
+
+# Solidity build products (the standalone ABI in contracts/abi is versioned)
+/contracts/artifacts/
+/contracts/cache/
+/contracts/coverage/
+
+# Données locales
+data/
+*.sqlite3
+*.db
+

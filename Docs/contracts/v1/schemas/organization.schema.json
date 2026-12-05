@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.zerotrustchain.local/v1/schemas/organization.schema.json",
+  "title": "Organisation (entrée d'annuaire authentifié)",
+  "description": "Vue publique d'une organisation membre. Ne contient AUCUNE donnée personnelle : identité légale, contacts et justificatifs restent dans la base du coordinateur. Clés de chiffrement, de signature de requêtes et de transaction sont distinctes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "org_id",
+    "display_name",
+    "status",
+    "publisher_account",
+    "exchange_endpoint",
+    "encryption_keys",
+    "request_signing_keys",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "org_id": {
+      "$ref": "common.schema.json#/$defs/OrgId"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9 ._-]+$"
+    },
+    "status": {
+      "$ref": "common.schema.json#/$defs/OrgStatus"
+    },
+    "publisher_account": {
+      "oneOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Address"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Compte de transaction lié par OrganizationRegistry. null tant que status=pending."
+    },
+    "exchange_endpoint": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "encryption_keys": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kid",
+          "alg",
+          "public_key_pem",
+          "fingerprint_sha256",
+          "not_before"
+        ],
+        "properties": {
+          "kid": {
+            "$ref": "common.schema.json#/$defs/Kid"
+          },
+          "alg": {
+            "const": "RSA-OAEP-256"
+          },
+          "modulus_bits": {
+            "const": 3072
+          },
+          "public_key_pem": {
+            "type": "string",
+            "pattern": "^-----BEGIN PUBLIC KEY-----\\n"
+          },
+          "fingerprint_sha256": {
+            "$ref": "common.schema.json#/$defs/Sha256"
+          },
+          "not_before": {
+            "$ref": "common.schema.json#/$defs/Timestamp"
+          },
+          "revoked_at": {
+            "$ref": "common.schema.json#/$defs/Timestamp"
+          }
+        }
+      }
+    },
+    "request_signing_keys": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kid",
+          "alg",
+          "public_key",
+          "not_before"
+        ],
+        "properties": {
+          "kid": {
+            "$ref": "common.schema.json#/$defs/Kid"
+          },
+          "alg": {
+            "const": "Ed25519"
+          },
+          "public_key": {
+            "allOf": [
+              {
+                "$ref": "common.schema.json#/$defs/Base64Url"
+              }
+            ],
+            "minLength": 43,
+            "maxLength": 43
+          },
+          "not_before": {
+            "$ref": "common.schema.json#/$defs/Timestamp"
+          },
+          "revoked_at": {
+            "$ref": "common.schema.json#/$defs/Timestamp"
+          }
+        }
+      }
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "updated_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "pending"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "publisher_account": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "publisher_account": {
+            "$ref": "common.schema.json#/$defs/Address"
+          }
+        }
+      }
+    }
+  ]
+}

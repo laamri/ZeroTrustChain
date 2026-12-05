@@ -1,0 +1,78 @@
+"""Erreurs application/problem+json (RFC 9457) conformes à error.schema.json.
+
+Partagé par la passerelle et les services. Le `detail` ne contient jamais de secret, de mot
+de passe, de jeton ni de valeur saisie.
+"""
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+from starlette.responses import JSONResponse
+
+ERROR_BASE = "https://contracts.zerotrustchain.local/v1/errors/"
+
+# Statut HTTP normatif de chaque code (Docs/contracts/v1/README.md, section Erreurs).
+STATUS = {
+    "VALIDATION_FAILED": 422,
+    "UNAUTHENTICATED": 401,
+    "ROLE_FORBIDDEN": 403,
+    "ORG_NOT_ACTIVE": 403,
+    "ACCESS_DENIED": 403,
+    "NOT_FOUND": 404,
+    "CONFLICT": 409,
+    "RATE_LIMITED": 429,
+    "INTERNAL": 500,
+}
+
+TITLES = {
+    "VALIDATION_FAILED": "Requête invalide",
+    "UNAUTHENTICATED": "Authentification requise",
+    "ROLE_FORBIDDEN": "Action non autorisée pour ce rôle",
+    "ORG_NOT_ACTIVE": "Organisation inactive",
+    "ACCESS_DENIED": "Accès refusé",
+    "NOT_FOUND": "Ressource introuvable",
+    "CONFLICT": "Conflit",
+    "RATE_LIMITED": "Trop de tentatives",
+    "INTERNAL": "Erreur interne",
+}
+
+
+class ProblemError(Exception):
+    """Exception convertie en réponse problem+json."""
+
+    def __init__(self, code: str, detail: str | None = None, *, headers: dict[str, str] | None = None,
+                 errors: list[dict[str, str]] | None = None) -> None:
+        super().__init__(code)
+        if code not in STATUS:
+            raise ValueError(f"code d'erreur inconnu : {code}")
+        self.code = code
+        self.detail = detail
+        self.headers = headers or {}
+        self.errors = errors
+
+
+def new_correlation_id() -> str:
+    return str(uuid.uuid4())
+
+
+def problem_response(code: str, detail: str | None = None, *, instance: str | None = None,
+                     correlation_id: str | None = None, headers: dict[str, str] | None = None,
+                     errors: list[dict[str, str]] | None = None) -> JSONResponse:
+    status = STATUS[code]
+    correlation_id = correlation_id or new_correlation_id()
+    body: dict[str, Any] = {
+        "type": ERROR_BASE + code.lower().replace("_", "-"),
+        "title": TITLES[code],
+        "status": status,
+        "code": code,
+        "correlation_id": correlation_id,
+    }
+    if detail:
+        body["detail"] = detail[:500]
+    if instance:
+        body["instance"] = instance
+    if errors:
+        body["errors"] = errors[:50]
+    all_headers = {"Cache-Control": "no-store", "X-Correlation-Id": correlation_id, **(headers or {})}
+    return JSONResponse(body, status_code=status, media_type="application/problem+json", headers=all_headers)
