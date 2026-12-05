@@ -1,0 +1,30 @@
+{
+  "Event": {
+    "uuid": "4b921a70-504d-5dc5-8ab2-40c8b5e701c9",
+    "info": "[SYNTHÉTIQUE ZTC] Balayage depuis une adresse IPv6",
+    "date": "2026-11-12",
+    "threat_level_id": "3",
+    "analysis": "2",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:green"
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "1c2f6971-beeb-5661-bf31-47a2f5790b57",
+        "type": "ip-src",
+        "category": "Network activity",
+        "value": "2001:db8:dead:beef::25",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE] source de scan SSH"
+      }
+    ]
+  }
+}

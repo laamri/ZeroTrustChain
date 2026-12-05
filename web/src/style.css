@@ -1,0 +1,26 @@
+body { margin: 0; font: 16px system-ui, sans-serif; background: #f3f6fa; color: #19243a; }
+main { max-width: 760px; margin: 3rem auto; padding: 2rem; background: #fff; border-radius: 16px; box-shadow: 0 8px 30px #14213d18; }
+h1 { font-size: 1.6rem; margin-top: 0; }
+h2 { font-size: 1.2rem; margin: 0 0 .75rem; }
+.note { color: #55607a; }
+.panel { border-top: 1px solid #e3e7ef; padding-top: 1.25rem; margin-top: 1.25rem; }
+.toolbar { display: flex; gap: 1rem; align-items: center; color: #55607a; font-size: .9rem; }
+button { border: 0; background: #24499e; color: #fff; padding: .6rem 1rem; border-radius: 8px; cursor: pointer; font: inherit; }
+button.secondary { background: #e7ecf6; color: #24499e; }
+button:disabled { opacity: .6; cursor: wait; }
+ul { padding: 0; list-style: none; }
+ul.status li { display: flex; justify-content: space-between; padding: .9rem .25rem; border-bottom: 1px solid #e3e7ef; }
+ul.orgs li { padding: .4rem 0; }
+.badge { font-weight: 600; padding: .15rem .6rem; border-radius: 999px; }
+.badge.up { background: #e3f6ea; color: #17663a; }
+.badge.down { background: #fde7e7; color: #a12020; }
+.badge.pending { background: #eef1f6; color: #55607a; }
+form.login { display: grid; gap: .9rem; max-width: 360px; }
+form.login label { display: grid; gap: .3rem; font-weight: 600; font-size: .95rem; }
+form.login input { font: inherit; padding: .55rem .7rem; border: 1px solid #c9d1e1; border-radius: 8px; }
+.error { color: #a12020; background: #fde7e7; padding: .5rem .75rem; border-radius: 8px; margin: 0; }
+.space-header { display: flex; justify-content: space-between; align-items: center; }
+dl.identity { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1.5rem; }
+dl.identity dt { color: #55607a; }
+dl.identity dd { margin: 0; font-weight: 600; }
+code { font-size: .85em; background: #eef1f6; padding: .05rem .35rem; border-radius: 4px; font-weight: 400; }

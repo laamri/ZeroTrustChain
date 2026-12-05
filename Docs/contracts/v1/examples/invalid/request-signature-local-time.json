@@ -1,0 +1,12 @@
+{
+  "org_id": "0x8d62e18d2c6e0015f07656ec271321ec6f2d1d1abe6bc45709e5543df33d69a4",
+  "kid": "org-b-sig-2026-01",
+  "chain_id": 1337,
+  "recipient_org_id": "0x67fdc560cc8565032bee5b5c74fcb34096c487dd04c94c79c8b07c08adf720dc",
+  "method": "GET",
+  "target": "/exchange/v1/publications/0x000e3726d472c85d07cbd95523a5117852ef016d12290938f6b82c2422354126/versions/1/package",
+  "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "date": "2026-12-02T16:00:00+01:00",
+  "nonce": "AAECAwQFBgcICQoLDA0ODw",
+  "signature": "hpYq51mdMpdRovk0x6HADnoq1Gimg3cDBrTmWP_d6pgHkihPQ9_xh9s4D1LEf43gY3YwUAVDAg5bofon9UZlBQ"
+}

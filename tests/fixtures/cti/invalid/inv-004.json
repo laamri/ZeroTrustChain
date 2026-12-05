@@ -1,0 +1,30 @@
+{
+  "Event": {
+    "uuid": "37e9aa11-fb4d-52fc-b714-cafe80a0a51b",
+    "info": "[SYNTHÉTIQUE ZTC] Date impossible",
+    "date": "2026-13-45",
+    "threat_level_id": "2",
+    "analysis": "2",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:green"
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "b30f3006-8d98-5196-b170-866df19eae70",
+        "type": "domain",
+        "category": "Network activity",
+        "value": "bad-date.example",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      }
+    ]
+  }
+}

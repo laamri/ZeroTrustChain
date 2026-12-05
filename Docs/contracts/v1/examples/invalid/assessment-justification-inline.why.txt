@@ -1,0 +1,1 @@
+La justification reste hors chaîne : seul son hash est accepté.

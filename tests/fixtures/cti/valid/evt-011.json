@@ -1,0 +1,48 @@
+{
+  "Event": {
+    "uuid": "43938695-a662-5ad8-bc9d-7a673b93ecac",
+    "info": "[SYNTHÉTIQUE ZTC] Campagne de phishing : faux portail de connexion (resoumission)",
+    "date": "2026-11-21",
+    "threat_level_id": "2",
+    "analysis": "2",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:green"
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "3c582a9b-0cbd-5a0f-ac6b-2e72fd0c529c",
+        "type": "domain",
+        "category": "Network activity",
+        "value": "login-portal.example",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE] même indicateur que evt-001"
+      },
+      {
+        "uuid": "63a22505-b747-51b3-b295-0490f9e03152",
+        "type": "url",
+        "category": "Network activity",
+        "value": "https://login-portal.example/session/verify",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      },
+      {
+        "uuid": "7012f5f4-4d60-5dad-a2aa-25491ac9096e",
+        "type": "ip-dst",
+        "category": "Network activity",
+        "value": "203.0.113.10",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      }
+    ]
+  }
+}

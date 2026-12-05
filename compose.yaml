@@ -1,0 +1,161 @@
+# Environnement de développement : 3 services x 2 organisations (US-002), une passerelle
+# d'authentification par organisation (US-008, gateway-org-<x>), le point d'entrée Nginx et un front.
+# Chaque organisation a son réseau, ses volumes et ses paramètres. MISP et Besu sont hors périmètre
+# (infra/misp, US-003). L'instance D (coordinateur) n'a que sa passerelle.
+name: zerotrustchain-dev
+
+x-service: &service
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  environment:
+    DATA_DIR: /data
+
+x-org-a-env: &org-a-env
+  env_file:
+    - path: ./config/org-a.env.example
+    - path: ./config/org-a.env
+      required: false
+
+x-org-b-env: &org-b-env
+  env_file:
+    - path: ./config/org-b.env.example
+    - path: ./config/org-b.env
+      required: false
+
+x-org-d-env: &org-d-env
+  env_file:
+    - path: ./config/org-d.env.example
+    - path: ./config/org-d.env
+      required: false
+
+x-health: &health
+  interval: 10s
+  timeout: 3s
+  retries: 3
+  start_period: 10s
+
+services:
+  # ---------------------------------------------------------------- organisation A
+  cti-org-a:
+    <<: [*service, *org-a-env]
+    build: ./services/cti
+    volumes: [cti-org-a-data:/data]
+    networks: [org-a]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8001/internal/cti/health', timeout=2)"]
+
+  sharing-org-a:
+    <<: [*service, *org-a-env]
+    build: ./services/sharing
+    volumes: [sharing-org-a-data:/data]
+    networks: [org-a]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8002/internal/sharing/health', timeout=2)"]
+
+  blockchain-org-a:
+    <<: [*service, *org-a-env]
+    build: ./services/blockchain
+    volumes: [blockchain-org-a-data:/data]
+    networks: [org-a]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8003/internal/chain/health', timeout=2)"]
+
+  gateway-org-a:
+    <<: [*service, *org-a-env]
+    build: ./services/gateway
+    volumes: [gateway-org-a-data:/data]
+    networks: [org-a]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8000/internal/gateway/health', timeout=2)"]
+
+  # ---------------------------------------------------------------- organisation B
+  cti-org-b:
+    <<: [*service, *org-b-env]
+    build: ./services/cti
+    volumes: [cti-org-b-data:/data]
+    networks: [org-b]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8001/internal/cti/health', timeout=2)"]
+
+  sharing-org-b:
+    <<: [*service, *org-b-env]
+    build: ./services/sharing
+    volumes: [sharing-org-b-data:/data]
+    networks: [org-b]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8002/internal/sharing/health', timeout=2)"]
+
+  blockchain-org-b:
+    <<: [*service, *org-b-env]
+    build: ./services/blockchain
+    volumes: [blockchain-org-b-data:/data]
+    networks: [org-b]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8003/internal/chain/health', timeout=2)"]
+
+  gateway-org-b:
+    <<: [*service, *org-b-env]
+    build: ./services/gateway
+    volumes: [gateway-org-b-data:/data]
+    networks: [org-b]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8000/internal/gateway/health', timeout=2)"]
+
+  # ---------------------------------------------------------------- gouvernance D (coordinateur)
+  gateway-org-d:
+    <<: [*service, *org-d-env]
+    build: ./services/gateway
+    volumes: [gateway-org-d-data:/data]
+    networks: [org-d]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8000/internal/gateway/health', timeout=2)"]
+
+  # ---------------------------------------------------------------- communs (développement)
+  gateway:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp, /var/cache/nginx, /etc/nginx/conf.d]
+    volumes: [./infra/gateway/nginx.conf:/etc/nginx/nginx.conf:ro]
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [org-a, org-b, org-d, frontend]
+    healthcheck:
+      <<: *health
+      test: [CMD, wget, -qO-, http://127.0.0.1:8080/status/gateway]
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    environment:
+      GATEWAY_URL: http://gateway:8080
+    ports: ["127.0.0.1:5173:5173"]
+    networks: [frontend]
+
+networks:
+  org-a: {}
+  org-b: {}
+  org-d: {}
+  frontend: {}
+
+volumes:
+  cti-org-a-data: {}
+  sharing-org-a-data: {}
+  blockchain-org-a-data: {}
+  cti-org-b-data: {}
+  sharing-org-b-data: {}
+  blockchain-org-b-data: {}
+  gateway-org-a-data: {}
+  gateway-org-b-data: {}
+  gateway-org-d-data: {}

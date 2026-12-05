@@ -1,0 +1,11 @@
+[OK] chain_id=20261 sur les 4 nœuds, genesis commun, 3 pairs chacun
+[OK] les blocs avancent : {'node-a': 150, 'node-b': 150, 'node-c': 150, 'node-d': 150} -> {'node-a': 154, 'node-b': 154, 'node-c': 154, 'node-d': 154}
+[OK] bloc 154 identique sur les 4 nœuds (même chaîne)
+[OK] 4 validateurs QBFT attendus :
+     0x50382c2ac376a1c64a8f594d40f33bf32bb56a2b
+     0x7a0630b929d72033592f7d2ce4d82d4dd58ccbd7
+     0xa37f0cca9e8afa44be267564b8a9588862a90852
+     0xf8ec22555e3a9bb4780ecacb6f39badaf5ea86f5
+[OK] transaction de test 0x7bf3fbae01ca1be5a7bc7bdd10a7264b2b8018e0bab3b9f99ac442c609fae537 confirmée au bloc 156 (envoyée à node-b, lue sur node-d), gasPrice effectif 0, compte émetteur à solde 0
+Relevé écrit dans infra/besu/preuves/smoke-network-2026-12-02.json
+smoke-network : SUCCÈS

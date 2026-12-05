@@ -1,0 +1,138 @@
+{
+  "description": "Vecteur CTI1 : A publie P-001 v1 pour B. AES-256-GCM, clé et nonce FIXES (test uniquement : en production, clé et nonce aléatoires par paquet).",
+  "inputs": {
+    "publication_id": "0x000e3726d472c85d07cbd95523a5117852ef016d12290938f6b82c2422354126",
+    "version": 1,
+    "producer_org_id": "0x67fdc560cc8565032bee5b5c74fcb34096c487dd04c94c79c8b07c08adf720dc",
+    "recipients": [
+      "0x8d62e18d2c6e0015f07656ec271321ec6f2d1d1abe6bc45709e5543df33d69a4"
+    ],
+    "aes_key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "nonce_hex": "a0a1a2a3a4a5a6a7a8a9aaab",
+    "plaintext_object": {
+      "schema": "cti-share/plaintext/v1",
+      "publication_id": "0x000e3726d472c85d07cbd95523a5117852ef016d12290938f6b82c2422354126",
+      "version": 1,
+      "producer_org_id": "0x67fdc560cc8565032bee5b5c74fcb34096c487dd04c94c79c8b07c08adf720dc",
+      "content": {
+        "profile": "cti-share/filtered-event/v1",
+        "source_event_uuid": "5f1c7c2e-9d3a-4b8e-a1f0-2c6d8e4b7a11",
+        "restrictions": {
+          "tlp": "amber",
+          "misp_distribution": "4"
+        },
+        "attack_techniques": [
+          "T1566.002"
+        ],
+        "Event": {
+          "uuid": "5f1c7c2e-9d3a-4b8e-a1f0-2c6d8e4b7a11",
+          "info": "Campagne de phishing synthétique (fixture)",
+          "date": "2026-11-20",
+          "threat_level_id": "2",
+          "analysis": "1",
+          "Tag": [
+            {
+              "name": "tlp:amber"
+            },
+            {
+              "name": "misp-galaxy:mitre-attack-pattern=\"Spearphishing Link - T1566.002\""
+            }
+          ],
+          "Attribute": [
+            {
+              "uuid": "8b0e7a64-1c2d-4e5f-9a8b-7c6d5e4f3a21",
+              "type": "domain",
+              "category": "Network activity",
+              "value": "login-portal.example.com",
+              "to_ids": true
+            },
+            {
+              "uuid": "c3d4e5f6-a7b8-4c9d-8e0f-1a2b3c4d5e6f",
+              "type": "ip-dst",
+              "category": "Network activity",
+              "value": "203.0.113.42",
+              "to_ids": true,
+              "comment": "TEST-NET-3, adresse documentaire"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "derived": {
+    "plaintext_jcs_utf8_sha256": "c9dbd5e0de6b36d22923374530621606cbb296642f3ab65db35fef406aef59e9",
+    "plaintext_len": 1027,
+    "aad": "CTI-SHARE/v1|pkg|0x000e3726d472c85d07cbd95523a5117852ef016d12290938f6b82c2422354126|1|0x67fdc560cc8565032bee5b5c74fcb34096c487dd04c94c79c8b07c08adf720dc",
+    "file_b64": "Q1RJMaChoqOkpaanqKmqq506H0Irv2fRFke9qCU_trse2Hsq6ZUDGOh8T-QK3xAj6C083cxDJ1g483axK0ChtyJvMScQuzofIipiKM0E_JKYnvEAb8yAk9bYi2r6q-CYuXLbwef7ux6BGF_z37hhtvrxQs8hlK2j_OtjZ-S-2QUVM1PK8wH-CUni58WMN996pifUSrZ25iRWa8-pPmjnt-SsyEmE8pbjmqTT2N-oRl-ndDHUzgstZu5vBUEAv5ScW13f-2MSy1nt8A8bZqBRMkBBI7sL8dqOhzQ2pj1dEJlwiouFUga2zM_7erEYlY5KJhRmDIpB-V6kzicsMW5gG2Tet1LsPATmAt_ISEkRXP1IVq30zfbWkhPGe6cTQhy2GisoOcuXp1mMRTr4l8XtSblyZMETZkmo0At4AZKY5Gb1I71sb0v7xkLGQJz0v9cwtup35ZtDUzW_-h1o-3GxhUHhtCGlYAfeaS6n5FwI5jAcP4AEt1YKYqG6IfISznbs9856PfUHY63GYT8yoMuoy0SqzF_XeLRuESvURUzMxKpnnib1uE_3HgeP0rwNAhkO9yA0PCvFnLd_W3COqj76GmXSveke07BQry7r0NxfBPFlm4Da0uql1oC0_DG0HCC6p76FOkB981UWv9UD63_ckCKdq265NyKyuxFOd5VASRkp_t_WF_b_McAEdY2IvnZiJBexqRAkd3TGGY3piLSoanqR8kgk4gDzZspfivzrnTgfRd2c-suNKRXt5jy3H6rwS_iezRDUWyuFGT9sHLbN3miVjbTyVpv5oHPCfgn1KWuKIDBeGYKX3Ow6uKF_dRk-eqCJqwsanijNgCTAusdYnj97HJzhpDIEnw8nYTeDFVltmZ85aEHxLXrHT9S0KVC5U5lt6hka4IfT7WsZWYo441u47FQPHWRZqf8ZOza5NgwCRtxDs8irFYi14kHF2ZTNqLS_lUa7cavuCqBa4mJozwm4yI9slrhDqQE7XKkQ9RxN0Q9gUcbCQcpMgh-ruwE0TteQZP4ODJLcC6Kazy9H6KuwlQ-tsI4Eq97DQ_EvSw9-Z1Blo_ZJLbYo72HuPUm-QHnPzG9ocoxqb4ZM0tgnsJrOQtuxc1LT_4G7qw8R08x0eOpiAFgxJbC33NFdH6f14D8Hnt59WCVQf6K2C4JClbxEmZEP96dJ6zPt9UlESohduQPMZxdvQxqXUzBOBE-yXie_PeIDqWQ6Zo5EHhyQqfeLAqxKME6F8re9b_FR6BzrDDlNX6Oy887z5iEbcS2pYyB_0U0JuYjRYk34TPfMdyKgX_N9cW2mUy0tvy2LoWzdWYZnkxeDvOa4nE-BpeBkFV6LGBlPLHpbLe65dHLFOrTQ1nORC5Uu1_7MxLGkeqkNoO8wV7cKhUp-34N5Qwl8_l-_",
+    "file_len": 1059,
+    "ciphertext_sha256": "0x126f4ffa7aa641c82d7d0ef0ddc08355b19b994253ca1fb6e9bbdda26300e83a"
+  },
+  "envelopes": [
+    {
+      "org_id": "0x67fdc560cc8565032bee5b5c74fcb34096c487dd04c94c79c8b07c08adf720dc",
+      "kid": "org-a-enc-2026-01",
+      "alg": "RSA-OAEP-256",
+      "oaep_label": "CTI-SHARE/v1|key|0x000e3726d472c85d07cbd95523a5117852ef016d12290938f6b82c2422354126|1|0x67fdc560cc8565032bee5b5c74fcb34096c487dd04c94c79c8b07c08adf720dc",
+      "wrapped_key": "dzR-Zr9a17REm75NVWplkmaGuEuDGVAJ_PsWTiyC4HBeQ_JROAl312igAmUyPOxbQhwnx2U3XWpPi4ysw8uKZn807giJkhSHtUqLBmzpzBaldRKCwaF21GOjYVfnTV2L-Bzie6YwyJqV1pyL4q95oKXZiHio6q5uPVe2KAvE9c_NwyY0fcOtduSSASxGLZD_ey6vtAxTOP1w6v4WmG7pB5GQwK244uoeR1dZ2tqR_sk_1j025FNSbpvkNdogp1yjBnFHuDPHEM8KBByqa7vBEBIIb7ecc5IBlT0kIfM3SryNuIFp39DfBy_UNSycRhadhLi-yfnhbPjBmOzckkbGKmizuPy_R_fgbMgZh35G3wdICJ9ydJv1bl1YYdDwJgZeMR4Hr4TEbKRTs5VGy4UYFdUNEpHalLe3yg-8SfXgzzJXqQOeKEm6rh_eK0nx0U9yOymohWiPlrDy9s_L8W26zIOlAokQgLpXgnHYnOq7OPFYkcSHqwuDEA6UQQ0FjgaF"
+    },
+    {
+      "org_id": "0x8d62e18d2c6e0015f07656ec271321ec6f2d1d1abe6bc45709e5543df33d69a4",
+      "kid": "org-b-enc-2026-01",
+      "alg": "RSA-OAEP-256",
+      "oaep_label": "CTI-SHARE/v1|key|0x000e3726d472c85d07cbd95523a5117852ef016d12290938f6b82c2422354126|1|0x8d62e18d2c6e0015f07656ec271321ec6f2d1d1abe6bc45709e5543df33d69a4",
+      "wrapped_key": "nJE8QjChyYVRQwiYfT9b3xiyCYbv67trSUZWhZNTF-avZHT8vEyWopiKZu3VVGhY4SoQHBjAsEaets7C4olB_UzBereFqC260edUp0zX07t7kEAObOzQz3N1eOqSelPc5PRW-tzLxl-mAyW5vUWQnqqJbA2y05FKxlejgfUQay0KTvgHP3eR-2bgyHNcnk8UI19xR3BKwCtYK_CqaO3cVczdO3ACkFkjrnvqDsrw01ctrSkgIhvb3FvxbLGv1O4dOn15NbvIlLO2wCh9FpZSp5NSGP5THuKeqtv6Y18EqbqD7HpNzUTasMjYShJql_KOtExwA-e1BIf_k7oUq_3ArT8ytMriq0MzcDdu4Kk4gkSOBL-QsKqocIjkZzsK6alTGrI1pTeFp9oAJezNDpQkjIYjHW3VygVAYdnVQe2vxscRWr29-2TwEGWjxl4ndibAoG89qUFGkoz23I_KZajPKLXUwxrVtYwwxPg5YB39FQ1D5SzmUWT-JH0gGXRx6jbo"
+    }
+  ],
+  "negative_cases": [
+    {
+      "id": "NEG-PKT-01",
+      "what": "1 octet du fichier modifié (offset 40)",
+      "file_b64": "Q1RJMaChoqOkpaanqKmqq506H0Irv2fRFke9qCU_trse2Hsq6ZUDGOl8T-QK3xAj6C083cxDJ1g483axK0ChtyJvMScQuzofIipiKM0E_JKYnvEAb8yAk9bYi2r6q-CYuXLbwef7ux6BGF_z37hhtvrxQs8hlK2j_OtjZ-S-2QUVM1PK8wH-CUni58WMN996pifUSrZ25iRWa8-pPmjnt-SsyEmE8pbjmqTT2N-oRl-ndDHUzgstZu5vBUEAv5ScW13f-2MSy1nt8A8bZqBRMkBBI7sL8dqOhzQ2pj1dEJlwiouFUga2zM_7erEYlY5KJhRmDIpB-V6kzicsMW5gG2Tet1LsPATmAt_ISEkRXP1IVq30zfbWkhPGe6cTQhy2GisoOcuXp1mMRTr4l8XtSblyZMETZkmo0At4AZKY5Gb1I71sb0v7xkLGQJz0v9cwtup35ZtDUzW_-h1o-3GxhUHhtCGlYAfeaS6n5FwI5jAcP4AEt1YKYqG6IfISznbs9856PfUHY63GYT8yoMuoy0SqzF_XeLRuESvURUzMxKpnnib1uE_3HgeP0rwNAhkO9yA0PCvFnLd_W3COqj76GmXSveke07BQry7r0NxfBPFlm4Da0uql1oC0_DG0HCC6p76FOkB981UWv9UD63_ckCKdq265NyKyuxFOd5VASRkp_t_WF_b_McAEdY2IvnZiJBexqRAkd3TGGY3piLSoanqR8kgk4gDzZspfivzrnTgfRd2c-suNKRXt5jy3H6rwS_iezRDUWyuFGT9sHLbN3miVjbTyVpv5oHPCfgn1KWuKIDBeGYKX3Ow6uKF_dRk-eqCJqwsanijNgCTAusdYnj97HJzhpDIEnw8nYTeDFVltmZ85aEHxLXrHT9S0KVC5U5lt6hka4IfT7WsZWYo441u47FQPHWRZqf8ZOza5NgwCRtxDs8irFYi14kHF2ZTNqLS_lUa7cavuCqBa4mJozwm4yI9slrhDqQE7XKkQ9RxN0Q9gUcbCQcpMgh-ruwE0TteQZP4ODJLcC6Kazy9H6KuwlQ-tsI4Eq97DQ_EvSw9-Z1Blo_ZJLbYo72HuPUm-QHnPzG9ocoxqb4ZM0tgnsJrOQtuxc1LT_4G7qw8R08x0eOpiAFgxJbC33NFdH6f14D8Hnt59WCVQf6K2C4JClbxEmZEP96dJ6zPt9UlESohduQPMZxdvQxqXUzBOBE-yXie_PeIDqWQ6Zo5EHhyQqfeLAqxKME6F8re9b_FR6BzrDDlNX6Oy887z5iEbcS2pYyB_0U0JuYjRYk34TPfMdyKgX_N9cW2mUy0tvy2LoWzdWYZnkxeDvOa4nE-BpeBkFV6LGBlPLHpbLe65dHLFOrTQ1nORC5Uu1_7MxLGkeqkNoO8wV7cKhUp-34N5Qwl8_l-_",
+      "expect": [
+        "HASH_MISMATCH avant déchiffrement",
+        "InvalidTag si déchiffré malgré tout"
+      ]
+    },
+    {
+      "id": "NEG-PKT-02",
+      "what": "Fichier valide, AAD reconstruite avec version=2",
+      "aad": "CTI-SHARE/v1|pkg|0x000e3726d472c85d07cbd95523a5117852ef016d12290938f6b82c2422354126|2|0x67fdc560cc8565032bee5b5c74fcb34096c487dd04c94c79c8b07c08adf720dc",
+      "expect": [
+        "InvalidTag → DECRYPT_FAILED"
+      ]
+    },
+    {
+      "id": "NEG-PKT-03",
+      "what": "Enveloppe de B déballée avec le label de C",
+      "oaep_label": "CTI-SHARE/v1|key|0x000e3726d472c85d07cbd95523a5117852ef016d12290938f6b82c2422354126|1|0x2e93efe371700d0a2e2a35b579c9885c438d9d9a52c919e15a9181f4cb39b8e5",
+      "expect": [
+        "échec OAEP → DECRYPT_FAILED"
+      ]
+    },
+    {
+      "id": "NEG-PKT-04",
+      "what": "C demande sa clé : aucune enveloppe pour C",
+      "org_id": "0x2e93efe371700d0a2e2a35b579c9885c438d9d9a52c919e15a9181f4cb39b8e5",
+      "expect": [
+        "ACCESS_DENIED côté API, aucune enveloppe servie"
+      ]
+    }
+  ],
+  "test_keys": {
+    "A": {
+      "private_pem": "test-keys/TEST-ONLY-org-A-enc-rsa3072.pem",
+      "public_pem": "test-keys/org-A-enc-rsa3072.pub.pem",
+      "fingerprint_sha256": "0x3320deb186f81f25c8c0d7b28c389fe7deebcc28ace3b8d4e7cee803d39ce1f9"
+    },
+    "B": {
+      "private_pem": "test-keys/TEST-ONLY-org-B-enc-rsa3072.pem",
+      "public_pem": "test-keys/org-B-enc-rsa3072.pub.pem",
+      "fingerprint_sha256": "0x60b6618f196757324726e88ac3975479d06f735a538abcaab1c6898ae94eec22"
+    },
+    "C": {
+      "private_pem": "test-keys/TEST-ONLY-org-C-enc-rsa3072.pem",
+      "public_pem": "test-keys/org-C-enc-rsa3072.pub.pem",
+      "fingerprint_sha256": "0xd08926fc39a6a84182fc74a4b4219dba7af8f462c6aab6f0703dac2070e5a615"
+    }
+  }
+}

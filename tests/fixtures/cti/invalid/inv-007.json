@@ -1,0 +1,30 @@
+{
+  "Event": {
+    "uuid": "85d584d7-617c-5da9-b0a5-c81e3fbda6a3",
+    "info": "[SYNTHÉTIQUE ZTC] Domaine hors .example",
+    "date": "2026-11-25",
+    "threat_level_id": "2",
+    "analysis": "2",
+    "distribution": "0",
+    "published": false,
+    "Tag": [
+      {
+        "name": "zerotrustchain:synthetic=\"true\""
+      },
+      {
+        "name": "tlp:green"
+      }
+    ],
+    "Attribute": [
+      {
+        "uuid": "ef5642f3-c35d-5b15-854a-8552a670bbbf",
+        "type": "domain",
+        "category": "Network activity",
+        "value": "portal-login.test-ztc",
+        "to_ids": true,
+        "distribution": 5,
+        "comment": "[SYNTHÉTIQUE]"
+      }
+    ]
+  }
+}

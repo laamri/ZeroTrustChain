@@ -1,0 +1,9 @@
+{
+  "type": "https://contracts.zerotrustchain.local/v1/errors/access-denied",
+  "title": "Accès refusé",
+  "status": 403,
+  "code": "ACCESS_DENIED",
+  "detail": "L'organisation demandeuse n'est pas destinataire de cette version.",
+  "instance": "/exchange/v1/publications/0x000e3726d472c85d07cbd95523a5117852ef016d12290938f6b82c2422354126/versions/1/package",
+  "correlation_id": "3f4a5b6c-7d8e-4f90-a1b2-c3d4e5f6a7b8"
+}

@@ -1,0 +1,537 @@
+# Contrat de conception CTI-SHARE v1 (US-001). Source de vérité : éditer ce fichier directement.
+openapi: 3.1.0
+info:
+  title: Service de partage
+  version: 1.0.0
+  description: Brouillons, chiffrement, stockage des paquets, orchestration de la publication et de la réception. Possède
+    les objets draft, package et import.
+  x-owner-service: sharing
+  license:
+    name: Projet académique
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+servers:
+- url: http://sharing:8002
+security:
+- serviceToken: []
+components:
+  securitySchemes:
+    serviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Jeton court émis par la passerelle (aud = service cible, org_id, user_id, role). Appels internes uniquement,
+        réseau privé de l'organisation.
+paths:
+  /api/v1/sharing/drafts:
+    post:
+      operationId: createDraft
+      summary: Créer un brouillon (champs + destinataires)
+      x-roles:
+      - contributor
+      - org_admin
+      responses:
+        '201':
+          description: Brouillon
+          content:
+            application/json:
+              schema:
+                $ref: ../schemas/draft.schema.json
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '409':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/OperationId
+        description: 'operation_id : une reprise avec la même clé renvoie la même tâche ; un corps différent → 409 IDEMPOTENCY_CONFLICT.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - source_event_uuid
+              - selected_attribute_uuids
+              - recipients
+              properties:
+                source_event_uuid:
+                  type: string
+                  format: uuid
+                selected_attribute_uuids:
+                  $ref: ../schemas/draft.schema.json#/properties/selected_attribute_uuids
+                include_tags:
+                  type: boolean
+                include_attack:
+                  type: boolean
+                recipients:
+                  $ref: ../schemas/draft.schema.json#/properties/recipients
+                previous:
+                  $ref: ../schemas/draft.schema.json#/properties/previous
+  /api/v1/sharing/drafts/{draft_id}:
+    get:
+      operationId: getDraft
+      summary: État de la tâche de publication
+      x-roles:
+      - reader
+      - contributor
+      - org_admin
+      responses:
+        '200':
+          description: Brouillon
+          content:
+            application/json:
+              schema:
+                $ref: ../schemas/draft.schema.json
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: draft_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/LocalId
+  /api/v1/sharing/drafts/{draft_id}/publish:
+    post:
+      operationId: publishDraft
+      summary: Préparer, chiffrer, signer et soumettre
+      x-roles:
+      - contributor
+      - org_admin
+      responses:
+        '202':
+          description: Tâche acceptée ; suivre l'état via getDraft
+          headers:
+            X-Correlation-Id:
+              schema:
+                $ref: ../schemas/common.schema.json#/$defs/LocalId
+              description: Propagé entre services et journaux.
+          content:
+            application/json:
+              schema:
+                $ref: ../schemas/draft.schema.json
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '409':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: draft_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/LocalId
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/OperationId
+        description: 'operation_id : une reprise avec la même clé renvoie la même tâche ; un corps différent → 409 IDEMPOTENCY_CONFLICT.'
+  /api/v1/sharing/publications/{publication_id}/versions/{version}/withdraw:
+    post:
+      operationId: withdrawPublication
+      summary: Retirer une version (statut + événement, trace conservée)
+      x-roles:
+      - contributor
+      - org_admin
+      responses:
+        '202':
+          description: Retrait soumis
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '409':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: publication_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/PublicationId
+      - name: version
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/Version
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/OperationId
+        description: 'operation_id : une reprise avec la même clé renvoie la même tâche ; un corps différent → 409 IDEMPOTENCY_CONFLICT.'
+  /api/v1/sharing/catalog:
+    get:
+      operationId: listCatalog
+      summary: Publications accessibles à mon organisation
+      x-roles:
+      - reader
+      - contributor
+      - org_admin
+      responses:
+        '200':
+          description: Catalogue
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - publication
+                      - import_state
+                      properties:
+                        publication:
+                          $ref: ../schemas/publication.schema.json
+                        import_state:
+                          oneOf:
+                          - $ref: ../schemas/common.schema.json#/$defs/ImportState
+                          - type: 'null'
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '503':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+  /api/v1/sharing/receptions:
+    post:
+      operationId: startReception
+      summary: Récupérer, vérifier, déchiffrer puis importer
+      x-roles:
+      - contributor
+      - org_admin
+      responses:
+        '202':
+          description: Tâche de réception
+          content:
+            application/json:
+              schema:
+                $ref: ../schemas/import.schema.json
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '409':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/OperationId
+        description: 'operation_id : une reprise avec la même clé renvoie la même tâche ; un corps différent → 409 IDEMPOTENCY_CONFLICT.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - publication_id
+              - version
+              properties:
+                publication_id:
+                  $ref: ../schemas/common.schema.json#/$defs/PublicationId
+                version:
+                  $ref: ../schemas/common.schema.json#/$defs/Version
+                auto_import:
+                  type: boolean
+                  default: false
+                  description: 'false : s''arrête à verified pour validation humaine.'
+  /api/v1/sharing/receptions/{import_id}:
+    get:
+      operationId: getReception
+      summary: État d'une réception
+      x-roles:
+      - reader
+      - contributor
+      - org_admin
+      responses:
+        '200':
+          description: Import
+          content:
+            application/json:
+              schema:
+                $ref: ../schemas/import.schema.json
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: import_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/LocalId
+  /api/v1/sharing/receptions/{import_id}/import:
+    post:
+      operationId: confirmImport
+      summary: Valider l'import après prévisualisation
+      x-roles:
+      - contributor
+      - org_admin
+      responses:
+        '200':
+          description: Import
+          content:
+            application/json:
+              schema:
+                $ref: ../schemas/import.schema.json
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '409':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: import_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/LocalId
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/OperationId
+        description: 'operation_id : une reprise avec la même clé renvoie la même tâche ; un corps différent → 409 IDEMPOTENCY_CONFLICT.'
+  /api/v1/sharing/assessments:
+    post:
+      operationId: submitAssessment
+      summary: Évaluer une version reçue (justification hors chaîne)
+      x-roles:
+      - contributor
+      - org_admin
+      responses:
+        '202':
+          description: Évaluation soumise
+          content:
+            application/json:
+              schema:
+                $ref: ../schemas/assessment.schema.json
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '409':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/OperationId
+        description: 'operation_id : une reprise avec la même clé renvoie la même tâche ; un corps différent → 409 IDEMPOTENCY_CONFLICT.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - publication_id
+              - version
+              - verdict
+              - confidence
+              - justification
+              properties:
+                publication_id:
+                  $ref: ../schemas/common.schema.json#/$defs/PublicationId
+                version:
+                  $ref: ../schemas/common.schema.json#/$defs/Version
+                verdict:
+                  $ref: ../schemas/assessment.schema.json#/properties/verdict
+                confidence:
+                  $ref: ../schemas/assessment.schema.json#/properties/confidence
+                justification:
+                  type: string
+                  minLength: 10
+                  maxLength: 4000

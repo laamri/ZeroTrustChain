@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.zerotrustchain.local/v1/schemas/package.schema.json",
+  "title": "Paquet chiffré (manifeste)",
+  "description": "Manifeste conservé à côté du fichier CTI1 dans le stockage de partage. ciphertext_sha256 porte sur les octets EXACTS du fichier (en-tête + nonce + ciphertext + tag). Les enveloppes ne sont jamais servies en bloc : l'API d'échange ne renvoie que celle du demandeur.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "publication_id",
+    "version",
+    "producer_org_id",
+    "ciphertext_sha256",
+    "ciphertext_size",
+    "aead",
+    "envelopes",
+    "created_at",
+    "availability"
+  ],
+  "properties": {
+    "format": {
+      "const": "CTI1"
+    },
+    "publication_id": {
+      "$ref": "common.schema.json#/$defs/PublicationId"
+    },
+    "version": {
+      "$ref": "common.schema.json#/$defs/Version"
+    },
+    "producer_org_id": {
+      "$ref": "common.schema.json#/$defs/OrgId"
+    },
+    "ciphertext_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "ciphertext_size": {
+      "type": "integer",
+      "minimum": 33,
+      "maximum": 10485760
+    },
+    "aead": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alg",
+        "aad"
+      ],
+      "properties": {
+        "alg": {
+          "const": "A256GCM"
+        },
+        "aad": {
+          "type": "string",
+          "pattern": "^CTI-SHARE/v1\\|pkg\\|0x[0-9a-f]{64}\\|[0-9]+\\|0x[0-9a-f]{64}$",
+          "description": "AAD canonique : CTI-SHARE/v1|pkg|<publication_id>|<version>|<producer_org_id>"
+        }
+      }
+    },
+    "envelopes": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 33,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "org_id",
+          "kid",
+          "alg",
+          "wrapped_key"
+        ],
+        "properties": {
+          "org_id": {
+            "$ref": "common.schema.json#/$defs/OrgId"
+          },
+          "kid": {
+            "$ref": "common.schema.json#/$defs/Kid"
+          },
+          "alg": {
+            "const": "RSA-OAEP-256"
+          },
+          "wrapped_key": {
+            "allOf": [
+              {
+                "$ref": "common.schema.json#/$defs/Base64Url"
+              }
+            ],
+            "minLength": 512,
+            "maxLength": 512,
+            "description": "384 octets (RSA 3072) en base64url = 512 caractères."
+          }
+        }
+      },
+      "description": "Une enveloppe par destinataire + une pour le producteur (récupération)."
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "availability": {
+      "enum": [
+        "available",
+        "unavailable",
+        "withdrawn"
+      ]
+    }
+  }
+}

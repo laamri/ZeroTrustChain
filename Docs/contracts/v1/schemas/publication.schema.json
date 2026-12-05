@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.zerotrustchain.local/v1/schemas/publication.schema.json",
+  "title": "Publication (vue du registre)",
+  "description": "Reflet d'un enregistrement de PublicationRegistry après confirmation. Métadonnées on-chain minimales : aucun IOC, aucun nom, aucun contact.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "publication_id",
+    "version",
+    "previous_version",
+    "author_org_id",
+    "author_account",
+    "ciphertext_hash",
+    "recipients",
+    "status",
+    "tx",
+    "recorded_at"
+  ],
+  "properties": {
+    "publication_id": {
+      "$ref": "common.schema.json#/$defs/PublicationId"
+    },
+    "version": {
+      "$ref": "common.schema.json#/$defs/Version"
+    },
+    "previous_version": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "common.schema.json#/$defs/Version"
+        }
+      ]
+    },
+    "author_org_id": {
+      "$ref": "common.schema.json#/$defs/OrgId"
+    },
+    "author_account": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Address"
+        }
+      ],
+      "description": "Déduit de msg.sender, jamais fourni par l'appelant."
+    },
+    "ciphertext_hash": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "recipients": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/OrgId"
+      }
+    },
+    "policy_ref": {
+      "$ref": "common.schema.json#/$defs/Bytes32"
+    },
+    "status": {
+      "$ref": "common.schema.json#/$defs/OnchainStatus"
+    },
+    "withdrawn_tx": {
+      "$ref": "common.schema.json#/$defs/TxRef"
+    },
+    "tx": {
+      "$ref": "common.schema.json#/$defs/TxRef"
+    },
+    "recorded_at": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "version": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "previous_version": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "previous_version": {
+            "$ref": "common.schema.json#/$defs/Version"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "withdrawn"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "withdrawn_tx"
+        ]
+      }
+    }
+  ]
+}

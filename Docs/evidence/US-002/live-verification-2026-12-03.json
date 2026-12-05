@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-03",
+  "source_revision": "052bea342073d2237c5e8d1fae9d955ea88c8aa4",
+  "compose_project": "ztc-verify-us002",
+  "gateway_url": "http://127.0.0.1:18080",
+  "frontend_url": "http://127.0.0.1:15173",
+  "port_override_reason": "MISP A already owns host port 8080",
+  "containers_started": 8,
+  "health_routes_passed": 7,
+  "frontend_http_status": 200,
+  "service_tests": {
+    "cti-org-a": {
+      "passed": 9,
+      "failed": 0
+    },
+    "cti-org-b": {
+      "passed": 9,
+      "failed": 0
+    },
+    "sharing-org-a": {
+      "passed": 9,
+      "failed": 0
+    },
+    "sharing-org-b": {
+      "passed": 9,
+      "failed": 0
+    },
+    "blockchain-org-a": {
+      "passed": 9,
+      "failed": 0
+    },
+    "blockchain-org-b": {
+      "passed": 9,
+      "failed": 0
+    }
+  },
+  "cross_organisation_dns_blocked": true,
+  "volume_marker_absent_in_other_organisation": true,
+  "volume_marker_preserved_after_restart": true,
+  "stopped_service_http_status": 503,
+  "unaffected_routes_http_status": {
+    "gateway": 200,
+    "org-b/sharing": 200,
+    "org-a/blockchain": 200,
+    "org-b/cti": 200
+  },
+  "recovery_after_restart": {
+    "cti": {
+      "status": 200,
+      "body": {
+        "service": "cti",
+        "status": "ok",
+        "organization": "org-a"
+      }
+    },
+    "sharing": {
+      "status": 200,
+      "body": {
+        "service": "sharing",
+        "status": "ok",
+        "organization": "org-a"
+      }
+    }
+  },
+  "acceptance": "User accepted continuing with US-001 and US-002 despite the documented outstanding items; no peer reviews fabricated",
+  "remaining_items": [
+    "US-001 two reviewer approvals not recorded",
+    "SCRUM-70 health routes absent from OpenAPI and owners matrix",
+    "Working-tree contract scanner encounters ignored local MISP files"
+  ],
+  "new_ui_screenshot_captured": false,
+  "temporary_stack_removed": true,
+  "temporary_volumes_removed": true
+}

@@ -1,0 +1,19 @@
+{
+  "description": "Comptes de démonstration par organisation (US-008). Aucun mot de passe : `python -m app.accounts seed-demo` en génère un aléatoire par compte et l'affiche une seule fois. Le rôle « analyste » du ticket correspond à `contributor` dans le contrat.",
+  "organizations": {
+    "org-a": [
+      {"username": "admin-a", "role": "org_admin"},
+      {"username": "analyste-a", "role": "contributor"},
+      {"username": "lecteur-a", "role": "reader"},
+      {"username": "desactive-a", "role": "reader", "disabled": true}
+    ],
+    "org-b": [
+      {"username": "admin-b", "role": "org_admin"},
+      {"username": "analyste-b", "role": "contributor"},
+      {"username": "lecteur-b", "role": "reader"}
+    ],
+    "org-d": [
+      {"username": "coordinateur", "role": "coordinator"}
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+Impossible d'être importé si la vérification d'empreinte a échoué.
