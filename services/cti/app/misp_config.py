@@ -36,10 +36,15 @@ class MispConfigStore:
     @staticmethod
     def _validate_url(url: str) -> str:
         value = url.strip().rstrip("/")
-        parsed = urlsplit(value)
+        try:
+            parsed = urlsplit(value)
+            port = parsed.port
+        except ValueError as exc:
+            raise MispConfigError("L'URL MISP est mal formée.") from exc
         if (
             parsed.scheme != "https"
             or not parsed.hostname
+            or (port is not None and not 1 <= port <= 65535)
             or parsed.username is not None
             or parsed.password is not None
             or parsed.query
@@ -70,6 +75,8 @@ class MispConfigStore:
             data = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, UnicodeError, json.JSONDecodeError) as exc:
             raise MispConfigError("Le fichier de configuration MISP est illisible.") from exc
+        if not isinstance(data, dict) or data.get("schema_version") != 1:
+            raise MispConfigError("Le fichier de configuration MISP a un format non pris en charge.")
         if data.get("org_slug") != self.org_slug or data.get("org_id") != self.org_id:
             raise MispConfigScopeError("La configuration MISP ne correspond pas à cette organisation.")
         try:
