@@ -71,9 +71,10 @@ def test_config_admin_et_reference_secrete_sans_valeur(client, gateway):
         "secret_ref": "misp_api_key",
     }
     assert API_KEY not in response.text
-    stored = json.loads((client.app.state.misp_config_store.path).read_text()) if hasattr(client.app.state, "misp_config_store") else None
+    stored = json.loads(client.app.state.misp_config_store.path.read_text(encoding="utf-8"))
     # Le fichier persistant ne contient qu'une référence, jamais la clé elle-même.
-    assert stored is None or API_KEY not in json.dumps(stored)
+    assert stored["secret_ref"] == "misp_api_key"
+    assert API_KEY not in json.dumps(stored)
 
 
 def test_get_config_non_configuree(client, gateway):
