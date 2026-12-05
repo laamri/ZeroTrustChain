@@ -6,10 +6,17 @@
   role, typ=service, iat, exp (60 s), jti.
 - L'organisation et le rôle viennent de la session validée par la passerelle ; ils ne sont
   jamais lus dans la requête du client.
+
+Jetons d'appel entre services (US-013) : un service appelant (sharing, admin) signe avec sa
+propre clé Ed25519 un jeton court destiné à un autre service de la **même** organisation.
+iss = ztc-service:<org>:<appelant>, aud = ztc:<service visé>, typ = service-call,
+role = service:<appelant>, en-tête kid = <appelant>. Le service visé ne connaît que les clés
+publiques des appelants qu'il accepte (un fichier <appelant>.pub par appelant).
 """
 from __future__ import annotations
 
 import os
+import re
 import secrets
 import time
 from dataclasses import dataclass
@@ -34,6 +41,10 @@ def issuer_for(org_slug: str) -> str:
 
 def audience_for(service: str) -> str:
     return f"ztc:{service}"
+
+
+def caller_issuer_for(org_slug: str, caller: str) -> str:
+    return f"ztc-service:{org_slug}:{caller}"
 
 
 @dataclass(frozen=True)
@@ -153,3 +164,58 @@ class ServiceTokenAuthenticator:
         if claims.get("org_id") != self.org_id:
             raise ProblemError("ACCESS_DENIED", "Organisation différente de celle de ce service.")
         return Principal(user_id=str(claims["sub"]), org_id=self.org_id, role=claims.get("role"))
+
+
+# ------------------------------------------------------------------ appels entre services (US-013)
+CALLER_NAME = re.compile(r"^[a-z][a-z0-9-]{1,30}$")
+
+
+class CallerTokenIssuer:
+    """Côté service appelant : jeton court signé par sa propre clé, pour un service de son organisation."""
+
+    def __init__(self, key: Ed25519PrivateKey, *, org_slug: str, caller: str) -> None:
+        if not CALLER_NAME.fullmatch(caller):
+            raise ValueError("nom de service appelant invalide")
+        self._key = key
+        self.caller = caller
+        self.issuer = caller_issuer_for(org_slug, caller)
+
+    def issue(self, target_service: str, ttl: int = TOKEN_TTL) -> str:
+        now = int(time.time())
+        claims = {"iss": self.issuer, "aud": audience_for(target_service), "typ": "service-call",
+                  "sub": f"service:{self.caller}", "role": f"service:{self.caller}",
+                  "iat": now, "exp": now + min(ttl, MAX_TTL), "jti": secrets.token_urlsafe(16)}
+        return jwt.encode(claims, self._key, algorithm=ALGORITHM, headers={"kid": self.caller})
+
+
+class CallerTokenAuthenticator:
+    """Côté service visé : n'accepte que les appelants dont la clé publique est installée."""
+
+    def __init__(self, keys_dir: Path, *, service: str, org_slug: str, org_id: str,
+                 allowed_callers: tuple[str, ...]) -> None:
+        self.keys = {c: PublicKeyFile(Path(keys_dir) / f"{c}.pub") for c in allowed_callers if CALLER_NAME.fullmatch(c)}
+        self.audience = audience_for(service)
+        self.org_slug = org_slug
+        self.org_id = org_id
+
+    def __call__(self, headers: dict[str, str], cookies: dict[str, str]) -> Principal:
+        scheme, _, token = headers.get("authorization", "").partition(" ")
+        if scheme.lower() != "bearer" or not token:
+            raise ProblemError("UNAUTHENTICATED", UNAUTHENTICATED_DETAIL)
+        try:
+            caller = jwt.get_unverified_header(token.strip()).get("kid")
+        except jwt.PyJWTError:
+            raise ProblemError("UNAUTHENTICATED", UNAUTHENTICATED_DETAIL) from None
+        key = self.keys[caller].get() if caller in self.keys else None
+        if key is None:
+            raise ProblemError("UNAUTHENTICATED", UNAUTHENTICATED_DETAIL)
+        try:
+            claims = jwt.decode(token.strip(), key, algorithms=[ALGORITHM], audience=self.audience,
+                                issuer=caller_issuer_for(self.org_slug, caller),
+                                options={"require": ["exp", "iat", "sub", "aud", "iss", "jti"]})
+        except jwt.PyJWTError:
+            raise ProblemError("UNAUTHENTICATED", UNAUTHENTICATED_DETAIL) from None
+        if (claims.get("typ") != "service-call" or claims.get("role") != f"service:{caller}"
+                or int(claims["exp"]) - int(claims["iat"]) > MAX_TTL):
+            raise ProblemError("UNAUTHENTICATED", UNAUTHENTICATED_DETAIL)
+        return Principal(user_id=f"service:{caller}", org_id=self.org_id, role=f"service:{caller}")

@@ -6,8 +6,9 @@ requête HTTP :
 1. la route doit figurer dans la matrice des rôles pour ce service, sinon 404 (refus par
    défaut : une route ajoutée sans être déclarée dans le contrat n'est jamais servie) ;
 2. route `anonymous` : servie sans identité ;
-3. route réservée aux appels de service (`service:*`, `org:*`) : refusée tant que ce
-   mécanisme n'existe pas (refus par défaut) ;
+3. route réservée aux appels de service (`service:*`, `org:*`) : refusée sauf si le service
+   a configuré un authentificateur d'appelants (US-013) ; le rôle `service:<appelant>` doit
+   alors figurer dans les `x-roles` de l'opération ;
 4. sinon, l'authentificateur valide la session ou le jeton de service et produit le
    `Principal` : utilisateur, organisation et rôle ne viennent que de là ;
 5. un rôle hors de la matrice est refusé (403) ;
@@ -34,7 +35,8 @@ MODES = ("authorize", "authenticate")
 
 class AuthzMiddleware:
     def __init__(self, app: ASGIApp, *, matrix: RoleMatrix, modes: dict[str, str], authenticator: Authenticator,
-                 public_paths: Iterable[str] = (), path_prefixes: dict[str, tuple[str, ...]] | None = None) -> None:
+                 public_paths: Iterable[str] = (), path_prefixes: dict[str, tuple[str, ...]] | None = None,
+                 service_authenticator: Authenticator | None = None) -> None:
         if not modes or any(m not in MODES for m in modes.values()):
             raise ValueError(f"modes invalides : {modes}")
         self.app = app
@@ -42,6 +44,7 @@ class AuthzMiddleware:
         self.modes = dict(modes)
         self.services = frozenset(modes)
         self.authenticator = authenticator
+        self.service_authenticator = service_authenticator
         self.public_paths = frozenset(public_paths)
         # Restreint, par service, les chemins pris en compte (ex. la passerelle ne relaie que /api/).
         self.path_prefixes = path_prefixes or {}
@@ -59,7 +62,12 @@ class AuthzMiddleware:
         if op.anonymous:
             return op, None
         if not op.human_roles:
-            raise ProblemError("UNAUTHENTICATED", "Route réservée aux appels de service authentifiés.")
+            if self.service_authenticator is None:
+                raise ProblemError("UNAUTHENTICATED", "Route réservée aux appels de service authentifiés.")
+            principal = self.service_authenticator(headers, cookies)
+            if not op.allows(principal.role):
+                raise ProblemError("ROLE_FORBIDDEN", "Ce service appelant n'est pas autorisé pour cette action.")
+            return op, principal
         principal = self.authenticator(headers, cookies)
         if not self.matrix.is_known_role(principal.role):
             raise ProblemError("ROLE_FORBIDDEN", "Rôle inconnu : refusé par défaut.")

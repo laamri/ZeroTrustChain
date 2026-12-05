@@ -14,6 +14,8 @@ from ztc_auth.matrix import Operation, RoleMatrix
 from ztc_auth.middleware import AuthzMiddleware
 from ztc_auth.problems import ProblemError, new_correlation_id, problem_response
 from ztc_auth.service_tokens import (
+    CallerTokenAuthenticator,
+    CallerTokenIssuer,
     Principal,
     PublicKeyFile,
     ServiceTokenAuthenticator,
@@ -22,7 +24,7 @@ from ztc_auth.service_tokens import (
 )
 
 __all__ = [
-    "AuthConfigError", "AuthzMiddleware", "Operation", "Principal", "ProblemError", "PublicKeyFile", "RoleMatrix",
+    "AuthConfigError", "AuthzMiddleware", "CallerTokenAuthenticator", "CallerTokenIssuer", "Operation", "Principal", "ProblemError", "PublicKeyFile", "RoleMatrix",
     "ServiceTokenAuthenticator", "ServiceTokenIssuer", "current_principal", "install_authz", "install_error_handlers",
     "install_service_authz", "load_or_create_signing_key", "new_correlation_id", "problem_response", "require_same_org",
 ]

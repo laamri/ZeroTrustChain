@@ -21,7 +21,10 @@ STATUS = {
     "ACCESS_DENIED": 403,
     "NOT_FOUND": 404,
     "CONFLICT": 409,
+    "IDEMPOTENCY_CONFLICT": 409,
     "RATE_LIMITED": 429,
+    "TX_FAILED": 502,
+    "CHAIN_UNREACHABLE": 503,
     "INTERNAL": 500,
 }
 
@@ -33,7 +36,10 @@ TITLES = {
     "ACCESS_DENIED": "Accès refusé",
     "NOT_FOUND": "Ressource introuvable",
     "CONFLICT": "Conflit",
+    "IDEMPOTENCY_CONFLICT": "Clé d'idempotence déjà utilisée",
     "RATE_LIMITED": "Trop de tentatives",
+    "TX_FAILED": "Transaction rejetée",
+    "CHAIN_UNREACHABLE": "Registre indisponible",
     "INTERNAL": "Erreur interne",
 }
 

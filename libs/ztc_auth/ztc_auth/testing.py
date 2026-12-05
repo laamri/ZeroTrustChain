@@ -14,7 +14,10 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from ztc_auth.service_tokens import (
     ALGORITHM,
+    CallerTokenIssuer,
     Principal,
+    caller_issuer_for,
+    public_pem,
     ServiceTokenIssuer,
     audience_for,
     issuer_for,
@@ -43,6 +46,30 @@ class FakeGateway:
                   "jti": uuid.uuid4().hex}
         claims.update(overrides)
         return jwt.encode(claims, key or self.key, algorithm=ALGORITHM)
+
+
+class FakeCaller:
+    """Service appelant factice (sharing, admin…) : clé Ed25519 jetable, clé publique déposée
+    dans le répertoire des appelants du service visé (US-013)."""
+
+    def __init__(self, keys_dir: Path, org_slug: str, caller: str) -> None:
+        self.caller, self.org_slug = caller, org_slug
+        self.key = Ed25519PrivateKey.generate()
+        keys_dir.mkdir(parents=True, exist_ok=True)
+        (keys_dir / f"{caller}.pub").write_bytes(public_pem(self.key))
+        self.issuer = CallerTokenIssuer(self.key, org_slug=org_slug, caller=caller)
+
+    def headers(self, service: str) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.issuer.issue(service)}"}
+
+    def raw_token(self, service: str, *, key: Ed25519PrivateKey | None = None, kid: str | None = None,
+                  **overrides) -> str:
+        now = int(time.time())
+        claims = {"iss": caller_issuer_for(self.org_slug, self.caller), "aud": audience_for(service),
+                  "typ": "service-call", "sub": f"service:{self.caller}", "role": f"service:{self.caller}",
+                  "iat": now, "exp": now + 60, "jti": uuid.uuid4().hex}
+        claims.update(overrides)
+        return jwt.encode(claims, key or self.key, algorithm=ALGORITHM, headers={"kid": kid or self.caller})
 
 
 def concrete_path(template: str) -> str:
