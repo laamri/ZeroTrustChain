@@ -235,9 +235,11 @@ def seed(client: MispClient, corpus: Path, dry_run: bool = False, log=print) -> 
             result.added.append(f.id)
             continue
         created = client.add_event(f.doc)
-        ev = created.get("Event", created)
-        if ev.get("uuid") not in (None, f.uuid):
-            raise RuntimeError(f"{f.id} : MISP a créé l'UUID {ev.get('uuid')} au lieu de {f.uuid}")
+        ev = created.get("Event", created) if isinstance(created, dict) else None
+        event_id = str(ev.get("id", "")) if isinstance(ev, dict) else ""
+        if not isinstance(ev, dict) or ev.get("uuid") != f.uuid or not re.fullmatch(r"[1-9][0-9]*", event_id):
+            # Error payloads can contain sensitive server details. Never echo them.
+            raise RuntimeError(f"{f.id} : MISP n'a pas confirmé la création de l'événement attendu")
         result.added.append(f.id)
         log(f"  + {f.id} ajouté (id MISP {ev.get('id', '?')})")
     return result

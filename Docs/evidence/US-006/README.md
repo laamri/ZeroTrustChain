@@ -1,5 +1,7 @@
 # Vérification de US 006
 
+**Actualisation du 5 décembre 2026 :** les correctifs de revue figent les images par digest, limitent les ports à loopback, imposent les secrets de démarrage et livrent le [guide MISP](../../../infra/misp/README.md). Les tests de configuration vérifient les deux piles et les diagnostics sans démarrer B. La pile A existante n'a pas été recréée avec les nouveaux digests. Le déploiement distant et la preuve d'isolation de B restent différés. Les écarts et statuts ci-dessous décrivent le relevé historique du **3 décembre**, pas la configuration corrigée.
+
 Date : **3 décembre 2026**. Ticket : [SCRUM-18](https://zerotrustchain.atlassian.net/browse/SCRUM-18), **In Review**. Révision de `develop` : `052bea342073d2237c5e8d1fae9d955ea88c8aa4`. Branche complémentaire examinée sans changer le checkout : `scrum-18`, révision `8bf12d74f9fa795fb03ff3d1f21473b13c802fdb`.
 
 **US-006 ne peut pas encore être acceptée.** La persistance de MISP A est vérifiée après un redémarrage de ses six conteneurs. Les 13 événements sont toujours présents, dont les 12 fixtures US-004 et leurs 27 attributs conformes au dépôt. La seconde instance et son événement local distinct restent à vérifier : aucun conteneur B ni fichier local `misp-b/.env` n'est présent ; aucune URL d'une instance distante B n'a été fournie.

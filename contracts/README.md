@@ -1,6 +1,6 @@
 # Registre des organisations US 007
 
-Ticket : **SCRUM-14 / US-007**. Le contrat `OrganizationRegistry` associe un identifiant opaque à un compte de publication et applique son statut actif ou suspendu. L'ABI, les tests et la démonstration sont livrés dans ce projet. La relecture par un autre membre, prévue par la définition de terminé, reste à enregistrer. Le déploiement sur Besu reste à vérifier pendant l'intégration ; il ne figure pas explicitement dans les critères de livraison du contrat.
+Ticket : **SCRUM-14 / US-007**. Le contrat `OrganizationRegistry` associe un identifiant opaque à un compte de publication et applique son statut actif ou suspendu. L'ABI, les tests et la démonstration sont livrés dans ce projet. La relecture par un autre membre, prévue par la définition de terminé, reste à enregistrer. Le [déploiement du registre sur Besu a une preuve datée du 5 décembre](../Docs/evidence/US-012/README.md) ; le contrat de publication utilisé dans cette preuve reste un substitut de test US-012.
 
 La [passation pour l'équipe](../Docs/tracking/team-handoff-us006-us007.md) décrit la reprise après fusion et les validations US-006 et US-007 restantes.
 
@@ -33,6 +33,8 @@ npm --prefix contracts test
 ```
 
 Les 30 tests démontrent l'admission, les refus d'accès, l'unicité des comptes et identifiants, les transitions de statut et leurs événements. Un contrat consommateur de test démontre qu'une opération protégée échoue réellement pour un compte inconnu ou suspendu. Le dernier contrôle vérifie que l'ABI publiée correspond toujours au contrat compilé ; en cas de dérive, relancer `compile` et relire la modification d'ABI.
+
+Le pipeline ajoute les deux tests du substitut de déploiement, soit 32 tests actuellement. Il compile avec `node contracts/scripts/run.mjs build` puis teste l'ABI versionnée sans la réexporter avant le contrôle. Les différences de format JSON et de fins de ligne n'entraînent pas de faux échec.
 
 ### 4 Voir le cycle admission suspension réactivation
 

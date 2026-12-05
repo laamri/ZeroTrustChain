@@ -28,6 +28,7 @@ from referencing import Registry, Resource
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import ctishare_crypto as cc  # noqa: E402
+from repository_files import source_files  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 V1 = ROOT / "Docs/contracts/v1"
@@ -263,7 +264,7 @@ check("6. Cohérence", "organization.json ↔ clé de test A",
 # ------------------------------------------------------------------ 7. secrets
 def secret_scan():
     bad = []
-    for p in ROOT.rglob("*"):
+    for p in source_files(ROOT):
         if not p.is_file() or ".git" in p.parts or p.suffix in {".pyc"}:
             continue
         txt = p.read_text(encoding="utf-8", errors="ignore")
