@@ -1,0 +1,4 @@
+# Dépendances de la bibliothèque partagée ztc_auth (installées dans chaque image de service).
+fastapi==0.115.12
+PyJWT==2.15.1
+cryptography==51.0.1
