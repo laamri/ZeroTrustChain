@@ -69,6 +69,7 @@ def cookie_attributes(set_cookie: str) -> dict:
 
 
 def main() -> int:
+    sys.stdout.reconfigure(errors="replace")  # consoles Windows non UTF-8
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--org", default="org-a")
     p.add_argument("--other-org", default="org-b")

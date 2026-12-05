@@ -18,8 +18,11 @@ Le script `scripts/ci.py` orchestre les contrôles dans le même ordre en local 
 2. validation des schémas, exemples, contrats OpenAPI, vecteurs cryptographiques et scan de secrets (`tools/contracts/validate.py`) ;
 3. validation syntaxique de la configuration Docker Compose ;
 4. construction des images des services CTI, Sharing, Blockchain, de la passerelle (gateway) et du frontend ;
-5. exécution des tests pytest de chaque service dans son image Docker ;
-6. compilation de production du frontend avec Vite.
+5. exécution des tests pytest de chaque service dans son image Docker, dont ceux de la passerelle et de la bibliothèque partagée `libs/ztc_auth` (image de la passerelle) ;
+6. tests du frontend (`npm test` : masquage des actions selon la matrice des rôles) ;
+7. compilation de production du frontend avec Vite.
+
+La validation des contrats (étape 2) vérifie aussi que `Docs/contracts/v1/role-matrix.v1.json` correspond exactement aux `x-roles` des contrats OpenAPI.
 
 Les services sont testés dans leurs conteneurs, avec les dépendances déclarées dans leurs fichiers `requirements-dev.txt`. Le frontend est construit dans son image Node 22 à partir du `package-lock.json`, via `npm ci`.
 
