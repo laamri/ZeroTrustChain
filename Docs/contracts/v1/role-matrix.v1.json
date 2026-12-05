@@ -104,6 +104,15 @@
       ]
     },
     {
+      "operation_id": "chainHealth",
+      "service": "blockchain",
+      "method": "GET",
+      "path": "/internal/chain/health",
+      "roles": [
+        "service:*"
+      ]
+    },
+    {
       "operation_id": "submitTransaction",
       "service": "blockchain",
       "method": "POST",
@@ -351,6 +360,15 @@
       "path": "/exchange/v1/publications/{publication_id}/versions/{version}/package",
       "roles": [
         "org:recipient"
+      ]
+    },
+    {
+      "operation_id": "sharingHealth",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/internal/sharing/health",
+      "roles": [
+        "service:*"
       ]
     }
   ]

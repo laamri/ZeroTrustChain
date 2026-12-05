@@ -15,6 +15,7 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | blockchain | GET | `/api/v1/chain/organizations/{org_id}` | — | ✅ | ✅ | ✅ | service:* |
 | blockchain | GET | `/api/v1/chain/proofs/{publication_id}/history` | — | ✅ | ✅ | ✅ |  |
 | blockchain | GET | `/api/v1/chain/proofs/{publication_id}/versions/{version}` | — | ✅ | ✅ | ✅ | service:sharing |
+| blockchain | GET | `/internal/chain/health` | — | — | — | — | service:* |
 | blockchain | POST | `/internal/chain/transactions` | — | — | — | — | service:sharing, service:admin |
 | blockchain | GET | `/internal/chain/transactions/{operation_id}` | — | — | — | — | service:sharing, service:admin |
 | cti | GET | `/api/v1/cti/events` | — | ✅ | ✅ | ✅ |  |
@@ -40,3 +41,4 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | sharing | POST | `/api/v1/sharing/receptions/{import_id}/import` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/exchange/v1/publications/{publication_id}/versions/{version}/key-envelope` | — | — | — | — | org:recipient |
 | sharing | GET | `/exchange/v1/publications/{publication_id}/versions/{version}/package` | — | — | — | — | org:recipient |
+| sharing | GET | `/internal/sharing/health` | — | — | — | — | service:* |
