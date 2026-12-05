@@ -53,6 +53,8 @@ Les scripts npm passent par `scripts/run.mjs`, qui lance Node avec une liste d'a
 | [`test/OrganizationRegistry.test.js`](test/OrganizationRegistry.test.js) | Critères d'acceptation et tests de refus |
 | [`src/test/RegistryConsumerHarness.sol`](src/test/RegistryConsumerHarness.sol) | Consommateur de test : contrôle du vrai appelant avant l'opération |
 | [`src/test/RegistryCallForwarder.sol`](src/test/RegistryCallForwarder.sol) | Relais non fiable pour tester `msg.sender` contre une confusion avec `tx.origin` |
+| [`src/test/PublicationRegistryDeployMock.sol`](src/test/PublicationRegistryDeployMock.sol) | **Substitut de test** de PublicationRegistry pour deploy-core (US-012). Ce n'est pas le contrat US-011 |
+| [`deploy/core.json`](deploy/core.json) | Ordre, constructeurs et contrôles du déploiement du socle (US-012) |
 | [`abi/OrganizationRegistry.json`](abi/OrganizationRegistry.json) | ABI exportée pour les futurs clients |
 | [`hardhat.config.ts`](hardhat.config.ts) | Compilateur et réseau local de test |
 
@@ -74,7 +76,7 @@ Le contrat stocke uniquement l'identifiant opaque, le compte et le statut ; la g
 
 L'adaptateur HTTP de `services/blockchain` reste un squelette US-002. Il n'est pas implémenté ici. La correspondance avec les actions, les statuts et les erreurs existantes est décrite dans [le contrat d'interface](../Docs/contracts/v1/organization-registry.md).
 
-Pour un déploiement ultérieur sur Besu, utiliser l'ABI et le bytecode de l'artifact compilé, vérifier le chain_id 20261 et fournir au constructeur l'adresse publique de gouvernance D prévue par US-005. Les clés de transaction de US-005 sont distinctes des clés de validateurs. Les clés privées restent dans le stockage protégé de l'opérateur, hors des fichiers de configuration versionnés et des logs. Aucun compte n'est préenregistré par le constructeur.
+Le déploiement sur Besu est préparé par [deploy-core](../tools/chain/README.md) (SCRUM-22 / US-012, non terminé). Pour un déploiement, utiliser l'ABI et le bytecode de l'artifact compilé, vérifier le chain_id 20261 et fournir au constructeur l'adresse publique de gouvernance D prévue par US-005. Les clés de transaction de US-005 sont distinctes des clés de validateurs. Les clés privées restent dans le stockage protégé de l'opérateur, hors des fichiers de configuration versionnés et des logs. Aucun compte n'est préenregistré par le constructeur.
 
 Les formulaires d'adhésion, utilisateurs, rôles applicatifs, nouveaux validateurs Besu et contrats de publication sont hors périmètre. La [preuve locale](../Docs/evidence/US-007/README.md) ne remplace pas la relecture par un autre membre.
 

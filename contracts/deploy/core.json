@@ -1,0 +1,24 @@
+{
+  "description": "Contrats du socle déployés par tools/chain/deploy_core.py (SCRUM-22 / US-012), dans cet ordre.",
+  "config_version": 1,
+  "compiler": {"solc": "0.8.39", "evm_version": "london", "optimizer": {"enabled": true, "runs": 200}},
+  "contracts": [
+    {
+      "name": "OrganizationRegistry",
+      "artifact": "src/OrganizationRegistry.sol:OrganizationRegistry",
+      "constructor": ["$governance"],
+      "checks": [{"function": "governance", "expect": "$governance"}]
+    },
+    {
+      "name": "PublicationRegistry",
+      "artifact": "src/test/PublicationRegistryDeployMock.sol:PublicationRegistryDeployMock",
+      "mock": true,
+      "mock_reason": "PublicationRegistry relève de SCRUM-21 / US-011, non livré. Substitut de test sans logique de publication.",
+      "constructor": ["@OrganizationRegistry"],
+      "checks": [
+        {"function": "organizationRegistry", "expect": "@OrganizationRegistry"},
+        {"function": "IS_DEPLOY_MOCK", "expect": true}
+      ]
+    }
+  ]
+}
