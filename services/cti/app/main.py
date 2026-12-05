@@ -37,6 +37,8 @@ def create_app() -> FastAPI:
         data_dir=settings.data_dir,
         secrets_dir=settings.misp_secrets_dir,
     )
+    app.state.settings = settings
+    app.state.misp_config_store = config_store
     adapter = PyMispAdapter(
         timeout_seconds=settings.misp_timeout_seconds,
         tls_verify=str(settings.misp_ca_bundle_file) if settings.misp_ca_bundle_file else settings.misp_tls_verify,
