@@ -17,6 +17,8 @@ COPY --from=ztc_auth ztc_auth /opt/ztc/ztc_auth
 COPY --from=ztc_chain ztc_chain /opt/ztc/ztc_chain
 COPY --from=contracts role-matrix.v1.json /opt/ztc/role-matrix.v1.json
 COPY --from=contracts schemas /opt/ztc/schemas
+# Exemple de manifeste du contrat : lu par les tests de ztc_chain (schemas/../examples).
+COPY --from=contracts examples/valid/deployment-manifest.json /opt/ztc/examples/valid/deployment-manifest.json
 COPY app ./app
 COPY tests ./tests
 # Tests de la bibliothèque ztc_chain (manifeste, compatibilité), exécutés avec ceux du service.
