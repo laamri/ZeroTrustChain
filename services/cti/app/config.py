@@ -52,6 +52,8 @@ def load_settings() -> Settings:
         raise ConfigError("MISP_TIMEOUT_SECONDS invalide.") from exc
     if not 1 <= timeout <= 30:
         raise ConfigError("MISP_TIMEOUT_SECONDS doit être compris entre 1 et 30.")
+    if not _env_bool("MISP_TLS_VERIFY", True):
+        raise ConfigError("La validation TLS MISP ne peut pas être désactivée ; fournissez MISP_CA_BUNDLE_FILE pour une CA privée.")
     ca_bundle = os.environ.get("MISP_CA_BUNDLE_FILE", "").strip()
     return Settings(
         org_slug=org_slug,
