@@ -53,7 +53,7 @@ services:
   cti-org-a:
     <<: [*service, *org-a-env]
     build: {context: ./services/cti, additional_contexts: *auth-contexts}
-    volumes: [cti-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub:ro]
+    volumes: [cti-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub:ro, ./.secrets/misp/org-a:/run/ztc/misp-secrets:ro]
     networks: [org-a]
     healthcheck:
       <<: *health
@@ -96,7 +96,7 @@ services:
   cti-org-b:
     <<: [*service, *org-b-env]
     build: {context: ./services/cti, additional_contexts: *auth-contexts}
-    volumes: [cti-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub:ro]
+    volumes: [cti-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub:ro, ./.secrets/misp/org-b:/run/ztc/misp-secrets:ro]
     networks: [org-b]
     healthcheck:
       <<: *health
