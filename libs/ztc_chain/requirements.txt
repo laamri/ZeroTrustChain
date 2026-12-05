@@ -1,0 +1,5 @@
+# Dépendances de la bibliothèque partagée ztc_chain (deploy-core et service blockchain).
+web3==7.16.0
+eth-account==0.13.7
+jsonschema==4.26.0
+referencing==0.37.0
