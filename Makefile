@@ -1,4 +1,4 @@
-.PHONY: contracts-check contracts-vectors roles-matrix registry-build registry-test registry-demo
+.PHONY: contracts-check contracts-vectors roles-matrix registry-build registry-test registry-demo deploy-core deploy-check
 
 ## Valide schémas, exemples, OpenAPI, propriété des routes et vecteurs crypto
 contracts-check:
@@ -24,3 +24,12 @@ registry-test:
 ## Démonstration locale admission / suspension / réactivation
 registry-demo:
 	npm --prefix contracts run demo
+
+## Déploie les contrats du socle et écrit le manifeste (US-012, préparation : substitut de PublicationRegistry)
+## Exemple : make deploy-core DEPLOYER_KEY_FILE=$$ZTC_SECRETS_DIR/D/private/transaction_private.hex
+deploy-core:
+	python3 tools/chain/deploy_core.py deploy --deployer-key-file "$(DEPLOYER_KEY_FILE)" --allow-mock
+
+## Smoke test de lecture du manifeste (aucune clé, aucune transaction)
+deploy-check:
+	python3 tools/chain/deploy_core.py check

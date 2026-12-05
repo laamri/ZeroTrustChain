@@ -1,0 +1,363 @@
+"""deploy-core : compile et déploie les contrats du socle, puis publie leur manifeste (SCRUM-22 / US-012).
+
+    python tools/chain/deploy_core.py deploy --deployer-key-file <hors dépôt> --allow-mock
+    python tools/chain/deploy_core.py check
+
+Ordre et références : contracts/deploy/core.json (OrganizationRegistry, puis PublicationRegistry
+qui reçoit l'adresse du registre). Compilateur fixé par contracts/hardhat.config.ts (solc 0.8.39,
+london, optimiseur 200) ; deploy-core refuse un build compilé avec d'autres réglages.
+
+Réexécution :
+- manifeste absent : déploiement complet ;
+- manifeste compatible (même chaîne, même genesis, même code compilé, code présent aux adresses) :
+  réutilisé sans aucune transaction ; un manifeste « partial » est repris là où il s'est arrêté ;
+- manifeste incompatible ou illisible : refus explicite (code 3). `--reset` archive l'ancien
+  manifeste et déploie un nouvel environnement : jamais sans cette option.
+
+La clé du déployeur est lue dans un fichier hors du dépôt (clé de transaction US-005) ; elle
+signe localement et n'est jamais affichée, journalisée ni écrite dans le manifeste.
+
+Codes de sortie : 0 succès, 2 configuration, 3 incompatibilité ou refus, 4 transaction échouée,
+5 nœud injoignable.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "libs" / "ztc_chain"))
+
+from eth_account import Account  # noqa: E402
+from web3 import Web3  # noqa: E402
+from web3.exceptions import Web3Exception  # noqa: E402
+
+from ztc_chain import compat  # noqa: E402
+from ztc_chain import manifest as mf  # noqa: E402
+
+CONTRACTS = ROOT / "contracts"
+CONFIG = CONTRACTS / "deploy" / "core.json"
+DEFAULT_CHAIN_ID = 20261
+KEY_PATTERN = re.compile(r"^(0x)?[0-9a-fA-F]{64}$")
+RECEIPT_TIMEOUT = 120
+
+
+class DeployError(RuntimeError):
+    def __init__(self, message: str, code: int) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def log(message: str) -> None:
+    print(f"[deploy-core] {message}", flush=True)
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+# ------------------------------------------------------------------ build
+def compile_contracts() -> None:
+    # --force : un seul build complet (Hardhat compile sinon par morceaux et mélange les build-info).
+    log("compilation complète : node contracts/scripts/run.mjs compile --force (solc et réglages verrouillés)")
+    result = subprocess.run(["node", str(CONTRACTS / "scripts" / "run.mjs"), "compile", "--force"], cwd=CONTRACTS)
+    if result.returncode != 0:
+        raise DeployError("compilation échouée", 2)
+
+
+def load_config(path: Path) -> tuple[dict, str]:
+    raw = path.read_bytes()
+    return json.loads(raw), "0x" + hashlib.sha256(raw).hexdigest()
+
+
+def load_artifact(ref: str) -> dict:
+    source, _, name = ref.partition(":")
+    path = CONTRACTS / "artifacts" / source / f"{name}.json"
+    if not path.exists():
+        raise DeployError(f"artefact absent : {ref} (compiler d'abord)", 2)
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def build_info(build_id: str) -> dict:
+    path = CONTRACTS / "artifacts" / "build-info" / f"{build_id}.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def check_build(config: dict, artifacts: dict[str, dict]) -> str:
+    """Un seul build, compilé avec exactement les réglages de la configuration."""
+    ids = {a["buildInfoId"] for a in artifacts.values()}
+    if len(ids) != 1:
+        raise DeployError(f"artefacts issus de builds différents : {sorted(ids)} ; recompiler", 2)
+    build_id = ids.pop()
+    info = build_info(build_id)
+    settings = info["input"]["settings"]
+    expected = config["compiler"]
+    actual = {"solc": info["solcVersion"], "evm_version": settings.get("evmVersion"),
+              "optimizer": {"enabled": bool(settings["optimizer"]["enabled"]), "runs": int(settings["optimizer"]["runs"])}}
+    if actual != expected:
+        raise DeployError(f"réglages du compilateur {actual} ≠ {expected} (contracts/deploy/core.json)", 2)
+    return build_id
+
+
+def git_version() -> tuple[str, bool]:
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    dirty = bool(subprocess.run(["git", "status", "--porcelain", "--", "contracts"], cwd=ROOT,
+                                capture_output=True, text=True).stdout.strip())
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise DeployError("version git introuvable", 2)
+    return commit, dirty
+
+
+# ------------------------------------------------------------------ clé
+def load_deployer(path: Path):
+    """Clé de transaction lue hors du dépôt ; seule l'adresse publique sort de cette fonction."""
+    resolved = path.resolve()
+    if resolved == ROOT or ROOT in resolved.parents:
+        raise DeployError("la clé du déployeur doit rester hors du dépôt Git", 2)
+    try:
+        text = resolved.read_text(encoding="utf-8").strip()
+    except OSError:
+        raise DeployError("fichier de clé du déployeur illisible", 2) from None
+    if not KEY_PATTERN.fullmatch(text):
+        raise DeployError("fichier de clé du déployeur invalide (64 hexadécimaux attendus)", 2)
+    return Account.from_key(text)
+
+
+# ------------------------------------------------------------------ chaîne
+def connect(rpc: str) -> Web3:
+    w3 = compat.connect(rpc)
+    try:
+        w3.eth.chain_id  # noqa: B018 - premier appel = test de connexion
+    except Exception:  # noqa: BLE001 - le détail réseau peut contenir l'URL complète
+        raise DeployError(f"nœud injoignable : {rpc}", 5) from None
+    return w3
+
+
+def resolve_arg(value, *, governance: str, deployed: dict[str, dict]):
+    if isinstance(value, str) and value == "$governance":
+        return governance
+    if isinstance(value, str) and value.startswith("@"):
+        name = value[1:]
+        if name not in deployed:
+            raise DeployError(f"référence {value} avant son déploiement (ordre de core.json)", 2)
+        return deployed[name]["address"]
+    return value
+
+
+def same(a, b) -> bool:
+    if isinstance(a, str) and isinstance(b, str) and a.startswith("0x") and b.startswith("0x"):
+        return a.lower() == b.lower()
+    return a == b
+
+
+def run_checks(w3: Web3, config: dict, manifest: dict) -> list[str]:
+    """Smoke test de lecture : chaque contrat répond et pointe vers les bonnes références."""
+    lines = []
+    for spec in config["contracts"]:
+        entry = manifest["contracts"][spec["name"]]
+        contract = w3.eth.contract(address=Web3.to_checksum_address(entry["address"]), abi=entry["abi"])
+        for chk in spec.get("checks", []):
+            got = getattr(contract.functions, chk["function"])().call()
+            want = resolve_arg(chk["expect"], governance=manifest["governance"], deployed=manifest["contracts"])
+            if not same(got, want):
+                raise DeployError(f"{spec['name']}.{chk['function']}() = {got} ≠ {want}", 3)
+            lines.append(f"{spec['name']}.{chk['function']}() = {got}")
+    return lines
+
+
+def send_deploy(w3: Web3, account, artifact: dict, args: list) -> tuple[str, dict]:
+    factory = w3.eth.contract(abi=artifact["abi"], bytecode=artifact["bytecode"])
+    tx = factory.constructor(*args).build_transaction({
+        "from": account.address, "nonce": w3.eth.get_transaction_count(account.address, "pending"),
+        "gasPrice": w3.eth.gas_price, "chainId": w3.eth.chain_id,
+    })
+    signed = account.sign_transaction(tx)  # signature locale, la clé ne quitte pas le processus
+    tx_hash = w3.eth.send_raw_transaction(signed.raw_transaction)
+    receipt = w3.eth.wait_for_transaction_receipt(tx_hash, timeout=RECEIPT_TIMEOUT)
+    return compat.to_hex(tx_hash), receipt
+
+
+# ------------------------------------------------------------------ commandes
+def compatibility_reasons(existing: dict, w3: Web3, *, environment: str, build_id: str, config_sha: str,
+                          governance: str | None, artifacts: dict[str, dict], expected_chain_id: int) -> list[str]:
+    reasons = []
+    if existing["environment"] != environment:
+        reasons.append(f"environnement {existing['environment']} ≠ {environment}")
+    try:
+        compat.require_compatible(existing, w3, expected_chain_id=expected_chain_id)
+    except compat.IncompatibleChainError as exc:
+        reasons += exc.reasons
+    if existing["code_version"]["build_id"] != build_id:
+        reasons.append("code compilé différent de celui du manifeste (build_id)")
+    if existing["code_version"]["config_sha256"] != config_sha:
+        reasons.append("contracts/deploy/core.json a changé depuis le déploiement")
+    if governance and existing["governance"].lower() != governance.lower():
+        reasons.append("adresse de gouvernance différente")
+    if not reasons:
+        for name, entry in existing["contracts"].items():
+            if name in artifacts and not compat.matches_artifact(w3.eth.get_code(Web3.to_checksum_address(entry["address"])),
+                                                                 artifacts[name]):
+                reasons.append(f"{name} : le code à l'adresse n'est pas celui de l'artefact compilé")
+    return reasons
+
+
+def cmd_deploy(args) -> int:
+    config_path = Path(args.config)
+    config, config_sha = load_config(config_path)
+    mocks = [c["name"] for c in config["contracts"] if c.get("mock")]
+    if mocks and not args.allow_mock:
+        raise DeployError(f"{', '.join(mocks)} : substitut de test (US-011 non livré). Relancer avec --allow-mock "
+                          "pour un environnement de préparation, jamais pour la production.", 2)
+    if not args.skip_compile:
+        compile_contracts()
+    artifacts = {c["name"]: load_artifact(c["artifact"]) for c in config["contracts"]}
+    build_id = check_build(config, artifacts)
+    commit, dirty = git_version()
+
+    w3 = connect(args.rpc)
+    identity = compat.chain_identity(w3)
+    if identity.chain_id != args.expected_chain_id:
+        raise DeployError(f"chain_id {identity.chain_id} ≠ {args.expected_chain_id} attendu : aucun déploiement", 3)
+
+    manifest_path = Path(args.manifest)
+    existing = None
+    if manifest_path.exists():
+        try:
+            existing = mf.load(manifest_path)
+            reasons = compatibility_reasons(existing, w3, environment=args.environment, build_id=build_id,
+                                            config_sha=config_sha, governance=args.governance, artifacts=artifacts,
+                                            expected_chain_id=args.expected_chain_id)
+        except mf.ManifestError as exc:
+            reasons = [str(exc)]
+        if reasons and not args.reset:
+            for r in reasons:
+                log(f"INCOMPATIBLE : {r}")
+            raise DeployError("manifeste existant incompatible : aucun nouvel environnement créé. "
+                              "--reset archive ce manifeste et redéploie (action explicite).", 3)
+        if reasons or args.reset:
+            archived = manifest_path.with_name(f"{manifest_path.stem}.{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}.replaced.json")
+            manifest_path.replace(archived)
+            log(f"--reset : ancien manifeste archivé dans {archived.name}")
+            existing = None
+        elif existing["status"] == "complete":
+            for line in run_checks(w3, config, existing):
+                log(f"lecture OK : {line}")
+            log(f"manifeste compatible réutilisé, aucune transaction : {manifest_path}")
+            return 0
+        else:
+            log("manifeste partiel compatible : reprise du déploiement")
+
+    account = load_deployer(Path(args.deployer_key_file)) if args.deployer_key_file else None
+    if account is None:
+        raise DeployError("--deployer-key-file requis pour déployer", 2)
+    governance = Web3.to_checksum_address(args.governance or account.address)
+    if existing and existing["deployer"].lower() != account.address.lower():
+        raise DeployError("reprise d'un manifeste partiel avec un autre déployeur : refusée", 3)
+
+    manifest = existing or {
+        "manifest_format": mf.FORMAT, "environment": args.environment, "status": "partial",
+        "chain": {"chain_id": identity.chain_id, "genesis_hash": identity.genesis_hash},
+        "code_version": {"build_id": build_id, "git_commit": commit, "git_dirty": dirty, "config_sha256": config_sha,
+                         "compiler": config["compiler"]},
+        "deployer": account.address, "governance": governance, "created_at": now(), "updated_at": now(),
+        "contracts": {},
+    }
+    for spec in config["contracts"]:
+        name = spec["name"]
+        if name in manifest["contracts"]:
+            log(f"{name} déjà déployé à {manifest['contracts'][name]['address']} : conservé")
+            continue
+        artifact = artifacts[name]
+        ctor = [resolve_arg(v, governance=governance, deployed=manifest["contracts"]) for v in spec.get("constructor", [])]
+        log(f"déploiement de {name}{' (MOCK de test)' if spec.get('mock') else ''}")
+        try:
+            tx_hash, receipt = send_deploy(w3, account, artifact, ctor)
+        except Web3Exception as exc:
+            raise DeployError(f"{name} : transaction refusée par le nœud ({type(exc).__name__})", 4) from None
+        if receipt["status"] != 1 or not receipt.get("contractAddress"):
+            raise DeployError(f"{name} : transaction de déploiement annulée (revert), tx {tx_hash}", 4)
+        address = Web3.to_checksum_address(receipt["contractAddress"])
+        code = w3.eth.get_code(address)
+        if not compat.matches_artifact(code, artifact):
+            raise DeployError(f"{name} : le code à {address} ne correspond pas à l'artefact compilé", 3)
+        manifest["contracts"][name] = {
+            "artifact": spec["artifact"], "address": address, "runtime_code_hash": compat.code_hash(bytes(code)),
+            "deploy_tx": tx_hash, "block_number": int(receipt["blockNumber"]),
+            "constructor_args": ctor, "mock": bool(spec.get("mock")), "abi": artifact["abi"],
+        }
+        manifest["updated_at"] = now()
+        mf.write_atomic(manifest_path, manifest)  # état partiel conservé si la suite échoue
+        log(f"{name} : {address} (bloc {receipt['blockNumber']})")
+
+    for line in run_checks(w3, config, manifest):
+        log(f"lecture OK : {line}")
+    manifest["status"] = "complete"
+    manifest["updated_at"] = now()
+    mf.write_atomic(manifest_path, manifest)
+    log(f"manifeste écrit : {manifest_path}")
+    return 0
+
+
+def cmd_check(args) -> int:
+    """Smoke test de lecture d'un manifeste existant, sans clé ni transaction."""
+    config, _ = load_config(Path(args.config))
+    manifest = mf.load(args.manifest)
+    w3 = connect(args.rpc)
+    compat.require_compatible(manifest, w3, expected_chain_id=args.expected_chain_id)
+    for line in run_checks(w3, config, manifest):
+        log(f"lecture OK : {line}")
+    for name, entry in manifest["contracts"].items():
+        log(f"{name} : {entry['address']}{' (MOCK de test)' if entry['mock'] else ''}")
+    log(f"manifeste {manifest['status']} et compatible avec la chaîne {manifest['chain']['chain_id']}")
+    return 0 if manifest["status"] == "complete" else 3
+
+
+def parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = p.add_subparsers(dest="command", required=True)
+    for name in ("deploy", "check"):
+        s = sub.add_parser(name)
+        s.add_argument("--rpc", default="http://127.0.0.1:8545")
+        s.add_argument("--environment", default="besu-local")
+        s.add_argument("--manifest", help="défaut : deployments/<environnement>/core-manifest.json")
+        s.add_argument("--config", default=str(CONFIG))
+        s.add_argument("--expected-chain-id", type=int, default=DEFAULT_CHAIN_ID)
+    d = sub.choices["deploy"]
+    d.add_argument("--deployer-key-file", help="clé de transaction du coordinateur (US-005), hors du dépôt")
+    d.add_argument("--governance", help="adresse de gouvernance (défaut : adresse du déployeur)")
+    d.add_argument("--allow-mock", action="store_true", help="accepte les substituts de test déclarés dans core.json")
+    d.add_argument("--reset", action="store_true", help="archive le manifeste existant et redéploie")
+    d.add_argument("--skip-compile", action="store_true")
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    sys.stdout.reconfigure(errors="replace")
+    args = parser().parse_args(argv)
+    args.manifest = args.manifest or str(ROOT / "deployments" / args.environment / "core-manifest.json")
+    try:
+        return cmd_deploy(args) if args.command == "deploy" else cmd_check(args)
+    except DeployError as exc:
+        log(f"REFUS : {exc}")
+        return exc.code
+    except compat.IncompatibleChainError as exc:
+        for r in exc.reasons:
+            log(f"INCOMPATIBLE : {r}")
+        return 3
+    except mf.ManifestError as exc:
+        log(f"REFUS : {exc}")
+        return 3
+
+
+if __name__ == "__main__":
+    t0 = time.monotonic()
+    code = main()
+    log(f"terminé (code {code}, {time.monotonic() - t0:.1f} s)")
+    sys.exit(code)

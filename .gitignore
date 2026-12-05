@@ -26,6 +26,9 @@ dist/
 /contracts/cache/
 /contracts/coverage/
 
+# Manifestes de déploiement locaux (adresses propres à chaque chaîne ; un exemple est dans Docs/evidence/US-012)
+/deployments/
+
 # Données locales
 data/
 *.sqlite3

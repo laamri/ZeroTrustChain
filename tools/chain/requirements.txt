@@ -1,0 +1,2 @@
+# deploy-core (US-012) : mêmes versions que la bibliothèque partagée.
+-r ../../libs/ztc_chain/requirements.txt
