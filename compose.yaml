@@ -37,6 +37,11 @@ x-auth-contexts: &auth-contexts
   ztc_auth: ./libs/ztc_auth
   contracts: ./Docs/contracts/v1
 
+# Service blockchain : en plus, la bibliothèque ztc_chain (manifeste, compatibilité, US-012/013).
+x-chain-contexts: &chain-contexts
+  <<: *auth-contexts
+  ztc_chain: ./libs/ztc_chain
+
 x-health: &health
   interval: 10s
   timeout: 3s
@@ -65,7 +70,7 @@ services:
 
   blockchain-org-a:
     <<: [*service, *org-a-env]
-    build: {context: ./services/blockchain, additional_contexts: *auth-contexts}
+    build: {context: ./services/blockchain, additional_contexts: *chain-contexts}
     volumes: [blockchain-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub:ro]
     networks: [org-a]
     healthcheck:
@@ -108,7 +113,7 @@ services:
 
   blockchain-org-b:
     <<: [*service, *org-b-env]
-    build: {context: ./services/blockchain, additional_contexts: *auth-contexts}
+    build: {context: ./services/blockchain, additional_contexts: *chain-contexts}
     volumes: [blockchain-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub:ro]
     networks: [org-b]
     healthcheck:
