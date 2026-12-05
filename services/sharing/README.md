@@ -1,6 +1,6 @@
 # Service sharing
 
-Squelette US-002 : aucune logique métier.
+Squelette US-002 et premières briques internes du partage, sans route métier : paquet chiffré CTI1 (US-022) et stockage privé atomique (US-024).
 
 | | |
 |---|---|
@@ -17,3 +17,40 @@ python -m pip install -r requirements-dev.txt -r ../../libs/ztc_auth/requirement
 $env:PYTHONPATH = "../../libs/ztc_auth"
 python -m pytest -q
 ```
+
+## Paquet chiffré CTI1 (US-022)
+
+[app/packets.py](app/packets.py) implémente [packet-format.md](../../Docs/contracts/v1/crypto/packet-format.md) (ADR-001, D5) **sans réseau ni disque** :
+
+| Étape | Détail |
+|---|---|
+| Entrée | objet `plaintext` validé par [plaintext.schema.json](../../Docs/contracts/v1/schemas/plaintext.schema.json), contexte (`publication_id`, `version`, `producer_org_id`) identique au clair |
+| Sérialisation | JSON canonique JCS restreint (aucun flottant, clés textuelles) |
+| Chiffrement | AES-256-GCM (`cryptography`), clé de 32 octets et nonce de 12 octets tirés de `os.urandom` à chaque préparation ; AAD `CTI-SHARE/v1\|pkg\|publication\|version\|producteur` |
+| Fichier | `CTI1 \|\| nonce \|\| chiffré \|\| tag`, 10 Mio au plus |
+| Empreinte | `0x` + SHA-256 de tous les octets du fichier |
+| Clé | rendue en mémoire seulement (`ContentKey` : ni texte, ni pickle, ni copie) ; enveloppes RSA : US-023 |
+
+`open_packet` applique l'ordre du contrat : empreinte (`HASH_MISMATCH`), format et version (`FORMAT_INVALID`, `PAYLOAD_TOO_LARGE`), déchiffrement (`DECRYPT_FAILED`), clair canonique et conforme, contexte du clair = contexte authentifié (`FORMAT_INVALID`). Un générateur d'aléa qui resservirait une clé ou un nonce dans le processus est refusé.
+
+Tests : [tests/test_packets.py](tests/test_packets.py), avec fixtures croisées sur le [vecteur du contrat](../../Docs/contracts/v1/crypto/vectors/packet-v1.json) (octets identiques à la référence `tools/contracts/ctishare_crypto.py`). Preuves : [US-022](../../Docs/evidence/US-022/README.md).
+
+## Stockage privé des paquets (US-024)
+
+[app/storage.py](app/storage.py) range chaque paquet sous le volume privé du service (`DATA_DIR`, volume `sharing-org-<x>-data`, monté **uniquement** dans `sharing-org-<x>`) :
+
+```
+packets/<publication_id>/<version>/packet.cti1   octets exacts
+packets/<publication_id>/<version>/meta.json     empreinte, taille, état stored|confirmed, enveloppes
+tmp/<aléa>/                                      écriture en cours (jamais lue, effacée au démarrage)
+```
+
+- **Atomicité** : fichiers écrits en mode exclusif, `fsync`, puis renommage atomique du répertoire de préparation vers `packets/…/<version>` ; une écriture interrompue n'est jamais visible.
+- **Intégrité** : l'empreinte fournie doit égaler le SHA-256 des octets (`HASH_MISMATCH`) ; elle est revérifiée à chaque lecture.
+- **Versions** : une reprise identique est idempotente ; un autre contenu pour une version existante → `CONFLICT`, sans écrasement ; une version `confirmed` ne peut plus être supprimée.
+- **Chemins** : seuls des identifiants validés (bytes32, version 1–65535) composent un chemin ; traversée et liens symboliques sortants refusés.
+- **Interface interne** : `put`, `get`, `get_envelope` (seulement l'enveloppe de l'organisation demandée), `confirm`, `delete`, `recover`, en Python. **Aucune route HTTP** ne sert les paquets : le contrat n'en définit pas encore.
+- **Enveloppes** : octets opaques ; leur chiffrement RSA-OAEP (US-023) n'existe pas, les tests utilisent des données `TEST-ONLY`.
+
+Tests : [tests/test_storage.py](tests/test_storage.py). Preuves : [US-024](../../Docs/evidence/US-024/README.md).
+

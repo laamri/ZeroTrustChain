@@ -1,2 +1,6 @@
 fastapi==0.115.12
 uvicorn==0.34.2
+# Paquet chiffré CTI1 (US-022) : AES-256-GCM de pyca, validation par les JSON Schema du contrat.
+cryptography==51.0.1
+jsonschema==4.26.0
+referencing==0.37.0
