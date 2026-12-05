@@ -1,8 +1,8 @@
 # Rapport de validation des contrats CTI-SHARE v1
 
-Généré par `python tools/contracts/validate.py` le 2026-12-04 20:46 UTC.
+Généré par `python tools/contracts/validate.py` le 2026-12-05 09:47 UTC.
 
-**Résultat : 97/97 contrôles réussis** — ✅ conforme
+**Résultat : 99/99 contrôles réussis** — ✅ conforme
 
 
 ## 1. Schémas
@@ -181,3 +181,10 @@ Généré par `python tools/contracts/validate.py` le 2026-12-04 20:46 UTC.
 | Contrôle | Résultat | Détail |
 |---|---|---|
 | aucune clé privée réelle ni clé API | ✅ | seules les fixtures TEST-ONLY-* contiennent une clé privée |
+
+## 8. Matrice des rôles
+
+| Contrôle | Résultat | Détail |
+|---|---|---|
+| role-matrix.v1.json = x-roles OpenAPI | ✅ | 34 opérations, version 1.0.0 |
+| rôles connus et refus par défaut | ✅ | rôles = common.Role, refus par défaut |

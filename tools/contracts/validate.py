@@ -10,6 +10,7 @@ Contrôles :
   5. vecteurs crypto recalculés (paquet CTI1, enveloppes, signatures, rejeu, horloge)
   6. cohérence exemples ↔ vecteurs
   7. absence de clé privée hors fixtures TEST-ONLY
+  8. matrice des rôles (role-matrix.v1.json) identique aux x-roles OpenAPI (US-009)
 """
 from __future__ import annotations
 
@@ -276,6 +277,32 @@ def secret_scan():
 
 
 check("7. Secrets", "aucune clé privée réelle ni clé API", secret_scan)
+
+# ------------------------------------------------------------------ 8. matrice des rôles
+import gen_role_matrix as grm  # noqa: E402
+
+CRLF, LF = chr(13) + chr(10), chr(10)
+
+
+def role_matrix_in_sync():
+    expected = grm.build()
+    current = json.loads(grm.JSON_OUT.read_text(encoding="utf-8"))
+    if current != expected:
+        raise AssertionError("role-matrix.v1.json diverge des x-roles : lancer python tools/contracts/gen_role_matrix.py")
+    if grm.MD_OUT.read_text(encoding="utf-8").replace(CRLF, LF) != grm.render_markdown(expected):
+        raise AssertionError("role-matrix.md obsolète : lancer python tools/contracts/gen_role_matrix.py")
+    return f"{len(expected['operations'])} opérations, version {expected['version']}"
+
+
+def role_matrix_roles():
+    m = json.loads(grm.JSON_OUT.read_text(encoding="utf-8"))
+    if m["roles"] != schemas["common"]["$defs"]["Role"]["enum"] or m["default"] != "deny":
+        raise AssertionError("rôles ou politique par défaut incohérents")
+    return "rôles = common.Role, refus par défaut"
+
+
+check("8. Matrice des rôles", "role-matrix.v1.json = x-roles OpenAPI", role_matrix_in_sync)
+check("8. Matrice des rôles", "rôles connus et refus par défaut", role_matrix_roles)
 
 # ------------------------------------------------------------------ rapport
 ok = sum(r[2] for r in results)

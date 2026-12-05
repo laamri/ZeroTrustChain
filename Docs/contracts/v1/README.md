@@ -22,6 +22,7 @@ La commande produit `reports/contracts-validation.md` et retourne un code ≠ 0 
 | `examples/invalid/` | Contre-exemples, chacun avec un `.why.txt` expliquant la règle violée |
 | `openapi/` | Un contrat OpenAPI 3.1 par service + `exchange` (surface inter-organisations du service de partage) |
 | `api-owners.md` | Matrice route → service propriétaire → rôles |
+| `role-matrix.v1.json`, `role-matrix.md` | Matrice des rôles versionnée, **générée** depuis les `x-roles` (`make roles-matrix`) et lue par `libs/ztc_auth` et le front (US-009) |
 | `organization-registry.md` | Interface Solidity, ABI, statuts et événements du registre des organisations (US-007) |
 | `crypto/` | Format du paquet CTI1, enveloppes, signature des requêtes, vecteurs de test et clés **TEST-ONLY** |
 
@@ -43,6 +44,7 @@ Aucun identifiant on-chain n'est dérivé d'un nom, d'un domaine ou d'un IOC.
 
 - Chaque organisation exécute sa propre instance des services, avec ses propres bases, son propre stockage et ses propres secrets. Les données de A ne transitent jamais par un service de B, sauf le paquet chiffré servi par `/exchange/v1`.
 - Dans une organisation, la passerelle émet un jeton de service portant `org_id`, `user_id` et `role`. Chaque service vérifie l'audience et le rôle (`x-roles` dans OpenAPI). L'`org_id` n'est **jamais** lu depuis le corps de la requête.
+- Mise en œuvre (US-009) : jeton EdDSA (Ed25519) de 60 s, `iss = ztc-gateway:<org>`, `aud = ztc:<service>`, `typ = service` ; clé privée dans le volume de la passerelle, clé publique dans le volume `gateway-org-<x>-pub` monté en lecture seule par les services. Contrôle commun : `libs/ztc_auth`, refus par défaut (route absente de la matrice, session absente, rôle inconnu). Le rôle « analyste » des tickets est `contributor`.
 - Entre organisations, l'accès repose sur trois contrôles cumulatifs : signature de requête valide, organisation `active` dans le registre, destinataire de **cette** version non retirée.
 
 ## Source des droits de diffusion

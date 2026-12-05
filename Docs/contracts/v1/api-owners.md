@@ -53,4 +53,6 @@ Un service ne lit jamais la base d'un autre : il passe par son API.
 | `POST /api/v1/sharing/receptions/{import_id}/import` | **sharing** | sharing.openapi.yaml | contributor, org_admin | navigateur via passerelle |
 | `POST /api/v1/sharing/assessments` | **sharing** | sharing.openapi.yaml | contributor, org_admin | navigateur via passerelle |
 
+La même information est générée en [role-matrix.v1.json](role-matrix.v1.json) (lue par le code) et [role-matrix.md](role-matrix.md) ; `make contracts-check` refuse tout écart avec les contrats OpenAPI.
+
 `service:x` = appel interne autorisé depuis le service x ; `org:recipient` = organisation destinataire vérifiée dans le registre ; `org:member` = organisation active.

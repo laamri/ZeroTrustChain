@@ -1,8 +1,12 @@
-.PHONY: contracts-check contracts-vectors registry-build registry-test registry-demo
+.PHONY: contracts-check contracts-vectors roles-matrix registry-build registry-test registry-demo
 
 ## Valide schémas, exemples, OpenAPI, propriété des routes et vecteurs crypto
 contracts-check:
 	python3 tools/contracts/validate.py
+
+## Régénère la matrice des rôles (role-matrix.v1.json + .md) depuis les x-roles OpenAPI (US-009)
+roles-matrix:
+	python3 tools/contracts/gen_role_matrix.py
 
 ## Régénère les vecteurs et clés TEST-ONLY (les enveloppes RSA changent)
 contracts-vectors:
