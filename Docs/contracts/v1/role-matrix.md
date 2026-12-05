@@ -20,6 +20,9 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | cti | GET | `/api/v1/cti/events` | — | ✅ | ✅ | ✅ |  |
 | cti | POST | `/api/v1/cti/events` | — | ✅ | ✅ | — |  |
 | cti | GET | `/api/v1/cti/events/{event_uuid}` | — | ✅ | ✅ | ✅ |  |
+| cti | GET | `/api/v1/cti/misp/config` | — | ✅ | — | — |  |
+| cti | PUT | `/api/v1/cti/misp/config` | — | ✅ | — | — |  |
+| cti | POST | `/api/v1/cti/misp/diagnostic` | — | ✅ | — | — |  |
 | cti | POST | `/internal/cti/filtered-events` | — | — | — | — | service:sharing |
 | cti | GET | `/internal/cti/health` | — | — | — | — | service:* |
 | cti | POST | `/internal/cti/misp-imports` | — | — | — | — | service:sharing |
