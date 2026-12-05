@@ -111,6 +111,10 @@ docker compose stop sharing-org-a
 docker compose start sharing-org-a
 ```
 
+### Déployer les contrats du socle sur Besu (US-012, préparation)
+
+Voir [tools/chain/README.md](tools/chain/README.md) : `deploy` écrit le manifeste, `check` le relit sans clé. PublicationRegistry y est un substitut de test tant que US-011 n'est pas livré.
+
 ### Arrêter
 
 ```powershell
@@ -158,3 +162,5 @@ docker compose logs --tail=50
 | `config/` | Paramètres d'exemple par organisation (A, B et D coordinateur) |
 | `scripts/` | CI locale, chargement MISP, vérification de bout en bout de l'authentification |
 | `tools/contracts/` | Validation des contrats (`make contracts-check`) |
+| `tools/chain/` | deploy-core : déploiement des contrats du socle et manifeste (US-012, préparation) |
+| `libs/ztc_chain/` | Manifeste de déploiement et contrôles de compatibilité de chaîne, partagés |

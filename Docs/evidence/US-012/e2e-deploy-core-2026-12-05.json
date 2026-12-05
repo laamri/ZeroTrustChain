@@ -1,0 +1,181 @@
+{
+  "story": "US-012",
+  "generated_at": "2026-12-05T11:41:47Z",
+  "rpc": "http://127.0.0.1:8545",
+  "chain_id": 20261,
+  "note": "Aucune clé ni chemin de secret ; adresses publiques uniquement. PublicationRegistry = substitut de test (US-011 non livré).",
+  "passed": 17,
+  "total": 17,
+  "results": [
+    {
+      "criterion": "CA1",
+      "check": "déploiement : manifeste complet et conforme au schéma",
+      "ok": true,
+      "exit": 0,
+      "chain_id": 20261,
+      "transactions": 2,
+      "contracts": {
+        "OrganizationRegistry": {
+          "address": "0xEC273d049D8e9f565f707c1aaF75A7b678678175",
+          "mock": false
+        },
+        "PublicationRegistry": {
+          "address": "0xA78B3F3a35436B3008c97C489542114Ce87a09a6",
+          "mock": true
+        }
+      }
+    },
+    {
+      "criterion": "CA2",
+      "check": "code attendu aux deux adresses (hash du manifeste = code on-chain)",
+      "ok": true
+    },
+    {
+      "criterion": "CA2",
+      "check": "PublicationRegistry référence OrganizationRegistry",
+      "ok": true,
+      "reference": "0xEC273d049D8e9f565f707c1aaF75A7b678678175"
+    },
+    {
+      "criterion": "CA2",
+      "check": "gouvernance du registre = compte D (US-005)",
+      "ok": true
+    },
+    {
+      "criterion": "CA1",
+      "check": "smoke test de lecture (check)",
+      "ok": true
+    },
+    {
+      "criterion": "CA4",
+      "check": "réexécution compatible : réutilisation sans transaction ni nouvel environnement",
+      "ok": true,
+      "exit": 0,
+      "transactions": 0
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : chain_id différent dans le manifeste",
+      "ok": true,
+      "exit": 3,
+      "transactions": 0
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : genesis différent (chaîne réinitialisée)",
+      "ok": true,
+      "exit": 3,
+      "transactions": 0
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : adresse sans le code attendu",
+      "ok": true,
+      "exit": 3,
+      "transactions": 0
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : build compilé différent",
+      "ok": true,
+      "exit": 3,
+      "transactions": 0
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : manifeste non conforme (clé privée ajoutée)",
+      "ok": true,
+      "exit": 3,
+      "transactions": 0
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : check sur un chain_id différent",
+      "ok": true
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : nœud dont le chain_id n'est pas celui attendu",
+      "ok": true,
+      "exit": 3
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : substitut de test sans --allow-mock explicite",
+      "ok": true,
+      "exit": 2
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : clé du déployeur placée dans le dépôt",
+      "ok": true,
+      "exit": 2
+    },
+    {
+      "criterion": "CA4",
+      "check": "reprise d'un déploiement interrompu : seul le contrat manquant est déployé",
+      "ok": true,
+      "exit": 0,
+      "transactions": 1
+    },
+    {
+      "criterion": "CA4",
+      "check": "--reset explicite : ancien manifeste archivé, nouvel environnement",
+      "ok": true,
+      "exit": 0,
+      "transactions": 2,
+      "archived": 1
+    }
+  ],
+  "manifest_example": {
+    "manifest_format": "ztc-core-deployment/1",
+    "environment": "besu-local",
+    "status": "complete",
+    "chain": {
+      "chain_id": 20261,
+      "genesis_hash": "0x264ff30d3aa213c859b5e0187e28f4ba2087e42e0aa326eff1f26d180126c11e"
+    },
+    "code_version": {
+      "build_id": "solc-0_8_39-1b7f8ee30c82552a3828f8cc9871cf919009005f",
+      "git_commit": "879c8f7e8d51e2490bb8fa45884ada9e0001db06",
+      "git_dirty": true,
+      "config_sha256": "0xec31bc26a3d0119fb5f07f7a7aa963f280fdd5ef51ec260e93b6488f279e53d2",
+      "compiler": {
+        "solc": "0.8.39",
+        "evm_version": "london",
+        "optimizer": {
+          "enabled": true,
+          "runs": 200
+        }
+      }
+    },
+    "deployer": "0x75487E1a22d00bebb9E3601bc08C3B826F4D2D18",
+    "governance": "0x75487E1a22d00bebb9E3601bc08C3B826F4D2D18",
+    "created_at": "2026-12-05T11:41:42Z",
+    "updated_at": "2026-12-05T11:41:47Z",
+    "contracts": {
+      "OrganizationRegistry": {
+        "artifact": "src/OrganizationRegistry.sol:OrganizationRegistry",
+        "address": "0x2AcBF1DB65E0A58269e7F6E74Df27CAf0e90aB87",
+        "runtime_code_hash": "0xad70c89de3af7a2d114f7c30b1d9b0db19aa098e86f002b4e6b1382fd411726e",
+        "deploy_tx": "0x450304b64975f69b316d924015e600f3e697bad691aaaec4acd65c2d316e80bd",
+        "block_number": 89,
+        "constructor_args": [
+          "0x75487E1a22d00bebb9E3601bc08C3B826F4D2D18"
+        ],
+        "mock": false
+      },
+      "PublicationRegistry": {
+        "artifact": "src/test/PublicationRegistryDeployMock.sol:PublicationRegistryDeployMock",
+        "address": "0x348F6103653E6E8647e2340064B486594aafB61f",
+        "runtime_code_hash": "0x05692795ae3141890354fdbc90e6dc3811aa9e99fd4d53078b3fb3f035d9ab69",
+        "deploy_tx": "0x2f544b0b9cbe3b9b348b3597f012f12e26eb55d036193bb6f3b5a7238be3a705",
+        "block_number": 90,
+        "constructor_args": [
+          "0x2AcBF1DB65E0A58269e7F6E74Df27CAf0e90aB87"
+        ],
+        "mock": true
+      }
+    }
+  }
+}
