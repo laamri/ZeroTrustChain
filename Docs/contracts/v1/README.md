@@ -113,6 +113,8 @@ Toutes les erreurs suivent `application/problem+json` (RFC 9457) avec un `code` 
 | `PRODUCER_UNAVAILABLE` | 503 | API d'échange du producteur injoignable (T10) |
 | `PACKAGE_UNAVAILABLE` | 410 | version retirée ou fichier absent |
 | `MISP_UNREACHABLE` | 503 | MISP local injoignable |
+| `MISP_AUTHENTICATION_FAILED` | 502 | clé API refusée par MISP |
+| `MISP_INVALID_RESPONSE` | 502 | réponse MISP inattendue ou non exploitable |
 | `CHAIN_UNREACHABLE` | 503 | nœud Besu local injoignable |
 | `PAYLOAD_TOO_LARGE` | 413 | paquet supérieur à 10 Mio |
 | `RATE_LIMITED` | 429 | trop d'essais de connexion ; en-tête `Retry-After` (ajout US-008) |
