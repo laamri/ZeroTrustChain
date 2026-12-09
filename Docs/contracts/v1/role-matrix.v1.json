@@ -169,6 +169,17 @@
       ]
     },
     {
+      "operation_id": "listAttackTechniques",
+      "service": "cti",
+      "method": "GET",
+      "path": "/api/v1/cti/attack-techniques",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
       "operation_id": "listEvents",
       "service": "cti",
       "method": "GET",
@@ -196,6 +207,16 @@
       "path": "/api/v1/cti/events/{event_uuid}",
       "roles": [
         "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "enrichEvent",
+      "service": "cti",
+      "method": "POST",
+      "path": "/api/v1/cti/events/{event_uuid}/enrichments",
+      "roles": [
         "contributor",
         "org_admin"
       ]

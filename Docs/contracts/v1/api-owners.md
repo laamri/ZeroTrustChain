@@ -50,6 +50,8 @@ Routes de santé : `GET /internal/{gateway,cti,sharing,chain}/health` renvoient 
 | `GET /api/v1/cti/events` | **cti** | cti.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `POST /api/v1/cti/events` | **cti** | cti.openapi.yaml | contributor, org_admin | navigateur via passerelle |
 | `GET /api/v1/cti/events/{event_uuid}` | **cti** | cti.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
+| `POST /api/v1/cti/events/{event_uuid}/enrichments` | **cti** | cti.openapi.yaml | contributor, org_admin | navigateur via passerelle |
+| `GET /api/v1/cti/attack-techniques` | **cti** | cti.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `POST /internal/cti/filtered-events` | **cti** | cti.openapi.yaml | service:sharing | interne |
 | `POST /internal/cti/misp-imports` | **cti** | cti.openapi.yaml | service:sharing | interne |
 | `GET /api/v1/cti/misp/config` | **cti** | cti.openapi.yaml | org_admin | navigateur via passerelle (configuration non secrète) |

@@ -1,9 +1,13 @@
 """Adaptateur PyMISP : diagnostic réseau/authentification avec erreurs assainies."""
 from __future__ import annotations
 
+import functools
+import hashlib
 import logging
 import re
 import socket
+import threading
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -59,14 +63,43 @@ def _classify_error(exc: BaseException) -> RuntimeError:
     return MispInvalidResponse("Réponse MISP invalide.")
 
 
+def _forget_on_error(method):
+    """Après une erreur MISP, le client mis en cache est oublié (clé révoquée, MISP redémarré...)."""
+
+    @functools.wraps(method)
+    def wrapper(self, *, url: str, api_key: str, **kwargs):
+        try:
+            return method(self, url=url, api_key=api_key, **kwargs)
+        except (MispUnavailable, MispAuthenticationError, MispInvalidResponse):
+            self.forget(url, api_key)
+            raise
+
+    return wrapper
+
+
 class PyMispAdapter:
+    CLIENT_TTL_SECONDS = 300
+
     def __init__(self, *, timeout_seconds: float = 5, tls_verify: bool | str = True):
         self.timeout_seconds = timeout_seconds
         self.tls_verify = tls_verify
+        # Un client PyMISP coûte plusieurs requêtes à l'ouverture (version, types, réglages) : on le réutilise
+        # quelques minutes pour la même URL et la même clé. Clé du cache : empreinte, jamais la clé en clair.
+        self._clients: dict[tuple[str, str], tuple[float, Any]] = {}
+        self._clients_lock = threading.Lock()
+
+    def _cache_key(self, url: str, api_key: str) -> tuple[str, str]:
+        return url.rstrip("/"), hashlib.sha256(api_key.encode("utf-8")).hexdigest()
 
     def _client(self, url: str, api_key: str) -> Any:
+        key = self._cache_key(url, api_key)
+        now = time.monotonic()
+        with self._clients_lock:
+            cached = self._clients.get(key)
+            if cached and now - cached[0] < self.CLIENT_TTL_SECONDS:
+                return cached[1]
         try:
-            return PyMISP(
+            client = PyMISP(
                 url.rstrip("/") + "/",
                 api_key,
                 ssl=self.tls_verify,
@@ -74,9 +107,20 @@ class PyMispAdapter:
                 tool="ZeroTrustChain",
             )
         except Exception as exc:
+            self.forget(url, api_key)
             raise _classify_error(exc) from None
+        with self._clients_lock:
+            self._clients[key] = (now, client)
+        return client
 
+    def forget(self, url: str, api_key: str) -> None:
+        """Oublie le client après une erreur : la tentative suivante se reconnecte et revérifie la clé."""
+        with self._clients_lock:
+            self._clients.pop(self._cache_key(url, api_key), None)
+
+    @_forget_on_error
     def diagnose(self, *, url: str, api_key: str) -> MispDiagnostic:
+        self.forget(url, api_key)  # le diagnostic revérifie toujours la liaison et la clé
         client = self._client(url, api_key)
         raw_version = getattr(client, "_misp_version", None)
         version = ".".join(str(part) for part in raw_version) if isinstance(raw_version, (tuple, list)) else None
@@ -96,6 +140,7 @@ class PyMispAdapter:
             raise MispInvalidResponse("Réponse MISP invalide.")
         return result
 
+    @_forget_on_error
     def search_events(self, *, url: str, api_key: str, request: EventPageRequest) -> list:
         """Une page d'événements en métadonnées seules : jamais les attributs du corpus entier."""
         filters = request.filters
@@ -112,6 +157,7 @@ class PyMispAdapter:
             params["type_attribute"] = filters.ioc_type
         return self._search(self._client(url, api_key), **params)
 
+    @_forget_on_error
     def create_event(self, *, url: str, api_key: str, event: dict) -> dict:
         """Crée l'événement tel quel (UUID imposé) et vérifie que MISP a bien créé celui-là."""
         client = self._client(url, api_key)
@@ -126,6 +172,22 @@ class PyMispAdapter:
             raise MispInvalidResponse("Réponse MISP invalide.")
         return result
 
+    @_forget_on_error
+    def add_attributes(self, *, url: str, api_key: str, event_uuid: str, attributes: list[dict]) -> None:
+        """Ajoute des attributs (UUID imposés) sans toucher à l'événement lui-même."""
+        client = self._client(url, api_key)
+        for attribute in attributes:
+            try:
+                result = client.add_attribute(event_uuid, attribute, pythonify=False)
+            except Exception as exc:
+                raise _classify_error(exc) from None
+            if isinstance(result, dict) and "errors" in result:
+                raise _classify_error(PyMISPError(str(result["errors"])))
+            added = result.get("Attribute") if isinstance(result, dict) else None
+            if not isinstance(added, dict) or str(added.get("uuid", "")).lower() != attribute["uuid"]:
+                raise MispInvalidResponse("Réponse MISP invalide.")
+
+    @_forget_on_error
     def get_event(self, *, url: str, api_key: str, event_uuid: str) -> dict | None:
         found = self._search(self._client(url, api_key), uuid=event_uuid, limit=1, page=1)
         for raw in found:
