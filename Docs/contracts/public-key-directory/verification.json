@@ -1,0 +1,53 @@
+{
+  "component": "public-key-directory",
+  "traceability": "US-020",
+  "validated_at": "2026-12-05T22:20:57.814907+00:00",
+  "branch": "feature/public-key-directory",
+  "base_commit": "38fecb840a51228b106bd2074c7d2624e500b8e2",
+  "working_tree_changes": true,
+  "backend_tests": {
+    "windows_python_3_14": 37,
+    "linux_python_3_12_container": 37,
+    "status": "passed",
+    "http": "FastAPI with real file-backed SQLite",
+    "tls": "real HTTPS with certificate validation; admission adapter tested over real mutual TLS",
+    "concurrency": "two independent TLS processes, eight concurrent declarations on one SQLite database; conflicts and nonce races tested",
+    "restart": "entry, operation and nonce reservations survive process restart"
+  },
+  "contract_tests": {
+    "passed": 25,
+    "openapi": "both documents validated offline; public schemas and fixtures validated"
+  },
+  "regressions": {
+    "shared_authentication": 62,
+    "gateway": 62,
+    "legacy_interface_checks": "102/102 in clean source snapshot"
+  },
+  "packaging": {
+    "runtime_image": "zerotrustchain-admin:dev",
+    "runtime_image_id": "sha256:4e402114ad0845cfe7bd7eab8e95b5932d75cfd1c31e911de9a71e0b1d7947d5",
+    "runtime_factory": "checked as uid 10001, read-only filesystem and temporary data mount; real adapters only; no tests or TEST-ONLY material",
+    "test_image": "zerotrustchain-admin:test",
+    "compose": "syntax/interpolation validated using synthetic host paths and --no-env-resolution; no production .env created"
+  },
+  "integrations": {
+    "admission": "real mTLS client; provider simulated in tests, not connected to team US-015 service",
+    "registry": "real read-only Web3/manifest adapter; RPC responses simulated in tests, no live Besu receipt claimed",
+    "gateway": "existing service-token issuer/verifier with ephemeral test keys; admin-audience issuance in the actual gateway flow remains to wire",
+    "ui": "not implemented in this backend task",
+    "github_actions": "backend and contract jobs added; not remotely executed"
+  },
+  "preserved": [
+    "all v1 contracts",
+    "ADR-001",
+    "crypto helper and provisioner",
+    "OrganizationRegistry Solidity interface"
+  ],
+  "excluded": [
+    "rotation",
+    "silent US-005 fingerprint migration",
+    "real admission implementation",
+    "MISP direct synchronization"
+  ],
+  "anomaly": "Docs/tracking/rsa-fingerprint-compatibility.md"
+}

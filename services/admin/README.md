@@ -1,0 +1,105 @@
+# Annuaire authentifié des clés publiques
+
+Backend du coordinateur, traçabilité US-020. Il implémente uniquement la déclaration initiale et la lecture par `kid`. L'admission, l'écran, les anciennes routes de gestion du consortium et la rotation restent dans leurs périmètres respectifs.
+
+## Composants réutilisés
+
+- `ztc_auth` : erreurs RFC 9457 et vérification des jetons de service de la passerelle.
+- `ctishare_crypto` : signature canonique ADR-001 et empreinte SHA-256 DER/SPKI. Le même module est chargé en développement et copié dans l'image ; les vecteurs privés de test ne sont pas embarqués.
+- `ztc_chain` : manifeste de déploiement, identité chain_id/genesis et hash du code d'OrganizationRegistry. Aucun envoi de transaction n'est nécessaire à la déclaration.
+
+Les noms techniques utilisent `public-key-directory`, `directory_contract` et `services/admin`. Les numéros de tickets restent des références documentaires.
+
+## Installation et tests
+
+Depuis la racine du dépôt, PowerShell, dans un environnement Python 3.12+ dédié :
+
+```powershell
+python -m venv .venv-admin
+& ./.venv-admin/Scripts/python.exe -m pip install -r services/admin/requirements-dev.txt -r libs/ztc_auth/requirements.txt -r libs/ztc_chain/requirements.txt
+& ./.venv-admin/Scripts/python.exe scripts/admin_service.py test
+& ./.venv-admin/Scripts/python.exe -m unittest discover -s tests/directory_contract -v
+```
+
+Sous POSIX, utiliser `.venv-admin/bin/python` à la place du chemin Windows. `make directory-test` utilise le Python actif. Le lanceur configure PYTHONPATH et appelle Python sans shell ; le chemin du dépôt peut contenir `&`.
+
+Les tests exécutent l'application HTTP avec un fichier SQLite réel. Ils couvrent les refus, la reprise, les contraintes SQL d'immuabilité, les nonces conservés après redémarrage et les publications concurrentes. Un test démarre deux processus HTTPS indépendants partageant le même fichier SQLite, puis un troisième processus après arrêt des deux premiers. Les certificats, les clés de signature et les jetons des tests sont temporaires ; les mocks d'admission et de registre sont uniquement dans `tests/`.
+
+Un autre test appelle l'adaptateur réel d'admission via un serveur HTTPS de test exigeant un certificat client. Le port HTTP/mTLS est réel, mais son autorité d'admission est simulée. Les vérifications Web3 utilisent un double RPC en test ; elles ne constituent pas une recette sur Besu.
+
+## Démarrage natif sous TLS
+
+Fournir les certificats du laboratoire, les identifiants publics et les chemins locaux. Les valeurs ci-dessous sont des exemples à remplacer ; aucun compte, clé ou certificat de démonstration n'est créé au démarrage.
+
+```powershell
+$env:DIRECTORY_COORDINATOR_ORG_ID = "<org_id opaque du coordinateur>"
+$env:DATA_DIR = "C:/ztc-lab/directory-data"
+$env:ADMISSION_BASE_URL = "https://admissions.lab.example"
+$env:ADMISSION_CA_FILE = "C:/ztc-lab/admission-tls/ca.pem"
+$env:ADMISSION_CLIENT_CERT_FILE = "C:/ztc-lab/admission-tls/client.pem"
+$env:ADMISSION_CLIENT_KEY_FILE = "C:/ztc-lab/admission-tls/client.key"
+$env:CHAIN_RPC_URL = "http://127.0.0.1:8545"
+$env:CHAIN_MANIFEST_FILE = "C:/ztc-lab/deployments/core.json"
+& ./.venv-admin/Scripts/python.exe scripts/admin_service.py serve --tls-cert-file C:/ztc-lab/directory-tls/server.pem --tls-key-file C:/ztc-lab/directory-tls/server.key
+```
+
+URL locale : **https://localhost:8444**. Le certificat serveur doit couvrir le nom utilisé par le client. Le lanceur impose TLS, désactive la confiance dans les en-têtes de proxy et les logs d'accès. `X-Forwarded-Proto: https` ne transforme pas une connexion HTTP en connexion autorisée. Les réponses publiques portent `Cache-Control: no-store` pour obliger chaque lecture à repasser les contrôles de statut.
+
+`GET /internal/admin/health` est une sonde de vie ; son succès n'atteste pas la disponibilité de l'admission ou du registre. Les opérations métier vérifient leurs dépendances à chaque demande et répondent `INTERNAL` ou `CHAIN_UNREACHABLE` si elles sont indisponibles. Une configuration TLS d'admission partielle ou un couple RPC/manifeste incomplet empêche le démarrage.
+
+## Démarrage Docker
+
+Copier `config/directory.env.example` vers `config/directory.env`, renseigner les identifiants et chemins de l'opérateur. Les dossiers TLS et manifeste résident hors du dépôt et sont montés en lecture seule. Le processus conteneur utilise l'UID 10001 ; lui accorder la lecture des seuls fichiers nécessaires. Les clés privées ne figurent ni dans l'image ni dans les valeurs d'environnement.
+
+```powershell
+docker compose --env-file config/directory.env -f compose.directory.yaml config --quiet
+docker compose --env-file config/directory.env -f compose.directory.yaml up -d --build
+```
+
+Le port hôte reste sur loopback. Le fichier `compose.directory.yaml` est indépendant de la pile applicative existante et ne relie aucun MISP. Le volume `zerotrustchain-directory_directory-data` contient SQLite. Un redémarrage ou une recréation normale de conteneur conserve ce volume.
+
+Pour vérifier les tests dans Python 3.12/Linux, la cible Docker `test` est séparée de l'image de production :
+
+```powershell
+docker buildx build --load --target test --build-context ztc_auth=./libs/ztc_auth --build-context ztc_chain=./libs/ztc_chain --build-context crypto=./tools/contracts --build-context contracts=./Docs/contracts -t zerotrustchain-admin:test services/admin
+docker run --rm --read-only --tmpfs /tmp zerotrustchain-admin:test
+```
+
+La cible par défaut `runtime` ne contient ni les tests ni les clés TEST-ONLY. Les preuves d'exécution sont regroupées dans [verification.json](../../Docs/contracts/public-key-directory/verification.json).
+
+## Appels métier
+
+```http
+POST /api/v1/directory/organizations/{org_id}/encryption-keys
+GET /api/v1/directory/organizations/{org_id}/encryption-keys/{kid}
+```
+
+Les deux routes exigent les six en-têtes `CTI-Share-*` et une signature Ed25519 ADR-001 : hash des octets exacts du corps, date UTC à la seconde, nonce de 16 octets base64url et contexte de chaîne/coordonateur. Pour GET, signer un corps vide et la cible exacte. Les clés de signature sont résolues depuis l'admission approuvée, pas depuis la clé soumise. Les dates hors ±120 secondes et les nonces déjà réservés sont refusés.
+
+Le POST exige aussi un jeton **de service de la passerelle** dans `Authorization: Bearer ...`, signé par la clé publique de passerelle approuvée pour cette organisation. Audience `ztc:admin`, émetteur `ztc-gateway:<org_slug>`, rôle `org_admin`, organisation identique ; les bornes de durée sont celles de `ztc_auth`. Un cookie de session ou une signature d'organisation seuls ne suffisent pas. La bibliothèque existante `ServiceTokenIssuer.issue(principal, "admin")` sait produire ce jeton ; le raccordement de cette émission au parcours administrateur de la passerelle n'est pas ajouté ici. Aucun endpoint ne délivre de jeton à partir d'un rôle fourni librement par un client.
+
+Le corps suit la [déclaration publique](../../Docs/contracts/public-key-directory/fixtures/declaration.json). Il contient `operation_id`, identique à `Idempotency-Key`. Le backend n'accepte ni `publisher_account`, ni `org_id`, ni `role` dans ce corps. Il exige une clé RSA 3072 identique à la candidate approuvée et une empreinte **`0x + SHA-256(DER/SPKI)`** correcte. Une ancienne empreinte calculée sur PEM est refusée ; le provisionneur et les manifestes US-005 ne sont pas modifiés.
+
+Une réussite renvoie 201, l'entrée publique et `Location`. Pour reprendre, renvoyer exactement le même corps et le même identifiant d'opération avec un nouveau nonce et une nouvelle signature. L'entrée, sa date et sa Location restent identiques. Un corps différent pour la même opération donne 409 `IDEMPOTENCY_CONFLICT`. Une nouvelle opération pour une organisation déjà publiée donne 409 `CONFLICT` ; aucune deuxième clé n'est créée.
+
+## Adaptateurs et raccordements
+
+`AdmissionSource` et `OrganizationRegistry` sont des ports explicites dans `app/directory/domain.py`. La factory d'environnement utilise exclusivement `HttpAdmissionSource` et `BesuOrganizationRegistry` ; aucune donnée JSON locale, approbation automatique ou mock n'est disponible en production.
+
+L'[interface d'admission](../../Docs/contracts/public-key-directory/admission.openapi.yaml) attend :
+
+```http
+GET /internal/admin/admissions/{org_id}/approved-key
+```
+
+Son fournisseur doit appartenir au périmètre US-015. Il authentifie le certificat client du répertoire et expose seulement la projection publique approuvée : compte, organisation, candidate RSA, clés Ed25519 approuvées et clé publique de jetons de la passerelle. Le [schéma](../../Docs/contracts/public-key-directory/admission.schema.json) n'étend pas le formulaire v1. La provenance administrative de la clé de passerelle doit être approuvée avec le propriétaire US-015, sans se fier à la déclaration reçue. Les réponses pending, mal formées, redirigées ou contenant une clé de passerelle confondue avec la clé de requête sont refusées. Aucun ancien instantané n'est utilisé en secours.
+
+L'adaptateur Besu lit le manifeste public existant et vérifie chain_id, genesis et code déployé avant de lire `getOrganization`. Compte et statut actuels doivent correspondre à l'admission approuvée. Une suspension bloque aussi une reprise idempotente et un GET, sans effacer l'entrée. PublicationRegistry et ses éventuels substituts ne sont pas des prérequis de cette lecture.
+
+## Stockage et limites
+
+SQLite utilise WAL, `synchronous=FULL`, un délai de verrou de 10 secondes et `BEGIN IMMEDIATE`. L'entrée initiale et l'opération sont insérées dans une même transaction. Des contraintes et triggers interdisent les remplacements/suppressions ; les réservations de nonces sont atomiques, partagées entre processus et conservées 600 secondes. Les transactions de contrôle de nonce et de publication sont distinctes : un refus après authentification peut consommer le nonce, sans publier de clé.
+
+Le déploiement testé est celui de plusieurs workers sur **un même hôte et un disque local**. Ne pas partager SQLite sur un volume réseau ni déployer des répliques avec des fichiers indépendants : elles ne partageraient pas la protection anti-rejeu. Une architecture multi-hôte demanderait un stockage transactionnel commun et une validation dédiée.
+
+Les corps sont limités à 16 KiB. Les erreurs et journaux n'incluent ni PEM reçu, ni JWT, ni signature, ni erreur distante brute. Les clés TLS et données locales suivent les permissions du laboratoire. L'écran, la source US-015 réelle, le parcours de délégation dans la passerelle et la recette sur le réseau Besu de l'équipe restent à raccorder ; aucune rotation ou migration silencieuse n'est fournie.

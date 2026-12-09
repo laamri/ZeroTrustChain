@@ -1,0 +1,7 @@
+{
+  "operation_id": "00000000-0000-4000-8000-000000000001",
+  "kid": "org-b-enc-v1",
+  "alg": "RSA-OAEP-256",
+  "public_key_pem": "invalid public key",
+  "fingerprint_sha256": "0x60b6618f196757324726e88ac3975479d06f735a538abcaab1c6898ae94eec22"
+}
