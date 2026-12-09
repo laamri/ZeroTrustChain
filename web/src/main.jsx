@@ -7,6 +7,21 @@ import {
   MEMBERSHIP_PATH, STATUS_LABELS, TX_STATE_LABELS, accountProofRequests, buildDecision, buildMembershipRequest,
   describeProblem, newIdempotencyKey, proofBody, trackingRequest,
 } from './membership.js';
+import {
+  ANALYSIS_LABELS, DISTRIBUTION_LABELS, EMPTY_FILTERS, IOC_TYPES, THREAT_LEVEL_LABELS, describeEventsProblem, eventUrl,
+  eventsUrl, filtersError, restrictionSummary,
+} from './events.js';
+import {
+  CREATE_PATH, EMPTY_IOC, MAX_IOCS, buildNewEvent, describeCreationProblem, emptyEvent, formRowOf, keyFor,
+} from './creation.js';
+import {
+  ATTACK_PATH, CONFIDENCE_LABELS, EMPTY_ENRICHMENT, buildEnrichment, confidenceSummary, describeEnrichmentProblem,
+  enrichmentsUrl,
+} from './enrichment.js';
+import {
+  ACTIVATIONS_PATH, ASSIGNABLE_ROLES, USERS_PATH, USER_STATUS_LABELS, activationLink, canReinvite,
+  describeActivationProblem, describeUsersProblem, normalizeUsername, readActivationToken, usernameError,
+} from './collaborators.js';
 
 // ------------------------------------------------------------------ organisation courante
 // Une organisation = un nom d'hôte (org-a.localhost, org-b.localhost, org-d.localhost).
@@ -221,6 +236,413 @@ function ActionList({ role }) {
       </ul>
       <p className="note small">Matrice des rôles v{MATRIX_VERSION}. Les écrans métier arrivent avec leurs stories.</p>
     </>
+  );
+}
+
+// ------------------------------------------------------------------ événements du MISP local (US-018)
+// Une page de métadonnées à la fois ; les attributs ne sont chargés qu'à l'ouverture d'un événement.
+function EventsBrowser({ refresh = 0, canEnrich = false }) {
+  const [draft, setDraft] = useState(EMPTY_FILTERS);
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [cursors, setCursors] = useState([null]); // curseurs des pages déjà vues (précédent)
+  const [page, setPage] = useState(null);
+  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const cursor = cursors[cursors.length - 1];
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    api(eventsUrl(filters, cursor))
+      .then(async (res) => {
+        if (!active) return;
+        if (res.status === 200) {
+          setPage(await res.json());
+        } else {
+          setPage(null);
+          setError(describeEventsProblem(res.status, await problemOf(res)));
+        }
+      })
+      .catch(() => { if (active) { setPage(null); setError('Passerelle injoignable.'); } })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [filters, cursor, refresh]);
+
+  function search(event) {
+    event.preventDefault();
+    const problem = filtersError(draft);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setSelected(null);
+    setCursors([null]);
+    setFilters({ ...draft, q: draft.q.trim() });
+  }
+
+  function reset() {
+    setDraft(EMPTY_FILTERS);
+    setSelected(null);
+    setCursors([null]);
+    setFilters(EMPTY_FILTERS);
+  }
+
+  const field = (name) => ({ name, value: draft[name], onChange: (e) => setDraft({ ...draft, [name]: e.target.value }) });
+
+  return (
+    <section className="panel" data-testid="events">
+      <h2>Événements de mon MISP</h2>
+      <form onSubmit={search} className="filters" aria-label="Filtrer les événements">
+        <label>Identifiant ou titre<input {...field('q')} maxLength={128} placeholder="UUID ou mot du titre" /></label>
+        <label>Du<input {...field('dateFrom')} type="date" /></label>
+        <label>Au<input {...field('dateTo')} type="date" /></label>
+        <label>Type d’IOC
+          <select {...field('iocType')}>
+            <option value="">Tous</option>
+            {IOC_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+          </select>
+        </label>
+        <div className="toolbar">
+          <button type="submit" disabled={loading}>Rechercher</button>
+          <button type="button" className="secondary" onClick={reset}>Effacer</button>
+        </div>
+      </form>
+      {error && <p className="error" role="alert">{error}</p>}
+      {loading && <p className="note" role="status">Chargement…</p>}
+      {!loading && !error && page && page.items.length === 0 && (
+        <p className="note" data-testid="events-empty">
+          {cursors.length > 1 ? 'Plus aucun événement sur cette page.' : 'Aucun événement ne correspond à ces critères.'}
+        </p>
+      )}
+      {!error && page && page.items.length > 0 && (
+        <ul className="status events" data-testid="events-list">
+          {page.items.map((item) => (
+            <li key={item.uuid} className={selected === item.uuid ? 'selected' : ''}>
+              <span>
+                <strong>{item.info}</strong>
+                <span className="note small">
+                  {item.date} · {restrictionSummary(item)}
+                  {item.source && <> · {item.source}</>}
+                  {item.attribute_count !== null && <> · {item.attribute_count} attribut(s)</>}
+                </span>
+              </span>
+              <button type="button" className="secondary" onClick={() => setSelected(item.uuid)}>Ouvrir</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="toolbar">
+        <button type="button" className="secondary" disabled={loading || cursors.length === 1}
+                onClick={() => setCursors(cursors.slice(0, -1))}>Page précédente</button>
+        <span>Page {cursors.length}</span>
+        <button type="button" className="secondary" disabled={loading || !page?.next_cursor}
+                onClick={() => setCursors([...cursors, page.next_cursor])}>Page suivante</button>
+      </div>
+      {selected && <EventDetail uuid={selected} canEnrich={canEnrich} onClose={() => setSelected(null)} />}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ création d'un événement local (US-019)
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+function CreateEventForm({ onCreated }) {
+  const [form, setForm] = useState(() => emptyEvent(todayIso()));
+  const [errors, setErrors] = useState({});
+  const [message, setMessage] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [attempt, setAttempt] = useState(null); // { serialized, key } de la dernière soumission
+  const [created, setCreated] = useState(null);
+
+  const set = (name) => (e) => setForm({ ...form, [name]: e.target.value });
+  const setIoc = (row, name) => (e) => setForm({
+    ...form, iocs: form.iocs.map((ioc, i) => (i === row ? { ...ioc, [name]: e.target.value } : ioc)),
+  });
+  const rowErrors = {};
+  for (const [pointer, text] of Object.entries(errors)) {
+    const row = formRowOf(form, pointer);
+    if (row !== null) rowErrors[row] = text;
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (submitting) return;
+    const today = todayIso();
+    const { body, errors: found } = buildNewEvent(form, today);
+    setErrors(found);
+    setMessage(null);
+    if (Object.keys(found).length) {
+      setMessage('Formulaire incomplet : corrigez les champs signalés. Rien n’a été envoyé.');
+      return;
+    }
+    const current = keyFor(attempt, body, newIdempotencyKey);
+    setAttempt(current);
+    setSubmitting(true);
+    try {
+      const res = await api(CREATE_PATH, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': current.key },
+        body: JSON.stringify(body),
+      });
+      if (res.status === 201 || res.status === 200) {
+        setCreated(await res.json());
+        setForm(emptyEvent(today));
+        setAttempt(null);
+        setErrors({});
+        onCreated();
+      } else {
+        const problem = await problemOf(res);
+        setErrors(Object.fromEntries((problem?.errors ?? []).map((e) => [e.pointer, e.message])));
+        setMessage(problem?.detail && res.status === 422 ? `${describeCreationProblem(422)} ${problem.detail}` : describeCreationProblem(res.status, problem));
+      }
+    } catch {
+      setMessage('Passerelle injoignable. Réessayez : la même soumission ne créera pas de doublon.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const fieldError = (pointer) => errors[pointer] && <span className="error small" role="alert">{errors[pointer]}</span>;
+
+  return (
+    <section className="panel" data-testid="create-event">
+      <h2>Créer un événement local</h2>
+      <p className="note">L’événement reste dans votre MISP (diffusion « Organisation seulement », non publié).
+        La validation vérifie le format des IOC, pas leur caractère malveillant.</p>
+      {created && (
+        <div className="invitation" role="status" data-testid="create-result">
+          <p><strong>{created.replayed ? 'Déjà créé' : 'Événement créé'}</strong> : {created.info} · {created.attribute_count} attribut(s)</p>
+          <p className="note small">Identifiant MISP <code>{created.uuid}</code></p>
+          <div className="toolbar">
+            <button type="button" className="secondary" onClick={() => setCreated({ ...created, open: !created.open })}>
+              {created.open ? 'Masquer la fiche' : 'Ouvrir la fiche'}
+            </button>
+            <button type="button" className="secondary" onClick={() => setCreated(null)}>Fermer</button>
+          </div>
+          {created.open && <EventDetail uuid={created.uuid} canEnrich onClose={() => setCreated({ ...created, open: false })} />}
+        </div>
+      )}
+      <form onSubmit={submit} className="create-event" aria-label="Créer un événement" noValidate>
+        <label>Titre<input value={form.info} onChange={set('info')} maxLength={512} required />{fieldError('/info')}</label>
+        <label>Date de l’observation<input type="date" value={form.date} max={todayIso()} onChange={set('date')} required />{fieldError('/date')}</label>
+        <label>Niveau de menace
+          <select value={form.threatLevel} onChange={set('threatLevel')}>
+            {Object.entries(THREAT_LEVEL_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        <label>Source<input value={form.source} onChange={set('source')} maxLength={512} placeholder="Origine de l’information" />{fieldError('/source')}</label>
+        <label className="wide">Description<textarea value={form.description} onChange={set('description')} maxLength={4000} rows={3} />{fieldError('/description')}</label>
+        <fieldset className="wide">
+          <legend>Indicateurs (IOC)</legend>
+          {fieldError('/attributes')}
+          {form.iocs.map((ioc, row) => (
+            <div className="ioc-row" key={row}>
+              <select aria-label={`Type de l’IOC ${row + 1}`} value={ioc.type} onChange={setIoc(row, 'type')}>
+                {IOC_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+              </select>
+              <input aria-label={`Valeur de l’IOC ${row + 1}`} value={ioc.value} onChange={setIoc(row, 'value')} maxLength={2048}
+                     aria-invalid={rowErrors[row] ? 'true' : undefined} placeholder="Valeur" />
+              <input aria-label={`Commentaire de l’IOC ${row + 1}`} value={ioc.comment} onChange={setIoc(row, 'comment')} maxLength={1024} placeholder="Commentaire (facultatif)" />
+              <button type="button" className="secondary" disabled={form.iocs.length === 1}
+                      onClick={() => setForm({ ...form, iocs: form.iocs.filter((_, i) => i !== row) })}>Retirer</button>
+              {rowErrors[row] && <span className="error small" role="alert">{rowErrors[row]}</span>}
+            </div>
+          ))}
+          <button type="button" className="secondary" disabled={form.iocs.length >= MAX_IOCS}
+                  onClick={() => setForm({ ...form, iocs: [...form.iocs, { ...EMPTY_IOC }] })}>Ajouter un IOC</button>
+        </fieldset>
+        {message && <p className="error wide" role="alert">{message}</p>}
+        <div className="toolbar wide">
+          <button type="submit" disabled={submitting}>{submitting ? 'Création…' : 'Créer l’événement'}</button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ contexte et enrichissement (US-034)
+function EventContext({ context }) {
+  if (!context) return null;
+  const empty = !context.observations.length && !context.references.length && !context.techniques.length && !context.confidence;
+  return (
+    <div className="event-context" data-testid="event-context">
+      <h3>Contexte de l’analyste</h3>
+      <p className={context.confidence?.level === 'elevee' ? 'note' : 'note warn'} data-testid="event-confidence">
+        {confidenceSummary(context.confidence)}
+        {context.confidence && <> Justification : {context.confidence.justification}</>}
+      </p>
+      {empty && <p className="note">Aucune observation ni technique documentée.</p>}
+      {context.observations.length > 0 && (
+        <ul className="context-list">
+          {context.observations.map((o, i) => <li key={i}>{o.observed_on && <strong>{o.observed_on} · </strong>}{o.text}</li>)}
+        </ul>
+      )}
+      {context.techniques.length > 0 && (
+        <ul className="context-list" data-testid="event-techniques">
+          {context.techniques.map((t) => (
+            <li key={t.id}><code>{t.id}</code> {t.name ?? ''} <span className="note small">({t.dataset ?? 'jeu inconnu'})</span> : {t.justification}</li>
+          ))}
+        </ul>
+      )}
+      {context.references.length > 0 && (
+        <ul className="context-list">
+          {context.references.map((r) => <li key={r}><a href={r} target="_blank" rel="noopener noreferrer nofollow">{r}</a></li>)}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function EnrichmentForm({ uuid, onEnriched }) {
+  const [form, setForm] = useState(EMPTY_ENRICHMENT);
+  const [techniques, setTechniques] = useState(null);
+  const [errors, setErrors] = useState({});
+  const [message, setMessage] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [attempt, setAttempt] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    api(ATTACK_PATH).then(async (res) => { if (active && res.status === 200) setTechniques(await res.json()); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const set = (name) => (e) => setForm({ ...form, [name]: e.target.value });
+  const err = (pointer) => errors[pointer] && <span className="error small" role="alert">{errors[pointer]}</span>;
+
+  async function submit(event) {
+    event.preventDefault();
+    if (submitting) return;
+    const { body, errors: found } = buildEnrichment(form, todayIso());
+    setErrors(found);
+    setMessage(found[''] ?? null);
+    if (Object.keys(found).length) return;
+    const current = keyFor(attempt, body, newIdempotencyKey);
+    setAttempt(current);
+    setSubmitting(true);
+    try {
+      const res = await api(enrichmentsUrl(uuid), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': current.key },
+        body: JSON.stringify(body),
+      });
+      if (res.status === 201 || res.status === 200) {
+        setForm(EMPTY_ENRICHMENT);
+        setAttempt(null);
+        setMessage(null);
+        onEnriched();
+      } else {
+        const problem = await problemOf(res);
+        setErrors(Object.fromEntries((problem?.errors ?? []).map((e) => [e.pointer, e.message])));
+        setMessage(describeEnrichmentProblem(res.status, problem));
+      }
+    } catch {
+      setMessage('Passerelle injoignable. Réessayez : la même soumission ne créera pas de doublon.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="create-event enrich" aria-label="Enrichir l’événement" data-testid="enrich-form" noValidate>
+      <h3 className="wide">Enrichir l’événement</h3>
+      <p className="note wide">Ajout seulement : la diffusion et le TLP de l’événement ne changent pas.</p>
+      <label className="wide">Observation<textarea rows={2} value={form.observation} onChange={set('observation')} maxLength={2000} />{err('/observations/0/text')}</label>
+      <label>Observée le<input type="date" value={form.observedOn} max={todayIso()} onChange={set('observedOn')} />{err('/observations/0/observed_on')}</label>
+      <label>Référence<input value={form.reference} onChange={set('reference')} placeholder="https://…" maxLength={2048} />{err('/references/0')}</label>
+      <label>Confiance
+        <select value={form.level} onChange={set('level')}>
+          <option value="">Non évaluée</option>
+          {Object.entries(CONFIDENCE_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select>{err('/confidence/level')}
+      </label>
+      <label>Justification de la confiance<input value={form.justification} onChange={set('justification')} maxLength={1000} />{err('/confidence/justification')}</label>
+      <label>Technique ATT&amp;CK{techniques && <span className="note small"> ({techniques.dataset} v{techniques.version})</span>}
+        <select value={form.techniqueId} onChange={set('techniqueId')} disabled={!techniques}>
+          <option value="">Aucune</option>
+          {techniques?.techniques.map((t) => <option key={t.id} value={t.id}>{t.id} · {t.name}</option>)}
+        </select>{err('/techniques/0/id')}
+      </label>
+      <label>Justification de la technique<input value={form.techniqueWhy} onChange={set('techniqueWhy')} maxLength={1000} />{err('/techniques/0/justification')}</label>
+      {message && <p className="error wide" role="alert">{message}</p>}
+      <div className="toolbar wide"><button type="submit" disabled={submitting}>{submitting ? 'Ajout…' : 'Ajouter au contexte'}</button></div>
+    </form>
+  );
+}
+
+function EventDetail({ uuid, onClose, canEnrich = false }) {
+  const [event, setEvent] = useState(null);
+  const [version, setVersion] = useState(0); // relecture après un enrichissement (US-034)
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    setEvent(null);
+    setError(null);
+    const url = eventUrl(uuid);
+    if (!url) {
+      setError(describeEventsProblem(422));
+      return undefined;
+    }
+    api(url)
+      .then(async (res) => {
+        if (!active) return;
+        if (res.status === 200) setEvent(await res.json());
+        else setError(describeEventsProblem(res.status, await problemOf(res)));
+      })
+      .catch(() => { if (active) setError('Passerelle injoignable.'); });
+    return () => { active = false; };
+  }, [uuid, version]);
+
+  return (
+    <div className="event-detail" data-testid="event-detail">
+      <div className="space-header">
+        <h3>{event ? event.info : 'Événement'}</h3>
+        <button type="button" className="secondary" onClick={onClose}>Fermer</button>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      {!event && !error && <p className="note" role="status">Chargement…</p>}
+      {event && (
+        <>
+          <dl className="identity">
+            <dt>Identifiant</dt><dd><code>{event.uuid}</code></dd>
+            <dt>Date</dt><dd>{event.date}</dd>
+            <dt>Menace</dt><dd>{THREAT_LEVEL_LABELS[event.threat_level_id] ?? '—'}</dd>
+            <dt>Analyse</dt><dd>{ANALYSIS_LABELS[event.analysis] ?? '—'}</dd>
+            <dt>Publié dans MISP</dt><dd>{event.published ? 'Oui' : 'Non'}</dd>
+            <dt>Source</dt><dd>{event.source.creator_org ?? '—'}{event.source.owner_org && event.source.owner_org !== event.source.creator_org ? ` (détenu par ${event.source.owner_org})` : ''}</dd>
+            <dt>Restrictions</dt><dd data-testid="event-restrictions">{restrictionSummary(event.restrictions)}{event.restrictions.sharing_group && <> · groupe « {event.restrictions.sharing_group} »</>}</dd>
+            <dt>Étiquettes</dt><dd>{event.tags.length ? event.tags.map((t) => <code key={t}>{t}</code>).reduce((a, b) => [a, ' ', b]) : '—'}</dd>
+          </dl>
+          <EventContext context={event.context} />
+          {canEnrich && event.editable && <EnrichmentForm uuid={event.uuid} onEnriched={() => setVersion((n) => n + 1)} />}
+          {canEnrich && !event.editable && <p className="note">Événement reçu d’une autre organisation : il ne peut pas être enrichi ici.</p>}
+          <h3>Attributs ({event.attribute_count})</h3>
+          {event.attributes_truncated && <p className="note">Seuls les {event.attributes.length} premiers attributs sont affichés.</p>}
+          {event.attributes.length === 0 ? <p className="note">Aucun attribut.</p> : (
+            <div className="table-wrap">
+              <table className="attributes" data-testid="event-attributes">
+                <thead><tr><th>Type</th><th>Valeur</th><th>Catégorie</th><th>IDS</th><th>Diffusion</th><th>Commentaire</th></tr></thead>
+                <tbody>
+                  {event.attributes.map((a) => (
+                    <tr key={a.uuid}>
+                      <td><code>{a.type}</code>{a.object && <span className="note small"> ({a.object})</span>}</td>
+                      <td className="value">{a.value}</td>
+                      <td>{a.category ?? '—'}</td>
+                      <td>{a.to_ids ? 'Oui' : 'Non'}</td>
+                      <td>{a.distribution !== null ? (DISTRIBUTION_LABELS[a.distribution] ?? a.distribution) : '—'}</td>
+                      <td>{a.comment ?? ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -568,9 +990,204 @@ function DecisionForm({ detail, onDecided }) {
   );
 }
 
+// ------------------------------------------------------------------ collaborateurs (US-016)
+// Le jeton d'invitation est lu une fois dans le fragment puis retiré de la barre d'adresse et de l'historique.
+const INITIAL_ACTIVATION_TOKEN = readActivationToken(window.location.hash);
+if (window.location.hash.startsWith('#activation=')) {
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+}
+
+function ActivationForm({ org, token, onDone }) {
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState(null);
+  const [activated, setActivated] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    setError(null);
+    if (password !== confirm) {
+      setError('Les deux saisies diffèrent.');
+      return;
+    }
+    setBusy(true);
+    const body = JSON.stringify({ token, password });
+    setPassword('');
+    setConfirm('');
+    try {
+      const res = await api(ACTIVATIONS_PATH, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+      if (res.status === 200) setActivated(await res.json());
+      else setError(describeActivationProblem(res.status, await problemOf(res), res.headers.get('Retry-After')));
+    } catch {
+      setError('Passerelle injoignable.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (activated) {
+    return (
+      <section className="panel" data-testid="activation-done">
+        <h2>Compte activé</h2>
+        <p className="success" role="status">
+          Votre compte <strong>{activated.username}</strong> ({ROLE_LABELS[activated.role]}) est actif
+          dans {activated.org_name}. Connectez-vous avec cet identifiant.
+        </p>
+        <button type="button" className="secondary" onClick={onDone}>Aller à la connexion</button>
+      </section>
+    );
+  }
+
+  return (
+    <section className="panel">
+      <h2>Activer mon compte</h2>
+      <p className="note">Organisation : <strong>{org}</strong>. Choisissez votre mot de passe (12 caractères minimum).
+        Ce lien ne fonctionne qu’une fois.</p>
+      <form onSubmit={submit} className="login" aria-label="Activation du compte">
+        <label>Mot de passe<input type="password" autoComplete="new-password" required minLength={12} maxLength={256}
+                                  value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+        <label>Confirmer<input type="password" autoComplete="new-password" required minLength={12} maxLength={256}
+                               value={confirm} onChange={(e) => setConfirm(e.target.value)} /></label>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button type="submit" disabled={busy}>{busy ? 'Activation…' : 'Activer mon compte'}</button>
+      </form>
+    </section>
+  );
+}
+
+function InvitationNotice({ username, invitation, onClose }) {
+  const link = activationLink(window.location.origin, invitation.token);
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+  return (
+    <div className="invitation" data-testid="invitation">
+      <p>Lien d’activation de <strong>{username}</strong>, valable jusqu’au{' '}
+        {new Date(invitation.expires_at).toLocaleString('fr-FR')} et utilisable une seule fois :</p>
+      <textarea readOnly rows={2} value={link} onFocus={(e) => e.target.select()} />
+      <div className="toolbar">
+        <button type="button" onClick={copy}>{copied ? 'Copié' : 'Copier le lien'}</button>
+        <button type="button" className="secondary" onClick={onClose}>J’ai remis le lien</button>
+      </div>
+      <p className="error" role="alert">Remettez ce lien en main propre ou par un canal interne : il ne sera plus affiché.</p>
+    </div>
+  );
+}
+
+function Collaborators({ session }) {
+  const [users, setUsers] = useState(null);
+  const [error, setError] = useState(null);
+  const [form, setForm] = useState({ username: '', role: 'reader' });
+  const [invitation, setInvitation] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(() => {
+    api(USERS_PATH)
+      .then(async (res) => (res.status === 200 ? setUsers((await res.json()).items)
+        : setError(describeUsersProblem(res.status, await problemOf(res)))))
+      .catch(() => setError('Passerelle injoignable.'));
+  }, []);
+  useEffect(load, [load]);
+
+  async function call(url, options, onOk) {
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await api(url, { ...options, headers: { 'Content-Type': 'application/json' } });
+      if (res.status === 200 || res.status === 201) onOk(await res.json());
+      else setError(describeUsersProblem(res.status, await problemOf(res)));
+    } catch {
+      setError('Passerelle injoignable.');
+    } finally {
+      setBusy(false);
+      load();
+    }
+  }
+
+  function create(event) {
+    event.preventDefault();
+    const problem = usernameError(form.username);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    const body = { username: normalizeUsername(form.username), role: form.role };
+    call(USERS_PATH, { method: 'POST', body: JSON.stringify(body) }, (created) => {
+      setInvitation({ username: created.username, invitation: created.invitation });
+      setForm({ username: '', role: 'reader' });
+    });
+  }
+
+  const update = (user, body) => call(`${USERS_PATH}/${user.user_id}`, { method: 'PATCH', body: JSON.stringify(body) }, () => {});
+  const reinvite = (user) => call(`${USERS_PATH}/${user.user_id}/invitation`, { method: 'POST' },
+    (inv) => setInvitation({ username: user.username, invitation: inv }));
+
+  return (
+    <section className="panel" data-testid="collaborators">
+      <h2>Collaborateurs</h2>
+      <form onSubmit={create} className="invite" aria-label="Inviter un collaborateur">
+        <label>Identifiant<input value={form.username} maxLength={64} required
+                                 onChange={(e) => setForm({ ...form, username: e.target.value })} /></label>
+        <label>Rôle
+          <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
+            {ASSIGNABLE_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+          </select>
+        </label>
+        <div className="toolbar"><button type="submit" disabled={busy}>Inviter</button></div>
+      </form>
+      {invitation && <InvitationNotice {...invitation} onClose={() => setInvitation(null)} />}
+      {error && <p className="error" role="alert">{error}</p>}
+      {users && (
+        <ul className="status users" data-testid="collaborators-list">
+          {users.map((user) => {
+            const self = user.user_id === session.user_id;
+            return (
+              <li key={user.user_id}>
+                <span>
+                  <strong>{user.username}</strong>{self && <span className="note small"> (vous)</span>}
+                  <span className="note small">{USER_STATUS_LABELS[user.status]}
+                    {user.invitation_expires_at && <> · jusqu’au {new Date(user.invitation_expires_at).toLocaleString('fr-FR')}</>}
+                  </span>
+                </span>
+                <span className="toolbar">
+                  <select aria-label={`Rôle de ${user.username}`} value={user.role} disabled={self || busy}
+                          onChange={(e) => update(user, { role: e.target.value })}>
+                    {ASSIGNABLE_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+                  </select>
+                  {!self && user.status !== 'disabled' && (
+                    <button type="button" className="secondary" disabled={busy}
+                            onClick={() => update(user, { disabled: true })}>Désactiver</button>
+                  )}
+                  {!self && user.status === 'disabled' && (
+                    <button type="button" className="secondary" disabled={busy}
+                            onClick={() => update(user, { disabled: false })}>Réactiver</button>
+                  )}
+                  {!self && canReinvite(user) && (
+                    <button type="button" className="secondary" disabled={busy}
+                            onClick={() => reinvite(user)}>Nouvelle invitation</button>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function App() {
   const org = hostOrg();
   const [session, setSession] = useState(undefined); // undefined : vérification en cours
+  const [activationToken, setActivationToken] = useState(INITIAL_ACTIVATION_TOKEN);
+  const [created, setCreated] = useState(0); // recharge la liste après une création (US-019)
 
   const reload = useCallback(() => {
     if (!org) return setSession(null);
@@ -585,11 +1202,16 @@ function App() {
       <p className="note">Environnement de développement : aucune donnée CTI ni blockchain réelle.</p>
       {!org && <OrgChooser />}
       {org && session === undefined && <p>Vérification de la session…</p>}
-      {org && session === null && <LoginForm org={org} onLoggedIn={reload} />}
+      {org && activationToken && (
+        <ActivationForm org={org} token={activationToken} onDone={() => setActivationToken(null)} />
+      )}
+      {org && !activationToken && session === null && <LoginForm org={org} onLoggedIn={reload} />}
       {org === COORDINATOR_ORG && session === null && <MembershipRequestForm />}
       {org === COORDINATOR_ORG && session === null && <MembershipTracking />}
       {org && session && <UserSpace session={session} onLoggedOut={() => setSession(null)} />}
       {org && session && can(session.role, 'getProvisionedEncryptionKey') && <DirectoryPanel api={api} />}
+      {org && session && can(session.role, 'createEvent') && <CreateEventForm onCreated={() => setCreated((n) => n + 1)} />}
+      {org && session && can(session.role, 'listEvents') && <EventsBrowser refresh={created} canEnrich={can(session.role, 'enrichEvent')} />}
       {org && session && can(session.role, 'listMembershipRequests') && <MembershipQueue />}
       <StatusPanel />
     </main>

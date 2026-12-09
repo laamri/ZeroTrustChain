@@ -48,6 +48,17 @@ docker compose exec gateway-org-a python -m app.accounts list
 
 `seed-demo` crée les comptes de [fixtures/demo-users.json](fixtures/demo-users.json) qui n'existent pas encore, avec des mots de passe aléatoires affichés **une seule fois**. `create` demande le mot de passe en saisie masquée (ou `--password-stdin`). `disable` / `enable` désactivent ou réactivent un compte ; la désactivation révoque ses sessions. Le rôle `coordinator` n'est accepté que sur l'instance de gouvernance (`ORG_KIND=governance`), qui n'accepte que lui.
 
+### Collaborateurs depuis l'interface (US-016)
+
+L'administrateur de l'organisation (`org_admin`) gère ses collaborateurs dans l'écran « Collaborateurs » ([app/collaborators.py](app/collaborators.py)) :
+
+- **Inviter** (`POST /api/v1/auth/users`) crée un compte inactif (lecteur, analyste ou admin-org ; jamais coordinateur) et affiche une seule fois un lien `/#activation=<jeton>`. Le jeton (256 bits) n'est stocké qu'en SHA-256, sert une fois et expire après `ACTIVATION_TTL_SECONDS` (24 h par défaut, de 15 min à 7 j). En laboratoire, le lien est remis localement : aucun e-mail n'est envoyé.
+- **Activer** (`POST /api/v1/auth/activations`, anonyme) : le collaborateur choisit son mot de passe (même politique et même limitation des essais que la connexion). Jeton inconnu, expiré, annulé ou déjà utilisé : même refus 401.
+- **Changer le rôle ou désactiver** (`PATCH /api/v1/auth/users/{user_id}`) révoque immédiatement les sessions ouvertes du compte ; désactiver annule aussi l'invitation en cours. Un administrateur ne modifie pas son propre compte.
+- **Nouvelle invitation** (`POST /api/v1/auth/users/{user_id}/invitation`) pour un compte jamais activé ; l'ancien lien devient invalide.
+
+Chaque passerelle n'a que les comptes de son organisation : un compte d'une autre organisation est introuvable (404) et une session d'une autre organisation est refusée (401).
+
 ## Tests sans Docker
 
 ```powershell

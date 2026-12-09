@@ -50,8 +50,13 @@ Routes de santé : `GET /internal/{gateway,cti,sharing,chain}/health` renvoient 
 | `GET /api/v1/cti/events` | **cti** | cti.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `POST /api/v1/cti/events` | **cti** | cti.openapi.yaml | contributor, org_admin | navigateur via passerelle |
 | `GET /api/v1/cti/events/{event_uuid}` | **cti** | cti.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
+| `POST /api/v1/cti/events/{event_uuid}/enrichments` | **cti** | cti.openapi.yaml | contributor, org_admin | navigateur via passerelle |
+| `GET /api/v1/cti/attack-techniques` | **cti** | cti.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `POST /internal/cti/filtered-events` | **cti** | cti.openapi.yaml | service:sharing | interne |
 | `POST /internal/cti/misp-imports` | **cti** | cti.openapi.yaml | service:sharing | interne |
+| `GET /api/v1/cti/misp/config` | **cti** | cti.openapi.yaml | org_admin | navigateur via passerelle (configuration non secrète) |
+| `PUT /api/v1/cti/misp/config` | **cti** | cti.openapi.yaml | org_admin | navigateur via passerelle (URL + référence de secret) |
+| `POST /api/v1/cti/misp/diagnostic` | **cti** | cti.openapi.yaml | org_admin | navigateur via passerelle (diagnostic assaini) |
 | `GET /internal/cti/health` | **cti** | cti.openapi.yaml | service:* | interne |
 | `GET /exchange/v1/publications/{publication_id}/versions/{version}/package` | **sharing** | exchange.openapi.yaml | org:recipient | inter-org |
 | `GET /exchange/v1/publications/{publication_id}/versions/{version}/key-envelope` | **sharing** | exchange.openapi.yaml | org:recipient | inter-org |
@@ -60,6 +65,9 @@ Routes de santé : `GET /internal/{gateway,cti,sharing,chain}/health` renvoient 
 | `GET /api/v1/auth/session` | **gateway** | gateway.openapi.yaml | reader, contributor, org_admin, coordinator | navigateur |
 | `POST /api/v1/auth/users` | **gateway** | gateway.openapi.yaml | org_admin | navigateur |
 | `PATCH /api/v1/auth/users/{user_id}` | **gateway** | gateway.openapi.yaml | org_admin | navigateur |
+| `GET /api/v1/auth/users` | **gateway** | gateway.openapi.yaml | org_admin | navigateur |
+| `POST /api/v1/auth/users/{user_id}/invitation` | **gateway** | gateway.openapi.yaml | org_admin | navigateur (lien remis localement) |
+| `POST /api/v1/auth/activations` | **gateway** | gateway.openapi.yaml | anonymous | navigateur (jeton d'invitation) |
 | `GET /internal/gateway/health` | **gateway** | gateway.openapi.yaml | service:* | interne |
 | `POST /api/v1/sharing/drafts` | **sharing** | sharing.openapi.yaml | contributor, org_admin | navigateur via passerelle |
 | `GET /api/v1/sharing/drafts/{draft_id}` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |

@@ -22,17 +22,25 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | blockchain | GET | `/internal/chain/health` | — | — | — | — | service:* |
 | blockchain | POST | `/internal/chain/transactions` | — | — | — | — | service:sharing, service:admin |
 | blockchain | GET | `/internal/chain/transactions/{operation_id}` | — | — | — | — | service:sharing, service:admin |
+| cti | GET | `/api/v1/cti/attack-techniques` | — | ✅ | ✅ | ✅ |  |
 | cti | GET | `/api/v1/cti/events` | — | ✅ | ✅ | ✅ |  |
 | cti | POST | `/api/v1/cti/events` | — | ✅ | ✅ | — |  |
 | cti | GET | `/api/v1/cti/events/{event_uuid}` | — | ✅ | ✅ | ✅ |  |
+| cti | POST | `/api/v1/cti/events/{event_uuid}/enrichments` | — | ✅ | ✅ | — |  |
+| cti | GET | `/api/v1/cti/misp/config` | — | ✅ | — | — |  |
+| cti | PUT | `/api/v1/cti/misp/config` | — | ✅ | — | — |  |
+| cti | POST | `/api/v1/cti/misp/diagnostic` | — | ✅ | — | — |  |
 | cti | POST | `/internal/cti/filtered-events` | — | — | — | — | service:sharing |
 | cti | GET | `/internal/cti/health` | — | — | — | — | service:* |
 | cti | POST | `/internal/cti/misp-imports` | — | — | — | — | service:sharing |
+| gateway | POST | `/api/v1/auth/activations` | — | — | — | — | anonymous |
 | gateway | POST | `/api/v1/auth/login` | — | — | — | — | anonymous |
 | gateway | POST | `/api/v1/auth/logout` | ✅ | ✅ | ✅ | ✅ |  |
 | gateway | GET | `/api/v1/auth/session` | ✅ | ✅ | ✅ | ✅ |  |
+| gateway | GET | `/api/v1/auth/users` | — | ✅ | — | — |  |
 | gateway | POST | `/api/v1/auth/users` | — | ✅ | — | — |  |
 | gateway | PATCH | `/api/v1/auth/users/{user_id}` | — | ✅ | — | — |  |
+| gateway | POST | `/api/v1/auth/users/{user_id}/invitation` | — | ✅ | — | — |  |
 | gateway | GET | `/internal/gateway/health` | — | — | — | — | service:* |
 | sharing | POST | `/api/v1/sharing/assessments` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/api/v1/sharing/catalog` | — | ✅ | ✅ | ✅ |  |

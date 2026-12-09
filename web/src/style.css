@@ -42,3 +42,36 @@ details.history li { margin: .2rem 0; word-break: break-all; }
 .public-key { display: grid; gap: .5rem; margin: 1rem 0; }
 .public-key textarea { width: 100%; box-sizing: border-box; font: .8rem monospace; padding: .75rem; border: 1px solid #c9d1e1; border-radius: 8px; }
 @media (max-width: 620px) { .directory dl.identity { grid-template-columns: 1fr; gap: .3rem; } }
+/* US-018 : événements du MISP local */
+form.filters { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: .75rem; align-items: end; margin-bottom: 1rem; }
+form.filters label { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; }
+form.filters input, form.filters select { font: inherit; padding: .5rem .6rem; border: 1px solid #c9d1e1; border-radius: 8px; min-width: 0; }
+form.filters .toolbar { grid-column: 1 / -1; }
+ul.events li { align-items: center; gap: 1rem; }
+ul.events li > span { display: grid; gap: .2rem; }
+ul.events li.selected { background: #eef3fd; }
+.event-detail { margin-top: 1.25rem; padding: 1rem; border: 1px solid #e3e7ef; border-radius: 12px; }
+.table-wrap { overflow-x: auto; }
+table.attributes { width: 100%; border-collapse: collapse; font-size: .85rem; }
+table.attributes th, table.attributes td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid #e3e7ef; vertical-align: top; }
+table.attributes td.value { font-family: monospace; word-break: break-all; }
+@media (max-width: 640px) { form.filters { grid-template-columns: 1fr; } }
+
+/* Création d'un événement local (US-019) */
+form.create-event { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; align-items: start; }
+form.create-event label { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; }
+form.create-event input, form.create-event select, form.create-event textarea { font: inherit; padding: .5rem .6rem; border: 1px solid #c9d1e1; border-radius: 8px; min-width: 0; }
+form.create-event .wide { grid-column: 1 / -1; }
+form.create-event fieldset { border: 1px solid #dde3ee; border-radius: 10px; padding: .75rem; display: grid; gap: .5rem; }
+form.create-event legend { font-weight: 600; padding: 0 .3rem; }
+.ioc-row { display: grid; grid-template-columns: 9rem 2fr 1.4fr auto; gap: .5rem; align-items: center; }
+.ioc-row .error { grid-column: 1 / -1; }
+.ioc-row input[aria-invalid="true"] { border-color: #a12020; }
+.error.small { font-size: .82rem; padding: .25rem .5rem; }
+@media (max-width: 720px) { form.create-event, .ioc-row { grid-template-columns: 1fr; } }
+/* Contexte et enrichissement (US-034) */
+.event-context { margin: 1rem 0; }
+.note.warn { color: #7a4b00; background: #fff4dc; padding: .4rem .6rem; border-radius: 8px; }
+ul.context-list { margin: .4rem 0; padding-left: 1.2rem; display: grid; gap: .25rem; }
+form.enrich { margin: 1rem 0; padding: .75rem; border: 1px solid #dde3ee; border-radius: 10px; }
+form.enrich h3 { margin: 0; }
