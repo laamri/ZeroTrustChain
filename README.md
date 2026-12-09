@@ -1,10 +1,10 @@
 # ZeroTrustChain
 
-Partage de renseignements sur les menaces entre organisations : MISP pour les renseignements, registre Ethereum permissionné pour les preuves. Cadrage et état de l'art : [Docs/README.md](Docs/README.md). Contrats d'interface : [Docs/contracts/v1](Docs/contracts/v1/README.md).
+Partage de renseignements sur les menaces entre organisations : MISP pour les renseignements, registre Ethereum permissionné pour les preuves. Cadrage et état de l'art : [Docs/README.md](Docs/README.md). Contrats d'interface : [Docs/contracts/v1/README.md](Docs/contracts/v1/README.md).
 
 Suivi des user stories, statuts Jira relevés et preuves de vérification : [backlog et suivi des changements](Docs/tracking/backlog.md).
 
-Pour reprendre le travail après la fusion du registre : [passation US-006 et US-007](Docs/tracking/team-handoff-us006-us007.md). Le [guide du registre](contracts/README.md) décrit l'installation, la compilation, les tests et la démonstration locale.
+Pour reprendre le travail après la fusion du registre : [passation US-006 et US-007](Docs/tracking/team-handoff-us006-us007.md). Le [guide des registres](contracts/README.md) décrit l'installation, la compilation, les tests et la démonstration locale.
 
 ## Démarrer l'environnement de développement (US-002)
 
@@ -61,7 +61,7 @@ python scripts/e2e_auth.py --org org-a --username analyste-a --disabled-username
 
 ### Rôles et isolation (US-009)
 
-Après connexion, l'espace n'affiche que les actions permises par la [matrice des rôles](Docs/contracts/v1/role-matrix.md). Ce masquage n'est pas une protection : chaque service refuse lui-même une action interdite (403 `ROLE_FORBIDDEN`), via la bibliothèque partagée [libs/ztc_auth](libs/ztc_auth/README.md). Rôles : `coordinator`, `org_admin`, `contributor` (« analyste »), `reader`.
+Après connexion, l'espace n'affiche que les actions permises par la [matrice des rôles](Docs/contracts/v1/role-matrix.md). Ce masquage n'est pas une protection : chaque service refuse lui-même une action interdite (403 `ROLE_FORBIDDEN`), via la bibliothèque partagée [ztc_auth](libs/ztc_auth/README.md). Rôles : `coordinator`, `org_admin`, `contributor` (« analyste »), `reader`.
 
 ```powershell
 python scripts/e2e_roles.py --reader lecteur-a --contributor analyste-a --admin admin-a
@@ -111,9 +111,9 @@ docker compose stop sharing-org-a
 docker compose start sharing-org-a
 ```
 
-### Déployer les contrats du socle sur Besu (US-012, préparation)
+### Déployer le socle sur Besu (US-012)
 
-Voir [tools/chain/README.md](tools/chain/README.md) : `deploy` écrit le manifeste, `check` le relit sans clé. PublicationRegistry y est un substitut de test tant que US-011 n'est pas livré.
+Voir [tools/chain/README.md](tools/chain/README.md) : `deploy` déploie désormais les vrais contrats `OrganizationRegistry` et `PublicationRegistry`, puis écrit le manifeste ; `check` le relit sans clé.
 
 ### Arrêter
 
@@ -137,7 +137,7 @@ docker compose logs --tail=50
 | sharing | [services/sharing](services/sharing) | 8002 | `/internal/sharing/health` | `/api/v1/sharing`, `/exchange/v1`, `/internal/sharing` |
 | blockchain | [services/blockchain](services/blockchain) | 8003 | `/internal/chain/health` | `/api/v1/chain`, `/internal/chain` |
 | gateway (passerelle d'organisation) | [services/gateway](services/gateway) | 8000 | `/internal/gateway/health` | `/api/v1/auth`, `/internal/gateway` |
-| point d'entrée Nginx (`gateway`) | [infra/gateway](infra/gateway/nginx.conf) | 8080 | `/status/gateway` | `/status/<org>/<service>` (développement) ; `/api/*` relayé selon l'hôte `org-x.localhost` |
+| point d'entrée Nginx (`gateway`) | [infra/gateway/nginx.conf](infra/gateway/nginx.conf) | 8080 | `/status/gateway` | `/status/<org>/<service>` (développement) ; `/api/*` relayé selon l'hôte `org-x.localhost` |
 | front | [web](web) | 5173 | — | — |
 
 ## Séparation des organisations
@@ -162,5 +162,5 @@ docker compose logs --tail=50
 | `config/` | Paramètres d'exemple par organisation (A, B et D coordinateur) |
 | `scripts/` | CI locale, chargement MISP, vérification de bout en bout de l'authentification |
 | `tools/contracts/` | Validation des contrats (`make contracts-check`) |
-| `tools/chain/` | deploy-core : déploiement des contrats du socle et manifeste (US-012, préparation) |
+| `tools/chain/` | deploy-core : déploiement des contrats du socle et manifeste (US-012) |
 | `libs/ztc_chain/` | Manifeste de déploiement et contrôles de compatibilité de chaîne, partagés |
