@@ -1,0 +1,9 @@
+{
+  "dataset": "mitre-attack-enterprise",
+  "version": "15.1",
+  "revision": 1,
+  "techniques": {
+    "T1566": "Phishing",
+    "T1566.002": "Spearphishing Link"
+  }
+}
