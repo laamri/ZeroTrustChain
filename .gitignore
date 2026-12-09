@@ -32,6 +32,8 @@ dist/
 
 # Données locales
 data/
+# Référentiel ATT&CK embarqué par le service CTI (US-034) : code, pas donnée locale.
+!services/cti/app/data/
 *.sqlite3
 *.db
 
