@@ -78,6 +78,12 @@ Adresses en minuscules ; empreinte = `0x` + SHA-256 du dossier déposé en JSON 
 
 C'est le **seul** usage de la clé de transaction hors transaction. Elle n'authentifie jamais une requête entre organisations : D7 et D8 (Ed25519) restent inchangées. La preuve ne remplace pas le contrôle des justificatifs légaux, attesté séparément par le coordinateur.
 
+### D14. Déclaration initiale depuis une session locale (intégration US-020)
+
+La Gateway émet deux jetons courts distincts à partir de la même session `org_admin` : audience `ztc:sharing` pour l'autorisation locale et audience `ztc:admin` pour la délégation au coordinateur. Cette dernière n'est produite que pour la commande de déclaration ; aucun en-tête de délégation fourni par le navigateur n'est relayé. Sharing vérifie l'égalité utilisateur/organisation/rôle, puis signe la requête ADR-001 avec sa clé privée de requêtes, conservée localement.
+
+La clé privée Ed25519 de **signature des jetons Gateway** est propre à la Gateway et distincte de la clé Ed25519 de **signature des requêtes** de D7. Seule sa clé publique, vérifiée par procédure administrative indépendante, est enrôlée au coordinateur. La signature du compte de D13 ne sert pas à cet enrôlement. Le raccord interne entre membership et annuaire passe par `approved_admission(org_id)` et une source locale validée ; les contrôles du registre restent obligatoires. Procédure et points de coordination : [intégration US-020](../contracts/public-key-directory/integration.md).
+
 ## Frontières de confiance (à relire)
 
 ```

@@ -1,0 +1,75 @@
+# Explicit operator configuration; never rewrites US-005 manifests, accounts or sessions.
+# docker compose --env-file <operator.env> -f compose.yaml -f compose.directory-integration.yaml up -d --build
+services:
+  gateway-org-a:
+    environment: {ORG_ID: "${ADMITTED_ORG_A_ID:?admitted A identity required}"}
+  cti-org-a:
+    environment: {ORG_ID: "${ADMITTED_ORG_A_ID:?admitted A identity required}"}
+  blockchain-org-a:
+    environment: {ORG_ID: "${ADMITTED_ORG_A_ID:?admitted A identity required}"}
+  sharing-org-a:
+    environment:
+      ORG_ID: "${ADMITTED_ORG_A_ID:?admitted A identity required}"
+      DIRECTORY_URL: https://admin-org-d:8444
+      DIRECTORY_CA_FILE: /run/ztc/directory-ca/ca.pem
+      DIRECTORY_COORDINATOR_ORG_ID: "${DIRECTORY_COORDINATOR_ORG_ID:?coordinator identity required}"
+      DIRECTORY_IDENTITY_FILE: /run/ztc/directory-binding.json
+      DIRECTORY_KEY_MANIFEST_FILE: /run/ztc/key-manifest.json
+      DIRECTORY_RSA_PUBLIC_FILE: /run/ztc/encryption-public.pem
+      DIRECTORY_REQUEST_SIGNING_KEY_FILE: /run/ztc/request-signing-private.pem
+      CHAIN_ID: "${CHAIN_ID:-20261}"
+    volumes:
+      - admin-org-d-ca:/run/ztc/directory-ca:ro
+      - "${DIRECTORY_ORG_A_IDENTITY_FILE:?A binding required}:/run/ztc/directory-binding.json:ro"
+      - "${ORG_A_SECRETS_DIR:?A secrets directory required}/manifest.json:/run/ztc/key-manifest.json:ro"
+      - "${ORG_A_SECRETS_DIR}/public/encryption_public.pem:/run/ztc/encryption-public.pem:ro"
+      - "${ORG_A_SECRETS_DIR}/private/request_signing_private.pem:/run/ztc/request-signing-private.pem:ro"
+    networks: [org-a, directory-a]
+  gateway-org-b:
+    environment: {ORG_ID: "${ADMITTED_ORG_B_ID:?admitted B identity required}"}
+  cti-org-b:
+    environment: {ORG_ID: "${ADMITTED_ORG_B_ID:?admitted B identity required}"}
+  blockchain-org-b:
+    environment: {ORG_ID: "${ADMITTED_ORG_B_ID:?admitted B identity required}"}
+  sharing-org-b:
+    environment:
+      ORG_ID: "${ADMITTED_ORG_B_ID:?admitted B identity required}"
+      DIRECTORY_URL: https://admin-org-d:8444
+      DIRECTORY_CA_FILE: /run/ztc/directory-ca/ca.pem
+      DIRECTORY_COORDINATOR_ORG_ID: "${DIRECTORY_COORDINATOR_ORG_ID:?coordinator identity required}"
+      DIRECTORY_IDENTITY_FILE: /run/ztc/directory-binding.json
+      DIRECTORY_KEY_MANIFEST_FILE: /run/ztc/key-manifest.json
+      DIRECTORY_RSA_PUBLIC_FILE: /run/ztc/encryption-public.pem
+      DIRECTORY_REQUEST_SIGNING_KEY_FILE: /run/ztc/request-signing-private.pem
+      CHAIN_ID: "${CHAIN_ID:-20261}"
+    volumes:
+      - admin-org-d-ca:/run/ztc/directory-ca:ro
+      - "${DIRECTORY_ORG_B_IDENTITY_FILE:?B binding required}:/run/ztc/directory-binding.json:ro"
+      - "${ORG_B_SECRETS_DIR:?B secrets directory required}/manifest.json:/run/ztc/key-manifest.json:ro"
+      - "${ORG_B_SECRETS_DIR}/public/encryption_public.pem:/run/ztc/encryption-public.pem:ro"
+      - "${ORG_B_SECRETS_DIR}/private/request_signing_private.pem:/run/ztc/request-signing-private.pem:ro"
+    networks: [org-b, directory-b]
+  admin-org-d:
+    environment:
+      ORG_ID: "${DIRECTORY_COORDINATOR_ORG_ID:?coordinator identity required}"
+      CHAIN_ID: "${CHAIN_ID:-20261}"
+      CHAIN_RPC_URL: "${DIRECTORY_CHAIN_RPC_URL:?reachable Besu RPC required}"
+      CHAIN_MANIFEST_FILE: /run/ztc/chain/core.json
+    volumes:
+      - "${DIRECTORY_CHAIN_DIR:?deployment manifest directory required}:/run/ztc/chain:ro"
+    networks: [org-d, directory-a, directory-b]
+  blockchain-org-d:
+    environment:
+      ORG_ID: "${DIRECTORY_COORDINATOR_ORG_ID:?coordinator identity required}"
+      CHAIN_ID: "${CHAIN_ID:-20261}"
+      CHAIN_RPC_URL: "${DIRECTORY_CHAIN_RPC_URL:?reachable Besu RPC required}"
+      CHAIN_MANIFEST_FILE: /run/ztc/chain/core.json
+      GOVERNANCE_KEY_FILE: /run/ztc/governance.key
+    volumes:
+      - "${DIRECTORY_CHAIN_DIR}:/run/ztc/chain:ro"
+      - "${DIRECTORY_GOVERNANCE_KEY_FILE:?governance key file required}:/run/ztc/governance.key:ro"
+  gateway-org-d:
+    environment: {ORG_ID: "${DIRECTORY_COORDINATOR_ORG_ID:?coordinator identity required}"}
+networks:
+  directory-a: {internal: true}
+  directory-b: {internal: true}

@@ -309,6 +309,35 @@
       ]
     },
     {
+      "operation_id": "getProvisionedEncryptionKey",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/directory/encryption-key",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "publishProvisionedEncryptionKey",
+      "service": "sharing",
+      "method": "POST",
+      "path": "/api/v1/sharing/directory/encryption-key",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "readDirectoryEncryptionKey",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/directory/organizations/{org_id}/encryption-keys/{kid}",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
       "operation_id": "createDraft",
       "service": "sharing",
       "method": "POST",

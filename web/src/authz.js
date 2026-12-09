@@ -10,6 +10,7 @@ export function makeCan(matrix) {
 
 // Actions métier présentées dans l'espace utilisateur (routes du contrat exposées au navigateur).
 export const ACTIONS = [
+  { id: 'publishProvisionedEncryptionKey', label: 'Déclarer ma clé publique de chiffrement' },
   { id: 'listEvents', label: 'Consulter les événements CTI' },
   { id: 'createEvent', label: 'Créer un événement CTI' },
   { id: 'listCatalog', label: 'Consulter le catalogue partagé' },

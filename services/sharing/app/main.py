@@ -1,5 +1,5 @@
-"""Squelette du service sharing : route de santé, aucune logique métier ;
-toutes les autres routes passent par le contrôle d'accès commun (libs/ztc_auth).
+"""Service sharing : stockage privé et raccord signé à l'annuaire des clés publiques.
+Toutes les routes métier passent par le contrôle d'accès commun (libs/ztc_auth).
 
 Préfixes réservés à ce service (Docs/contracts/v1/api-owners.md) :
 /api/v1/sharing, /exchange/v1 et /internal/sharing. Les routes métier arrivent avec leurs stories.
@@ -11,11 +11,12 @@ from ztc_auth import install_service_authz
 
 from app.config import SERVICE_NAME, load_settings
 from app.storage import PacketStore
+from app.directory import DirectoryClient, register as register_directory
 
 HEALTH_PATH = "/internal/sharing/health"
 
 
-def create_app() -> FastAPI:
+def create_app(*, directory_transport=None) -> FastAPI:
     settings = load_settings()  # lève ConfigError : le conteneur s'arrête au lieu de tourner mal configuré
     app = FastAPI(title=f"ZeroTrustChain {SERVICE_NAME}", docs_url=None, redoc_url=None, openapi_url=None)
     # Middleware partagé (US-009) : jeton de service de la passerelle de l'organisation, rôles
@@ -25,6 +26,16 @@ def create_app() -> FastAPI:
     # Au démarrage, les écritures interrompues sont effacées : elles n'ont jamais été disponibles.
     app.state.packet_store = PacketStore(settings.data_dir)
     app.state.packet_store.recover()
+    app.state.directory = DirectoryClient(settings, transport=directory_transport)
+    register_directory(app, app.state.directory)
+
+    @app.middleware("http")
+    async def directory_headers(request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith("/api/v1/sharing/directory"):
+            response.headers["Cache-Control"] = "no-store"
+            response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
 
     @app.get(HEALTH_PATH)
     def health() -> dict[str, str]:

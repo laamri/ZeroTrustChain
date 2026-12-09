@@ -1,5 +1,7 @@
 # Service gateway (passerelle d'organisation)
 
+US-020 : pour `publishProvisionedEncryptionKey` seulement, la passerelle émet depuis la session `org_admin` un jeton `ztc:sharing` et une délégation distincte `ztc:admin`. L'en-tête `X-ZTC-Admin-Delegation` reçu du navigateur est supprimé par l'allowlist ; la valeur transmise est générée côté serveur. Les jetons ne sont jamais rendus au navigateur. Voir [la procédure d'intégration](../../Docs/contracts/public-key-directory/integration.md).
+
 Connexion, session et déconnexion des utilisateurs locaux d'une organisation (US-008). Une instance par organisation : `gateway-org-a`, `gateway-org-b`, et `gateway-org-d` pour le coordinateur. Chaque instance a ses propres comptes, sessions et clés.
 
 | | |

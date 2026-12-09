@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-09",
+  "phase": "delivery preparation",
+  "candidate_files": 445,
+  "changed_candidate_files": 62,
+  "actual_private_files_compared": 25,
+  "protected_logs_scanned": 8,
+  "actual_secret_occurrences_in_candidates": 0,
+  "actual_secret_occurrences_in_logs": 0,
+  "jwt_or_private_pem_occurrences_in_changed_candidates": 0,
+  "jwt_or_private_pem_occurrences_in_logs": 0,
+  "forbidden_temporary_key_database_or_operator_files": [],
+  "configuration_example_contains_only_empty_values_and_public_chain_id": true,
+  "matched_files": [],
+  "matched_logs": [],
+  "private_values_exported": false,
+  "git_diff_check": "passed",
+  "real_index_unchanged_and_empty": true,
+  "unchanged_scopes": [
+    "services/admin/app/membership",
+    "services/blockchain",
+    "services/cti",
+    "tools/secrets",
+    "contracts",
+    "libs/ztc_auth"
+  ],
+  "preservation": {
+    "fixed_private_and_configuration_files_checked": 84,
+    "all_unchanged": true,
+    "blockchain_data_kept_running": true
+  },
+  "scanner_limit": "Known actual local keys, credentials, tracking tokens; JWT/PEM and forbidden file classes; repository generic scanner passed 108/108. Existing TEST-ONLY fixtures remain outside this diff.",
+  "utf16_evidence_files_normalized_and_scanned": 1,
+  "utf16_evidence_secret_occurrences": 0,
+  "accepted_utf16_journal_bytes_preserved": true
+}

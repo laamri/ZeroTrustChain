@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
+import DirectoryPanel from './DirectoryPanel.jsx';
 import { MATRIX_VERSION, can, visibleActions } from './roles.js';
 import {
   MEMBERSHIP_PATH, STATUS_LABELS, TX_STATE_LABELS, accountProofRequests, buildDecision, buildMembershipRequest,
@@ -588,6 +589,7 @@ function App() {
       {org === COORDINATOR_ORG && session === null && <MembershipRequestForm />}
       {org === COORDINATOR_ORG && session === null && <MembershipTracking />}
       {org && session && <UserSpace session={session} onLoggedOut={() => setSession(null)} />}
+      {org && session && can(session.role, 'getProvisionedEncryptionKey') && <DirectoryPanel api={api} />}
       {org && session && can(session.role, 'listMembershipRequests') && <MembershipQueue />}
       <StatusPanel />
     </main>

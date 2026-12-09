@@ -27,6 +27,18 @@ class DirectoryStore:
                     org_id TEXT NOT NULL, nonce TEXT NOT NULL, expires REAL NOT NULL,
                     PRIMARY KEY(org_id, nonce));
                 CREATE INDEX IF NOT EXISTS nonce_expiry ON directory_nonces(expires);
+                CREATE TABLE IF NOT EXISTS directory_gateway_enrollments (
+                    org_id TEXT PRIMARY KEY, public_key TEXT NOT NULL UNIQUE, record_json TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS directory_gateway_audit (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, record_json TEXT NOT NULL);
+                CREATE TRIGGER IF NOT EXISTS immutable_gateway_update BEFORE UPDATE ON directory_gateway_enrollments
+                    BEGIN SELECT RAISE(ABORT, 'immutable gateway enrollment'); END;
+                CREATE TRIGGER IF NOT EXISTS immutable_gateway_delete BEFORE DELETE ON directory_gateway_enrollments
+                    BEGIN SELECT RAISE(ABORT, 'immutable gateway enrollment'); END;
+                CREATE TRIGGER IF NOT EXISTS immutable_gateway_audit_update BEFORE UPDATE ON directory_gateway_audit
+                    BEGIN SELECT RAISE(ABORT, 'immutable gateway audit'); END;
+                CREATE TRIGGER IF NOT EXISTS immutable_gateway_audit_delete BEFORE DELETE ON directory_gateway_audit
+                    BEGIN SELECT RAISE(ABORT, 'immutable gateway audit'); END;
                 CREATE TRIGGER IF NOT EXISTS immutable_key_update BEFORE UPDATE ON directory_keys
                     BEGIN SELECT RAISE(ABORT, 'immutable directory entry'); END;
                 CREATE TRIGGER IF NOT EXISTS immutable_key_delete BEFORE DELETE ON directory_keys
@@ -99,3 +111,25 @@ class DirectoryStore:
         with self.connection() as db:
             row = db.execute("SELECT entry_json FROM directory_keys WHERE org_id=? AND kid=?", (org_id, kid)).fetchone()
             return json.loads(row["entry_json"]) if row else None
+
+    def gateway_enrollment(self, org_id):
+        with self.connection() as db:
+            row = db.execute("SELECT record_json FROM directory_gateway_enrollments WHERE org_id=?", (org_id,)).fetchone()
+            return json.loads(row[0]) if row else None
+
+    def enroll_gateway(self, record):
+        with self.connection(transaction=True) as db:
+            row = db.execute("SELECT record_json FROM directory_gateway_enrollments WHERE org_id=?",
+                             (record["org_id"],)).fetchone()
+            if row:
+                old = json.loads(row[0])
+                if any(old[name] != record[name] for name in
+                       ("org_id", "org_slug", "publisher_account", "public_key")):
+                    raise ProblemError("CONFLICT", "Gateway enrollment already exists; replacement requires review.")
+                return old, True
+            encoded = json.dumps(record, sort_keys=True)
+            if db.execute("SELECT 1 FROM directory_gateway_enrollments WHERE public_key=?", (record["public_key"],)).fetchone():
+                raise ProblemError("CONFLICT", "Gateway key already enrolled for another organization.")
+            db.execute("INSERT INTO directory_gateway_enrollments VALUES (?,?,?)", (record["org_id"], record["public_key"], encoded))
+            db.execute("INSERT INTO directory_gateway_audit(record_json) VALUES (?)", (encoded,))
+            return record, False

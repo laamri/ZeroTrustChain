@@ -1,6 +1,10 @@
 # Service sharing
 
-Squelette US-002 et premières briques internes du partage, sans route métier : paquet chiffré CTI1 (US-022) et stockage privé atomique (US-024).
+Service US-002, paquet chiffré CTI1 (US-022), stockage privé atomique (US-024) et raccord authentifié à l'annuaire (US-020). Les seules nouvelles routes métier servent les clés publiques ; aucune route ne sert les paquets privés.
+
+## Annuaire authentifié (US-020)
+
+`GET/POST /api/v1/sharing/directory/encryption-key` permet à `org_admin` de consulter puis déclarer la clé provisionnée. `GET /api/v1/sharing/directory/organizations/{org_id}/encryption-keys/{kid}` effectue une lecture signée pour les membres. La Gateway fournit deux audiences distinctes ; sharing conserve la clé privée de requêtes. Les fichiers de liaison, le manifeste et les montages sont décrits dans [la procédure opérateur](../../Docs/contracts/public-key-directory/integration.md). Aucune génération ou migration de clé n'est effectuée au démarrage. Configuration absente : refus explicite des opérations d'annuaire ; les autres fonctionnalités restent disponibles.
 
 | | |
 |---|---|

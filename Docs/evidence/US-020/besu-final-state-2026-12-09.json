@@ -1,0 +1,126 @@
+{
+  "date": "2026-12-09T19:59:22.424865+00:00",
+  "real_besu": true,
+  "compatible_manifest": true,
+  "chain_id": 20261,
+  "genesis_hash": "0x385dc3c2222fd2f3c945e8246f7043535edb4c2678042f3c0a5c244263c8d681",
+  "nodes": {
+    "A": {
+      "chain_id": 20261,
+      "genesis_hash": "0x385dc3c2222fd2f3c945e8246f7043535edb4c2678042f3c0a5c244263c8d681",
+      "block_number": 1194
+    },
+    "B": {
+      "chain_id": 20261,
+      "genesis_hash": "0x385dc3c2222fd2f3c945e8246f7043535edb4c2678042f3c0a5c244263c8d681",
+      "block_number": 1195
+    },
+    "C": {
+      "chain_id": 20261,
+      "genesis_hash": "0x385dc3c2222fd2f3c945e8246f7043535edb4c2678042f3c0a5c244263c8d681",
+      "block_number": 1195
+    },
+    "D": {
+      "chain_id": 20261,
+      "genesis_hash": "0x385dc3c2222fd2f3c945e8246f7043535edb4c2678042f3c0a5c244263c8d681",
+      "block_number": 1195
+    }
+  },
+  "organizations": {
+    "A": {
+      "org_id": "0x34b5c678a7e8373a299629fd18f079755988837edceb493258b45f13c5a8bf6d",
+      "publisher_account": "0x525724D2e6cca41C516E29357467199d55245592",
+      "registry_status": 1
+    },
+    "B": {
+      "org_id": "0xb19b7d187a4f21544759a48f639b950a7d8610b7552ff9c56728b093d01c10d6",
+      "publisher_account": "0x878FD8E7C0ee572c85Dad3170dbd286f8D8a1B85",
+      "registry_status": 1
+    }
+  },
+  "unique_business_transactions": 10,
+  "transactions": [
+    {
+      "kind": "A admission receipt",
+      "tx_hash": "0x51b8dff5b6f99c9aebad6a081de91509e5313970e0d2d297f743af6f0d50cbdd",
+      "block_number": 793,
+      "status": 1,
+      "sender": "0x1668Cd57CA102b1B617446D448519C5c4CF91dC3",
+      "to": "0xdB68Af1B9b70331066fEc9e2252B191Ed3CbE72D"
+    },
+    {
+      "kind": "B admission receipt",
+      "tx_hash": "0x72c526f388985a9358b86395fffd611d48a62fc3397c8dd12d278dc11f5c179c",
+      "block_number": 797,
+      "status": 1,
+      "sender": "0x1668Cd57CA102b1B617446D448519C5c4CF91dC3",
+      "to": "0xdB68Af1B9b70331066fEc9e2252B191Ed3CbE72D"
+    },
+    {
+      "kind": "A suspension receipt",
+      "tx_hash": "0x45b10ecea92e56f76611469402bcb22fd7bff43bd9b39f903b21caf1ce52eb55",
+      "block_number": 842,
+      "status": 1,
+      "sender": "0x1668Cd57CA102b1B617446D448519C5c4CF91dC3",
+      "to": "0xdB68Af1B9b70331066fEc9e2252B191Ed3CbE72D"
+    },
+    {
+      "kind": "A reactivation receipt",
+      "tx_hash": "0xbd4f604b5992b1d459b4dddd8d11d8687a2040fb84a0b1c98a36ef06069e97c6",
+      "block_number": 848,
+      "status": 1,
+      "sender": "0x1668Cd57CA102b1B617446D448519C5c4CF91dC3",
+      "to": "0xdB68Af1B9b70331066fEc9e2252B191Ed3CbE72D"
+    },
+    {
+      "kind": "B suspension receipt",
+      "tx_hash": "0xffe85aec72d4c34abb6538a055153df9f614842cef2ca7e3b9bcb46b7e53220b",
+      "block_number": 855,
+      "status": 1,
+      "sender": "0x1668Cd57CA102b1B617446D448519C5c4CF91dC3",
+      "to": "0xdB68Af1B9b70331066fEc9e2252B191Ed3CbE72D"
+    },
+    {
+      "kind": "B reactivation receipt",
+      "tx_hash": "0x35267498fd7aa17648732f2400af10d1cca9641157c4b12b20172d0b6274eff2",
+      "block_number": 862,
+      "status": 1,
+      "sender": "0x1668Cd57CA102b1B617446D448519C5c4CF91dC3",
+      "to": "0xdB68Af1B9b70331066fEc9e2252B191Ed3CbE72D"
+    },
+    {
+      "kind": "A suspension receipt",
+      "tx_hash": "0xaece682ce190aacd4e8137401ff6978f010c3ae1d5655dbbf7c33c6e9e761e03",
+      "block_number": 1062,
+      "status": 1,
+      "sender": "0x1668Cd57CA102b1B617446D448519C5c4CF91dC3",
+      "to": "0xdB68Af1B9b70331066fEc9e2252B191Ed3CbE72D"
+    },
+    {
+      "kind": "A reactivation receipt",
+      "tx_hash": "0x8c244a4d8efa9b4eea1695ac88c062062dbeeed65d333180fec87c5f8e6f656b",
+      "block_number": 1068,
+      "status": 1,
+      "sender": "0x1668Cd57CA102b1B617446D448519C5c4CF91dC3",
+      "to": "0xdB68Af1B9b70331066fEc9e2252B191Ed3CbE72D"
+    },
+    {
+      "kind": "B suspension receipt",
+      "tx_hash": "0xd5bcfb1e8b8ad056a02f4d8a3904ca3613b38cabef9526be3099074f2e1cb679",
+      "block_number": 1073,
+      "status": 1,
+      "sender": "0x1668Cd57CA102b1B617446D448519C5c4CF91dC3",
+      "to": "0xdB68Af1B9b70331066fEc9e2252B191Ed3CbE72D"
+    },
+    {
+      "kind": "B reactivation receipt",
+      "tx_hash": "0x8c3deb3bfc5dc7d48e220f7a868ddadf004d59783c0bfc58c8c24409d9c51c88",
+      "block_number": 1080,
+      "status": 1,
+      "sender": "0x1668Cd57CA102b1B617446D448519C5c4CF91dC3",
+      "to": "0xdB68Af1B9b70331066fEc9e2252B191Ed3CbE72D"
+    }
+  ],
+  "restart_reference_block": 924,
+  "restart_reference_hash": "0x03735d2d22d3a97d7fd20deaf67871c79c7195759c9274af4b3a84e116e888a9"
+}

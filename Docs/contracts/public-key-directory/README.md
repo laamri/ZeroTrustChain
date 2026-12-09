@@ -1,6 +1,6 @@
 # Annuaire des clés publiques — contrat d'interface
 
-Traçabilité : US-020. Statut : contrat et backend à relire. Le [service admin](../../../services/admin/README.md) implémente les routes et SQLite ; les tests comprennent HTTP, TLS réel, concurrence et redémarrage. L'écran et l'admission réelle ne sont pas livrés ici. Les fichiers de `v1/` restent inchangés.
+Traçabilité : US-020. Statut : intégration à relire. Le [service admin](../../../services/admin/README.md) implémente les routes et SQLite ; le raccord local réutilise l'admission US-015. L'écran React passe par la Gateway et sharing. Les tests comprennent HTTP, TLS réel, concurrence et redémarrage. Les routes locales sont des ajouts compatibles dans le contrat sharing v1.1.0. Procédure opérateur, audiences, correspondance des identifiants et limites de recette : [integration.md](integration.md). Résultats actuels et critères : [preuves US-020](../../evidence/US-020/README.md).
 
 Sources : [ADR-001](../../adr/ADR-001-contrats-socle.md), [API admin v1](../v1/openapi/admin.openapi.yaml), [schéma organisation](../v1/schemas/organization.schema.json), [registre](../../../contracts/src/interfaces/IOrganizationRegistry.sol). Propriétaire des nouvelles routes : service **admin du coordinateur**. L'annuaire reste hors chaîne ; l'ancrage d'empreinte relève de US-036.
 
@@ -21,11 +21,11 @@ L'empreinte normative est **`0x + SHA-256(DER/SPKI)`**, en hexadécimal minuscul
 5. US-020 vérifie le statut actuel on-chain et l'égalité du compte admis, puis compare la clé proposée à la candidate approuvée en DER/SPKI. Une autre clé est refusée : son remplacement relèverait de la rotation.
 6. L'entrée publique est créée atomiquement avec l'opération d'idempotence. La première publication ne modifie ni le dossier d'adhésion ni OrganizationRegistry. US-015 peut lire cette entrée pour composer sa vue organisation v1, sans inventer une deuxième source de clés.
 
-Deux ports séparent la confiance : `AdmissionSource.resolve(org_id)` lit l'identité et les clés publiques approuvées via l'[API interne d'admission](admission.openapi.yaml), sous mTLS ; `OrganizationRegistry.resolve(org_id)` lit le compte et le statut actuels dans Besu. L'adaptateur de registre vérifie le manifeste, chain_id, genesis et code d'OrganizationRegistry à chaque contrôle. Il ne dépend pas de PublicationRegistry. Il ne s'agit pas d'une nouvelle admission. `getOrganization` revert pour un ID inconnu. Une ancienne admission ou `organizationIdOf != 0` ne suffit pas : le membre doit être actif au moment de chaque opération.
+Deux ports séparent la confiance : `AdmissionSource.resolve(org_id)` lit l'identité et les clés approuvées, par source locale dans le service intégré ou par l'[API interne d'admission](admission.openapi.yaml) sous mTLS si explicitement configurée ; `OrganizationRegistry.resolve(org_id)` lit le compte et le statut actuels dans Besu. L'adaptateur de registre vérifie le manifeste, chain_id, genesis et code d'OrganizationRegistry à chaque contrôle. Il ne dépend pas de PublicationRegistry. Il ne s'agit pas d'une nouvelle admission. `getOrganization` revert pour un ID inconnu. Une ancienne admission ou `organizationIdOf != 0` ne suffit pas : le membre doit être actif au moment de chaque opération.
 
 ## Routes additives
 
-Le [document OpenAPI](admin.openapi.yaml) décrit uniquement ces nouvelles routes ; les deux GET d'annuaire v1 restent disponibles et inchangés.
+Le [document OpenAPI](admin.openapi.yaml) décrit uniquement ces nouvelles routes. Les deux anciens GET d'annuaire v1 restent inchangés dans le contrat mais ne sont pas implémentés par l'application actuelle ; ils ne sont pas utilisés dans ce parcours.
 
 | Méthode / chemin | Entrée | Réponse |
 |---|---|---|
@@ -87,4 +87,4 @@ python -m unittest discover -s tests/directory_contract -v
 
 À faire relire par PO et propriétaires admission/admin : usage de `kid` comme version opaque ; projection d'admission et état « candidate approuvée, non publiée » ; approbation de la clé publique de passerelle et raccordement de la délégation ; audit ; statut de validation d'ADR-001 ; traitement explicite des anciens manifestes US-005. Les choix ci-dessus sont explicites, sans prétendre à une approbation PO déjà acquise.
 
-Le modèle de contrat en mémoire reste exclusivement dans `tests/directory_contract`. Le backend utilise SQLite avec transactions et contraintes d'immuabilité, ainsi qu'un cache de nonces durable. Les tests HTTP et multiprocessus sont décrits dans le guide du service. Le fournisseur d'admission et le réseau Besu de l'équipe restent à raccorder ; les tests utilisent des autorités simulées et aucun résultat n'est présenté comme une recette sur ce réseau. La rotation reste exclue ; la relecture et l'écran restent à réaliser.
+Le modèle de contrat en mémoire reste exclusivement dans `tests/directory_contract`. Le backend utilise SQLite avec transactions et contraintes d'immuabilité, ainsi qu'un cache de nonces durable. L'admission locale, le relais signé et l'écran sont raccordés. Les tests HTTP et multiprocessus sont décrits dans le guide du service et le [guide d'intégration](integration.md). La chaîne est simulée par défaut dans les tests ; le mode Besu réel exige ses prérequis opérateur et ne dispose d'aucun repli simulé. La rotation reste exclue ; la recette réelle et la relecture d'équipe restent nécessaires.

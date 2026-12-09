@@ -36,6 +36,9 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | gateway | GET | `/internal/gateway/health` | — | — | — | — | service:* |
 | sharing | POST | `/api/v1/sharing/assessments` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/api/v1/sharing/catalog` | — | ✅ | ✅ | ✅ |  |
+| sharing | GET | `/api/v1/sharing/directory/encryption-key` | — | ✅ | — | — |  |
+| sharing | POST | `/api/v1/sharing/directory/encryption-key` | — | ✅ | — | — |  |
+| sharing | GET | `/api/v1/sharing/directory/organizations/{org_id}/encryption-keys/{kid}` | — | ✅ | ✅ | ✅ |  |
 | sharing | POST | `/api/v1/sharing/drafts` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/api/v1/sharing/drafts/{draft_id}` | — | ✅ | ✅ | ✅ |  |
 | sharing | POST | `/api/v1/sharing/drafts/{draft_id}/publish` | — | ✅ | ✅ | — |  |

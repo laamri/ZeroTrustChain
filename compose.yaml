@@ -62,7 +62,7 @@ services:
 
   sharing-org-a:
     <<: [*service, *org-a-env]
-    build: {context: ./services/sharing, additional_contexts: *auth-contexts}
+    build: {context: ./services/sharing, additional_contexts: {<<: *auth-contexts, crypto: ./tools/contracts}}
     volumes: [sharing-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub:ro]
     networks: [org-a]
     healthcheck:
@@ -105,7 +105,7 @@ services:
 
   sharing-org-b:
     <<: [*service, *org-b-env]
-    build: {context: ./services/sharing, additional_contexts: *auth-contexts}
+    build: {context: ./services/sharing, additional_contexts: {<<: *auth-contexts, crypto: ./tools/contracts}}
     volumes: [sharing-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub:ro]
     networks: [org-b]
     healthcheck:

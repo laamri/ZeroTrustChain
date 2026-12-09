@@ -48,7 +48,7 @@ INVALID_CREDENTIALS = "Identifiants invalides ou compte inactif."
 RELAY_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
 # En-têtes du client transmis au service ; tout le reste (Cookie, Authorization, X-Org-Id…) est retiré.
 FORWARD_REQUEST_HEADERS = ("content-type", "accept", "idempotency-key", "if-match", "if-none-match")
-FORWARD_RESPONSE_HEADERS = ("content-type", "retry-after", "location", "etag", "x-correlation-id")
+FORWARD_RESPONSE_HEADERS = ("content-type", "retry-after", "location", "etag", "x-correlation-id", "idempotency-replayed")
 # Modes du middleware : la passerelle applique ses rôles, les services appliquent les leurs.
 MODES = {"gateway": "authorize", "cti": "authenticate", "sharing": "authenticate", "blockchain": "authenticate",
          "admin": "authenticate"}
@@ -163,6 +163,12 @@ def create_app(settings: Settings | None = None, *, upstream_transport: httpx.As
         if not operation.anonymous:
             principal = current_principal(request)
             headers["Authorization"] = f"Bearer {issuer.issue(principal, operation.service)}"
+            if operation.operation_id == "publishProvisionedEncryptionKey":
+                if principal.role != "org_admin":
+                    raise ProblemError("ROLE_FORBIDDEN")
+                # Separate audiences: sharing authenticates locally, admin checks the delegation remotely.
+                # This header is absent from the client allowlist above and is never returned.
+                headers["X-ZTC-Admin-Delegation"] = f"Bearer {issuer.issue(principal, 'admin')}"
         elif operation.operation_id in CLIENT_BEARER_OPERATIONS and request.headers.get("authorization"):
             headers["Authorization"] = request.headers["authorization"]
         raw_path = request.scope.get("raw_path", request.url.path.encode()).decode("latin-1")

@@ -37,3 +37,8 @@ form.decision { max-width: 480px; margin-top: 1rem; }
 form.decision .toolbar label, form.decision label.check { display: flex; gap: .4rem; align-items: center; font-weight: 400; }
 details.history { margin-top: 1rem; font-size: .88rem; color: #55607a; }
 details.history li { margin: .2rem 0; word-break: break-all; }
+.directory code { overflow-wrap: anywhere; }
+.directory dd { min-width: 0; }
+.public-key { display: grid; gap: .5rem; margin: 1rem 0; }
+.public-key textarea { width: 100%; box-sizing: border-box; font: .8rem monospace; padding: .75rem; border: 1px solid #c9d1e1; border-radius: 8px; }
+@media (max-width: 620px) { .directory dl.identity { grid-template-columns: 1fr; gap: .3rem; } }
