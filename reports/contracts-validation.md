@@ -1,6 +1,7 @@
 # Rapport de validation des contrats CTI-SHARE v1
 
 Généré par `python tools/contracts/validate.py` le 2026-12-09 19:51 UTC.
+Généré par `python tools/contracts/validate.py` le 2026-12-09 18:53 UTC.
 
 **Résultat : 108/108 contrôles réussis** — ✅ conforme
 
@@ -95,7 +96,7 @@ Généré par `python tools/contracts/validate.py` le 2026-12-09 19:51 UTC.
 | blockchain.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
 | blockchain.openapi.yaml références | ✅ | 48 $ref résolues |
 | cti.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
-| cti.openapi.yaml références | ✅ | 26 $ref résolues |
+| cti.openapi.yaml références | ✅ | 45 $ref résolues |
 | exchange.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
 | exchange.openapi.yaml références | ✅ | 14 $ref résolues |
 | gateway.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |

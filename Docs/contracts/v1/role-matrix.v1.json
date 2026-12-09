@@ -201,6 +201,33 @@
       ]
     },
     {
+      "operation_id": "getMispConfig",
+      "service": "cti",
+      "method": "GET",
+      "path": "/api/v1/cti/misp/config",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "updateMispConfig",
+      "service": "cti",
+      "method": "PUT",
+      "path": "/api/v1/cti/misp/config",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "diagnoseMisp",
+      "service": "cti",
+      "method": "POST",
+      "path": "/api/v1/cti/misp/diagnostic",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
       "operation_id": "buildFilteredEvent",
       "service": "cti",
       "method": "POST",
