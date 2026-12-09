@@ -201,6 +201,33 @@
       ]
     },
     {
+      "operation_id": "getMispConfig",
+      "service": "cti",
+      "method": "GET",
+      "path": "/api/v1/cti/misp/config",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "updateMispConfig",
+      "service": "cti",
+      "method": "PUT",
+      "path": "/api/v1/cti/misp/config",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "diagnoseMisp",
+      "service": "cti",
+      "method": "POST",
+      "path": "/api/v1/cti/misp/diagnostic",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
       "operation_id": "buildFilteredEvent",
       "service": "cti",
       "method": "POST",
@@ -225,6 +252,15 @@
       "path": "/internal/cti/misp-imports",
       "roles": [
         "service:sharing"
+      ]
+    },
+    {
+      "operation_id": "activateAccount",
+      "service": "gateway",
+      "method": "POST",
+      "path": "/api/v1/auth/activations",
+      "roles": [
+        "anonymous"
       ]
     },
     {
@@ -261,6 +297,15 @@
       ]
     },
     {
+      "operation_id": "listUsers",
+      "service": "gateway",
+      "method": "GET",
+      "path": "/api/v1/auth/users",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
       "operation_id": "createUser",
       "service": "gateway",
       "method": "POST",
@@ -274,6 +319,15 @@
       "service": "gateway",
       "method": "PATCH",
       "path": "/api/v1/auth/users/{user_id}",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "reissueInvitation",
+      "service": "gateway",
+      "method": "POST",
+      "path": "/api/v1/auth/users/{user_id}/invitation",
       "roles": [
         "org_admin"
       ]

@@ -6,6 +6,10 @@ import {
   MEMBERSHIP_PATH, STATUS_LABELS, TX_STATE_LABELS, accountProofRequests, buildDecision, buildMembershipRequest,
   describeProblem, newIdempotencyKey, proofBody, trackingRequest,
 } from './membership.js';
+import {
+  ANALYSIS_LABELS, DISTRIBUTION_LABELS, EMPTY_FILTERS, IOC_TYPES, THREAT_LEVEL_LABELS, describeEventsProblem, eventUrl,
+  eventsUrl, filtersError, restrictionSummary,
+} from './events.js';
 
 // ------------------------------------------------------------------ organisation courante
 // Une organisation = un nom d'hôte (org-a.localhost, org-b.localhost, org-d.localhost).
@@ -220,6 +224,182 @@ function ActionList({ role }) {
       </ul>
       <p className="note small">Matrice des rôles v{MATRIX_VERSION}. Les écrans métier arrivent avec leurs stories.</p>
     </>
+  );
+}
+
+// ------------------------------------------------------------------ événements du MISP local (US-018)
+// Une page de métadonnées à la fois ; les attributs ne sont chargés qu'à l'ouverture d'un événement.
+function EventsBrowser() {
+  const [draft, setDraft] = useState(EMPTY_FILTERS);
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [cursors, setCursors] = useState([null]); // curseurs des pages déjà vues (précédent)
+  const [page, setPage] = useState(null);
+  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const cursor = cursors[cursors.length - 1];
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    api(eventsUrl(filters, cursor))
+      .then(async (res) => {
+        if (!active) return;
+        if (res.status === 200) {
+          setPage(await res.json());
+        } else {
+          setPage(null);
+          setError(describeEventsProblem(res.status, await problemOf(res)));
+        }
+      })
+      .catch(() => { if (active) { setPage(null); setError('Passerelle injoignable.'); } })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [filters, cursor]);
+
+  function search(event) {
+    event.preventDefault();
+    const problem = filtersError(draft);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setSelected(null);
+    setCursors([null]);
+    setFilters({ ...draft, q: draft.q.trim() });
+  }
+
+  function reset() {
+    setDraft(EMPTY_FILTERS);
+    setSelected(null);
+    setCursors([null]);
+    setFilters(EMPTY_FILTERS);
+  }
+
+  const field = (name) => ({ name, value: draft[name], onChange: (e) => setDraft({ ...draft, [name]: e.target.value }) });
+
+  return (
+    <section className="panel" data-testid="events">
+      <h2>Événements de mon MISP</h2>
+      <form onSubmit={search} className="filters" aria-label="Filtrer les événements">
+        <label>Identifiant ou titre<input {...field('q')} maxLength={128} placeholder="UUID ou mot du titre" /></label>
+        <label>Du<input {...field('dateFrom')} type="date" /></label>
+        <label>Au<input {...field('dateTo')} type="date" /></label>
+        <label>Type d’IOC
+          <select {...field('iocType')}>
+            <option value="">Tous</option>
+            {IOC_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+          </select>
+        </label>
+        <div className="toolbar">
+          <button type="submit" disabled={loading}>Rechercher</button>
+          <button type="button" className="secondary" onClick={reset}>Effacer</button>
+        </div>
+      </form>
+      {error && <p className="error" role="alert">{error}</p>}
+      {loading && <p className="note" role="status">Chargement…</p>}
+      {!loading && !error && page && page.items.length === 0 && (
+        <p className="note" data-testid="events-empty">
+          {cursors.length > 1 ? 'Plus aucun événement sur cette page.' : 'Aucun événement ne correspond à ces critères.'}
+        </p>
+      )}
+      {!error && page && page.items.length > 0 && (
+        <ul className="status events" data-testid="events-list">
+          {page.items.map((item) => (
+            <li key={item.uuid} className={selected === item.uuid ? 'selected' : ''}>
+              <span>
+                <strong>{item.info}</strong>
+                <span className="note small">
+                  {item.date} · {restrictionSummary(item)}
+                  {item.source && <> · {item.source}</>}
+                  {item.attribute_count !== null && <> · {item.attribute_count} attribut(s)</>}
+                </span>
+              </span>
+              <button type="button" className="secondary" onClick={() => setSelected(item.uuid)}>Ouvrir</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="toolbar">
+        <button type="button" className="secondary" disabled={loading || cursors.length === 1}
+                onClick={() => setCursors(cursors.slice(0, -1))}>Page précédente</button>
+        <span>Page {cursors.length}</span>
+        <button type="button" className="secondary" disabled={loading || !page?.next_cursor}
+                onClick={() => setCursors([...cursors, page.next_cursor])}>Page suivante</button>
+      </div>
+      {selected && <EventDetail uuid={selected} onClose={() => setSelected(null)} />}
+    </section>
+  );
+}
+
+function EventDetail({ uuid, onClose }) {
+  const [event, setEvent] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    setEvent(null);
+    setError(null);
+    const url = eventUrl(uuid);
+    if (!url) {
+      setError(describeEventsProblem(422));
+      return undefined;
+    }
+    api(url)
+      .then(async (res) => {
+        if (!active) return;
+        if (res.status === 200) setEvent(await res.json());
+        else setError(describeEventsProblem(res.status, await problemOf(res)));
+      })
+      .catch(() => { if (active) setError('Passerelle injoignable.'); });
+    return () => { active = false; };
+  }, [uuid]);
+
+  return (
+    <div className="event-detail" data-testid="event-detail">
+      <div className="space-header">
+        <h3>{event ? event.info : 'Événement'}</h3>
+        <button type="button" className="secondary" onClick={onClose}>Fermer</button>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      {!event && !error && <p className="note" role="status">Chargement…</p>}
+      {event && (
+        <>
+          <dl className="identity">
+            <dt>Identifiant</dt><dd><code>{event.uuid}</code></dd>
+            <dt>Date</dt><dd>{event.date}</dd>
+            <dt>Menace</dt><dd>{THREAT_LEVEL_LABELS[event.threat_level_id] ?? '—'}</dd>
+            <dt>Analyse</dt><dd>{ANALYSIS_LABELS[event.analysis] ?? '—'}</dd>
+            <dt>Publié dans MISP</dt><dd>{event.published ? 'Oui' : 'Non'}</dd>
+            <dt>Source</dt><dd>{event.source.creator_org ?? '—'}{event.source.owner_org && event.source.owner_org !== event.source.creator_org ? ` (détenu par ${event.source.owner_org})` : ''}</dd>
+            <dt>Restrictions</dt><dd data-testid="event-restrictions">{restrictionSummary(event.restrictions)}{event.restrictions.sharing_group && <> · groupe « {event.restrictions.sharing_group} »</>}</dd>
+            <dt>Étiquettes</dt><dd>{event.tags.length ? event.tags.map((t) => <code key={t}>{t}</code>).reduce((a, b) => [a, ' ', b]) : '—'}</dd>
+          </dl>
+          <h3>Attributs ({event.attribute_count})</h3>
+          {event.attributes_truncated && <p className="note">Seuls les {event.attributes.length} premiers attributs sont affichés.</p>}
+          {event.attributes.length === 0 ? <p className="note">Aucun attribut.</p> : (
+            <div className="table-wrap">
+              <table className="attributes" data-testid="event-attributes">
+                <thead><tr><th>Type</th><th>Valeur</th><th>Catégorie</th><th>IDS</th><th>Diffusion</th><th>Commentaire</th></tr></thead>
+                <tbody>
+                  {event.attributes.map((a) => (
+                    <tr key={a.uuid}>
+                      <td><code>{a.type}</code>{a.object && <span className="note small"> ({a.object})</span>}</td>
+                      <td className="value">{a.value}</td>
+                      <td>{a.category ?? '—'}</td>
+                      <td>{a.to_ids ? 'Oui' : 'Non'}</td>
+                      <td>{a.distribution !== null ? (DISTRIBUTION_LABELS[a.distribution] ?? a.distribution) : '—'}</td>
+                      <td>{a.comment ?? ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -567,9 +747,203 @@ function DecisionForm({ detail, onDecided }) {
   );
 }
 
+// ------------------------------------------------------------------ collaborateurs (US-016)
+// Le jeton d'invitation est lu une fois dans le fragment puis retiré de la barre d'adresse et de l'historique.
+const INITIAL_ACTIVATION_TOKEN = readActivationToken(window.location.hash);
+if (window.location.hash.startsWith('#activation=')) {
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+}
+
+function ActivationForm({ org, token, onDone }) {
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState(null);
+  const [activated, setActivated] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    setError(null);
+    if (password !== confirm) {
+      setError('Les deux saisies diffèrent.');
+      return;
+    }
+    setBusy(true);
+    const body = JSON.stringify({ token, password });
+    setPassword('');
+    setConfirm('');
+    try {
+      const res = await api(ACTIVATIONS_PATH, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+      if (res.status === 200) setActivated(await res.json());
+      else setError(describeActivationProblem(res.status, await problemOf(res), res.headers.get('Retry-After')));
+    } catch {
+      setError('Passerelle injoignable.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (activated) {
+    return (
+      <section className="panel" data-testid="activation-done">
+        <h2>Compte activé</h2>
+        <p className="success" role="status">
+          Votre compte <strong>{activated.username}</strong> ({ROLE_LABELS[activated.role]}) est actif
+          dans {activated.org_name}. Connectez-vous avec cet identifiant.
+        </p>
+        <button type="button" className="secondary" onClick={onDone}>Aller à la connexion</button>
+      </section>
+    );
+  }
+
+  return (
+    <section className="panel">
+      <h2>Activer mon compte</h2>
+      <p className="note">Organisation : <strong>{org}</strong>. Choisissez votre mot de passe (12 caractères minimum).
+        Ce lien ne fonctionne qu’une fois.</p>
+      <form onSubmit={submit} className="login" aria-label="Activation du compte">
+        <label>Mot de passe<input type="password" autoComplete="new-password" required minLength={12} maxLength={256}
+                                  value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+        <label>Confirmer<input type="password" autoComplete="new-password" required minLength={12} maxLength={256}
+                               value={confirm} onChange={(e) => setConfirm(e.target.value)} /></label>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button type="submit" disabled={busy}>{busy ? 'Activation…' : 'Activer mon compte'}</button>
+      </form>
+    </section>
+  );
+}
+
+function InvitationNotice({ username, invitation, onClose }) {
+  const link = activationLink(window.location.origin, invitation.token);
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+  return (
+    <div className="invitation" data-testid="invitation">
+      <p>Lien d’activation de <strong>{username}</strong>, valable jusqu’au{' '}
+        {new Date(invitation.expires_at).toLocaleString('fr-FR')} et utilisable une seule fois :</p>
+      <textarea readOnly rows={2} value={link} onFocus={(e) => e.target.select()} />
+      <div className="toolbar">
+        <button type="button" onClick={copy}>{copied ? 'Copié' : 'Copier le lien'}</button>
+        <button type="button" className="secondary" onClick={onClose}>J’ai remis le lien</button>
+      </div>
+      <p className="error" role="alert">Remettez ce lien en main propre ou par un canal interne : il ne sera plus affiché.</p>
+    </div>
+  );
+}
+
+function Collaborators({ session }) {
+  const [users, setUsers] = useState(null);
+  const [error, setError] = useState(null);
+  const [form, setForm] = useState({ username: '', role: 'reader' });
+  const [invitation, setInvitation] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(() => {
+    api(USERS_PATH)
+      .then(async (res) => (res.status === 200 ? setUsers((await res.json()).items)
+        : setError(describeUsersProblem(res.status, await problemOf(res)))))
+      .catch(() => setError('Passerelle injoignable.'));
+  }, []);
+  useEffect(load, [load]);
+
+  async function call(url, options, onOk) {
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await api(url, { ...options, headers: { 'Content-Type': 'application/json' } });
+      if (res.status === 200 || res.status === 201) onOk(await res.json());
+      else setError(describeUsersProblem(res.status, await problemOf(res)));
+    } catch {
+      setError('Passerelle injoignable.');
+    } finally {
+      setBusy(false);
+      load();
+    }
+  }
+
+  function create(event) {
+    event.preventDefault();
+    const problem = usernameError(form.username);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    const body = { username: normalizeUsername(form.username), role: form.role };
+    call(USERS_PATH, { method: 'POST', body: JSON.stringify(body) }, (created) => {
+      setInvitation({ username: created.username, invitation: created.invitation });
+      setForm({ username: '', role: 'reader' });
+    });
+  }
+
+  const update = (user, body) => call(`${USERS_PATH}/${user.user_id}`, { method: 'PATCH', body: JSON.stringify(body) }, () => {});
+  const reinvite = (user) => call(`${USERS_PATH}/${user.user_id}/invitation`, { method: 'POST' },
+    (inv) => setInvitation({ username: user.username, invitation: inv }));
+
+  return (
+    <section className="panel" data-testid="collaborators">
+      <h2>Collaborateurs</h2>
+      <form onSubmit={create} className="invite" aria-label="Inviter un collaborateur">
+        <label>Identifiant<input value={form.username} maxLength={64} required
+                                 onChange={(e) => setForm({ ...form, username: e.target.value })} /></label>
+        <label>Rôle
+          <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
+            {ASSIGNABLE_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+          </select>
+        </label>
+        <div className="toolbar"><button type="submit" disabled={busy}>Inviter</button></div>
+      </form>
+      {invitation && <InvitationNotice {...invitation} onClose={() => setInvitation(null)} />}
+      {error && <p className="error" role="alert">{error}</p>}
+      {users && (
+        <ul className="status users" data-testid="collaborators-list">
+          {users.map((user) => {
+            const self = user.user_id === session.user_id;
+            return (
+              <li key={user.user_id}>
+                <span>
+                  <strong>{user.username}</strong>{self && <span className="note small"> (vous)</span>}
+                  <span className="note small">{USER_STATUS_LABELS[user.status]}
+                    {user.invitation_expires_at && <> · jusqu’au {new Date(user.invitation_expires_at).toLocaleString('fr-FR')}</>}
+                  </span>
+                </span>
+                <span className="toolbar">
+                  <select aria-label={`Rôle de ${user.username}`} value={user.role} disabled={self || busy}
+                          onChange={(e) => update(user, { role: e.target.value })}>
+                    {ASSIGNABLE_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+                  </select>
+                  {!self && user.status !== 'disabled' && (
+                    <button type="button" className="secondary" disabled={busy}
+                            onClick={() => update(user, { disabled: true })}>Désactiver</button>
+                  )}
+                  {!self && user.status === 'disabled' && (
+                    <button type="button" className="secondary" disabled={busy}
+                            onClick={() => update(user, { disabled: false })}>Réactiver</button>
+                  )}
+                  {!self && canReinvite(user) && (
+                    <button type="button" className="secondary" disabled={busy}
+                            onClick={() => reinvite(user)}>Nouvelle invitation</button>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function App() {
   const org = hostOrg();
   const [session, setSession] = useState(undefined); // undefined : vérification en cours
+  const [activationToken, setActivationToken] = useState(INITIAL_ACTIVATION_TOKEN);
 
   const reload = useCallback(() => {
     if (!org) return setSession(null);
@@ -584,10 +958,14 @@ function App() {
       <p className="note">Environnement de développement : aucune donnée CTI ni blockchain réelle.</p>
       {!org && <OrgChooser />}
       {org && session === undefined && <p>Vérification de la session…</p>}
-      {org && session === null && <LoginForm org={org} onLoggedIn={reload} />}
+      {org && activationToken && (
+        <ActivationForm org={org} token={activationToken} onDone={() => setActivationToken(null)} />
+      )}
+      {org && !activationToken && session === null && <LoginForm org={org} onLoggedIn={reload} />}
       {org === COORDINATOR_ORG && session === null && <MembershipRequestForm />}
       {org === COORDINATOR_ORG && session === null && <MembershipTracking />}
       {org && session && <UserSpace session={session} onLoggedOut={() => setSession(null)} />}
+      {org && session && can(session.role, 'listEvents') && <EventsBrowser />}
       {org && session && can(session.role, 'listMembershipRequests') && <MembershipQueue />}
       <StatusPanel />
     </main>

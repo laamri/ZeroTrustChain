@@ -150,9 +150,9 @@ def test_gestion_des_utilisateurs_reservee_a_l_admin_org(relay):
     relay.login("analyste-a")
     assert relay.client.patch(f"/api/v1/auth/users/{uuid.uuid4()}", json={"role": "org_admin"}).status_code == 403
     relay.login("admin-a")
-    # Autorisé par la matrice ; la route n'est pas livrée (hors périmètre US-008/009) : 404.
+    # Autorisé par la matrice ; route livrée par US-016 : l'identifiant trop court est refusé par validation.
     r = relay.client.post("/api/v1/auth/users", json={"username": "x", "role": "reader"})
-    assert r.status_code == 404 and r.json()["code"] == "NOT_FOUND"
+    assert r.status_code == 422 and r.json()["code"] == "VALIDATION_FAILED"
 
 
 def test_admin_org_d_une_organisation_refuse_par_la_passerelle_d_une_autre(relay, tmp_path):
