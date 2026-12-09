@@ -4,6 +4,7 @@ Routes propres (Docs/contracts/v1/openapi/gateway.openapi.yaml) :
 - POST /api/v1/auth/login    anonyme : ouvre une session (cookie __Host-cti_session)
 - POST /api/v1/auth/logout   session : révoque la session côté serveur
 - GET  /api/v1/auth/session  session : utilisateur, organisation et rôle courants
+- /api/v1/auth/users, /api/v1/auth/activations : collaborateurs (US-016, app/collaborators.py)
 - GET  /internal/gateway/health
 
 Relais : /api/v1/cti/*, /api/v1/sharing/*, /api/v1/chain/* vers les services de la même
@@ -36,6 +37,7 @@ from ztc_auth import (
 )
 
 from app import passwords
+from app.collaborators import install_collaborators
 from app.config import SERVICE_NAME, Settings, load_settings
 from app.keys import load_or_create_session_key
 from app.ratelimit import LoginRateLimiter
@@ -147,6 +149,9 @@ def create_app(settings: Settings | None = None, *, upstream_transport: httpx.As
             "username": principal.username or "",
             "org_name": settings.org_name,
         }
+
+    # Collaborateurs (US-016) : enregistrées avant le relais générique /api/v1/{segment}/...
+    install_collaborators(app, settings, store, limiter, client_key)
 
     # ------------------------------------------------------------ relais vers les services
     verify = ssl.create_default_context(cafile=str(settings.admin_ca_file)) if settings.admin_ca_file else True

@@ -37,6 +37,8 @@ class Settings:
     login_max_failures_per_user: int = 5
     login_max_failures_per_client: int = 50
     login_window_seconds: int = 900
+    # Durée de validité d'une invitation (US-016) : bornée, jamais illimitée.
+    activation_ttl_seconds: int = 86_400
     # Dossier partagé (lecture seule pour les services) où la clé publique des jetons de service est publiée.
     public_key_dir: Path | None = None
     # Services de la même organisation vers lesquels la passerelle relaie /api/v1/<préfixe>/.
@@ -98,6 +100,7 @@ def load_settings() -> Settings:
         login_max_failures_per_user=_int_env("LOGIN_MAX_FAILURES_PER_USER", 5, 1, 100),
         login_max_failures_per_client=_int_env("LOGIN_MAX_FAILURES_PER_CLIENT", 50, 1, 10_000),
         login_window_seconds=_int_env("LOGIN_WINDOW_SECONDS", 900, 60, 86_400),
+        activation_ttl_seconds=_int_env("ACTIVATION_TTL_SECONDS", 86_400, 900, 7 * 86_400),
         public_key_dir=Path(os.environ["SERVICE_TOKEN_PUBLIC_DIR"]) if os.environ.get("SERVICE_TOKEN_PUBLIC_DIR") else None,
         upstreams=_upstreams(),
         admin_ca_file=Path(os.environ["ADMIN_CA_FILE"]) if os.environ.get("ADMIN_CA_FILE") else None,

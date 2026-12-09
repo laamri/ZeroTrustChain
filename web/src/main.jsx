@@ -747,9 +747,203 @@ function DecisionForm({ detail, onDecided }) {
   );
 }
 
+// ------------------------------------------------------------------ collaborateurs (US-016)
+// Le jeton d'invitation est lu une fois dans le fragment puis retiré de la barre d'adresse et de l'historique.
+const INITIAL_ACTIVATION_TOKEN = readActivationToken(window.location.hash);
+if (window.location.hash.startsWith('#activation=')) {
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+}
+
+function ActivationForm({ org, token, onDone }) {
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState(null);
+  const [activated, setActivated] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    setError(null);
+    if (password !== confirm) {
+      setError('Les deux saisies diffèrent.');
+      return;
+    }
+    setBusy(true);
+    const body = JSON.stringify({ token, password });
+    setPassword('');
+    setConfirm('');
+    try {
+      const res = await api(ACTIVATIONS_PATH, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+      if (res.status === 200) setActivated(await res.json());
+      else setError(describeActivationProblem(res.status, await problemOf(res), res.headers.get('Retry-After')));
+    } catch {
+      setError('Passerelle injoignable.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (activated) {
+    return (
+      <section className="panel" data-testid="activation-done">
+        <h2>Compte activé</h2>
+        <p className="success" role="status">
+          Votre compte <strong>{activated.username}</strong> ({ROLE_LABELS[activated.role]}) est actif
+          dans {activated.org_name}. Connectez-vous avec cet identifiant.
+        </p>
+        <button type="button" className="secondary" onClick={onDone}>Aller à la connexion</button>
+      </section>
+    );
+  }
+
+  return (
+    <section className="panel">
+      <h2>Activer mon compte</h2>
+      <p className="note">Organisation : <strong>{org}</strong>. Choisissez votre mot de passe (12 caractères minimum).
+        Ce lien ne fonctionne qu’une fois.</p>
+      <form onSubmit={submit} className="login" aria-label="Activation du compte">
+        <label>Mot de passe<input type="password" autoComplete="new-password" required minLength={12} maxLength={256}
+                                  value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+        <label>Confirmer<input type="password" autoComplete="new-password" required minLength={12} maxLength={256}
+                               value={confirm} onChange={(e) => setConfirm(e.target.value)} /></label>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button type="submit" disabled={busy}>{busy ? 'Activation…' : 'Activer mon compte'}</button>
+      </form>
+    </section>
+  );
+}
+
+function InvitationNotice({ username, invitation, onClose }) {
+  const link = activationLink(window.location.origin, invitation.token);
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+  return (
+    <div className="invitation" data-testid="invitation">
+      <p>Lien d’activation de <strong>{username}</strong>, valable jusqu’au{' '}
+        {new Date(invitation.expires_at).toLocaleString('fr-FR')} et utilisable une seule fois :</p>
+      <textarea readOnly rows={2} value={link} onFocus={(e) => e.target.select()} />
+      <div className="toolbar">
+        <button type="button" onClick={copy}>{copied ? 'Copié' : 'Copier le lien'}</button>
+        <button type="button" className="secondary" onClick={onClose}>J’ai remis le lien</button>
+      </div>
+      <p className="error" role="alert">Remettez ce lien en main propre ou par un canal interne : il ne sera plus affiché.</p>
+    </div>
+  );
+}
+
+function Collaborators({ session }) {
+  const [users, setUsers] = useState(null);
+  const [error, setError] = useState(null);
+  const [form, setForm] = useState({ username: '', role: 'reader' });
+  const [invitation, setInvitation] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(() => {
+    api(USERS_PATH)
+      .then(async (res) => (res.status === 200 ? setUsers((await res.json()).items)
+        : setError(describeUsersProblem(res.status, await problemOf(res)))))
+      .catch(() => setError('Passerelle injoignable.'));
+  }, []);
+  useEffect(load, [load]);
+
+  async function call(url, options, onOk) {
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await api(url, { ...options, headers: { 'Content-Type': 'application/json' } });
+      if (res.status === 200 || res.status === 201) onOk(await res.json());
+      else setError(describeUsersProblem(res.status, await problemOf(res)));
+    } catch {
+      setError('Passerelle injoignable.');
+    } finally {
+      setBusy(false);
+      load();
+    }
+  }
+
+  function create(event) {
+    event.preventDefault();
+    const problem = usernameError(form.username);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    const body = { username: normalizeUsername(form.username), role: form.role };
+    call(USERS_PATH, { method: 'POST', body: JSON.stringify(body) }, (created) => {
+      setInvitation({ username: created.username, invitation: created.invitation });
+      setForm({ username: '', role: 'reader' });
+    });
+  }
+
+  const update = (user, body) => call(`${USERS_PATH}/${user.user_id}`, { method: 'PATCH', body: JSON.stringify(body) }, () => {});
+  const reinvite = (user) => call(`${USERS_PATH}/${user.user_id}/invitation`, { method: 'POST' },
+    (inv) => setInvitation({ username: user.username, invitation: inv }));
+
+  return (
+    <section className="panel" data-testid="collaborators">
+      <h2>Collaborateurs</h2>
+      <form onSubmit={create} className="invite" aria-label="Inviter un collaborateur">
+        <label>Identifiant<input value={form.username} maxLength={64} required
+                                 onChange={(e) => setForm({ ...form, username: e.target.value })} /></label>
+        <label>Rôle
+          <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
+            {ASSIGNABLE_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+          </select>
+        </label>
+        <div className="toolbar"><button type="submit" disabled={busy}>Inviter</button></div>
+      </form>
+      {invitation && <InvitationNotice {...invitation} onClose={() => setInvitation(null)} />}
+      {error && <p className="error" role="alert">{error}</p>}
+      {users && (
+        <ul className="status users" data-testid="collaborators-list">
+          {users.map((user) => {
+            const self = user.user_id === session.user_id;
+            return (
+              <li key={user.user_id}>
+                <span>
+                  <strong>{user.username}</strong>{self && <span className="note small"> (vous)</span>}
+                  <span className="note small">{USER_STATUS_LABELS[user.status]}
+                    {user.invitation_expires_at && <> · jusqu’au {new Date(user.invitation_expires_at).toLocaleString('fr-FR')}</>}
+                  </span>
+                </span>
+                <span className="toolbar">
+                  <select aria-label={`Rôle de ${user.username}`} value={user.role} disabled={self || busy}
+                          onChange={(e) => update(user, { role: e.target.value })}>
+                    {ASSIGNABLE_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+                  </select>
+                  {!self && user.status !== 'disabled' && (
+                    <button type="button" className="secondary" disabled={busy}
+                            onClick={() => update(user, { disabled: true })}>Désactiver</button>
+                  )}
+                  {!self && user.status === 'disabled' && (
+                    <button type="button" className="secondary" disabled={busy}
+                            onClick={() => update(user, { disabled: false })}>Réactiver</button>
+                  )}
+                  {!self && canReinvite(user) && (
+                    <button type="button" className="secondary" disabled={busy}
+                            onClick={() => reinvite(user)}>Nouvelle invitation</button>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function App() {
   const org = hostOrg();
   const [session, setSession] = useState(undefined); // undefined : vérification en cours
+  const [activationToken, setActivationToken] = useState(INITIAL_ACTIVATION_TOKEN);
 
   const reload = useCallback(() => {
     if (!org) return setSession(null);
@@ -764,7 +958,10 @@ function App() {
       <p className="note">Environnement de développement : aucune donnée CTI ni blockchain réelle.</p>
       {!org && <OrgChooser />}
       {org && session === undefined && <p>Vérification de la session…</p>}
-      {org && session === null && <LoginForm org={org} onLoggedIn={reload} />}
+      {org && activationToken && (
+        <ActivationForm org={org} token={activationToken} onDone={() => setActivationToken(null)} />
+      )}
+      {org && !activationToken && session === null && <LoginForm org={org} onLoggedIn={reload} />}
       {org === COORDINATOR_ORG && session === null && <MembershipRequestForm />}
       {org === COORDINATOR_ORG && session === null && <MembershipTracking />}
       {org && session && <UserSpace session={session} onLoggedOut={() => setSession(null)} />}

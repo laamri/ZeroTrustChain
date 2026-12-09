@@ -255,6 +255,15 @@
       ]
     },
     {
+      "operation_id": "activateAccount",
+      "service": "gateway",
+      "method": "POST",
+      "path": "/api/v1/auth/activations",
+      "roles": [
+        "anonymous"
+      ]
+    },
+    {
       "operation_id": "login",
       "service": "gateway",
       "method": "POST",
@@ -288,6 +297,15 @@
       ]
     },
     {
+      "operation_id": "listUsers",
+      "service": "gateway",
+      "method": "GET",
+      "path": "/api/v1/auth/users",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
       "operation_id": "createUser",
       "service": "gateway",
       "method": "POST",
@@ -301,6 +319,15 @@
       "service": "gateway",
       "method": "PATCH",
       "path": "/api/v1/auth/users/{user_id}",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "reissueInvitation",
+      "service": "gateway",
+      "method": "POST",
+      "path": "/api/v1/auth/users/{user_id}/invitation",
       "roles": [
         "org_admin"
       ]
