@@ -37,3 +37,17 @@ form.decision { max-width: 480px; margin-top: 1rem; }
 form.decision .toolbar label, form.decision label.check { display: flex; gap: .4rem; align-items: center; font-weight: 400; }
 details.history { margin-top: 1rem; font-size: .88rem; color: #55607a; }
 details.history li { margin: .2rem 0; word-break: break-all; }
+/* US-018 : événements du MISP local */
+form.filters { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: .75rem; align-items: end; margin-bottom: 1rem; }
+form.filters label { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; }
+form.filters input, form.filters select { font: inherit; padding: .5rem .6rem; border: 1px solid #c9d1e1; border-radius: 8px; min-width: 0; }
+form.filters .toolbar { grid-column: 1 / -1; }
+ul.events li { align-items: center; gap: 1rem; }
+ul.events li > span { display: grid; gap: .2rem; }
+ul.events li.selected { background: #eef3fd; }
+.event-detail { margin-top: 1.25rem; padding: 1rem; border: 1px solid #e3e7ef; border-radius: 12px; }
+.table-wrap { overflow-x: auto; }
+table.attributes { width: 100%; border-collapse: collapse; font-size: .85rem; }
+table.attributes th, table.attributes td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid #e3e7ef; vertical-align: top; }
+table.attributes td.value { font-family: monospace; word-break: break-all; }
+@media (max-width: 640px) { form.filters { grid-template-columns: 1fr; } }

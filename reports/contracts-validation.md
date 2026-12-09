@@ -1,6 +1,7 @@
 # Rapport de validation des contrats CTI-SHARE v1
 
-Généré par `python tools/contracts/validate.py` le 2026-12-09 16:49 UTC.
+Généré par `python tools/contracts/validate.py` le 2026-12-09 19:51 UTC.
+Généré par `python tools/contracts/validate.py` le 2026-12-09 18:53 UTC.
 
 **Résultat : 108/108 contrôles réussis** — ✅ conforme
 
@@ -95,11 +96,11 @@ Généré par `python tools/contracts/validate.py` le 2026-12-09 16:49 UTC.
 | blockchain.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
 | blockchain.openapi.yaml références | ✅ | 48 $ref résolues |
 | cti.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
-| cti.openapi.yaml références | ✅ | 26 $ref résolues |
+| cti.openapi.yaml références | ✅ | 45 $ref résolues |
 | exchange.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
 | exchange.openapi.yaml références | ✅ | 14 $ref résolues |
 | gateway.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
-| gateway.openapi.yaml références | ✅ | 19 $ref résolues |
+| gateway.openapi.yaml références | ✅ | 45 $ref résolues |
 | sharing.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
 | sharing.openapi.yaml références | ✅ | 69 $ref résolues |
 
@@ -107,8 +108,8 @@ Généré par `python tools/contracts/validate.py` le 2026-12-09 16:49 UTC.
 
 | Contrôle | Résultat | Détail |
 |---|---|---|
-| une route = un service ; un préfixe = un service | ✅ | 40 routes, 11 préfixes, propriétaire unique |
-| api-owners.md = contrats (routes, rôles, préfixes) | ✅ | 40 routes et 11 préfixes documentés |
+| une route = un service ; un préfixe = un service | ✅ | 43 routes, 11 préfixes, propriétaire unique |
+| api-owners.md = contrats (routes, rôles, préfixes) | ✅ | 43 routes et 11 préfixes documentés |
 | api-owners.md : route manquante détectée | ✅ | refusé : ligne GET /internal/sharing/health retirée |
 | api-owners.md : mauvais propriétaire détecté | ✅ | refusé : GET /internal/chain/health attribuée à sharing |
 | api-owners.md : préfixe manquant détecté | ✅ | refusé : préfixe /internal/chain retiré |
@@ -195,5 +196,5 @@ Généré par `python tools/contracts/validate.py` le 2026-12-09 16:49 UTC.
 
 | Contrôle | Résultat | Détail |
 |---|---|---|
-| role-matrix.v1.json = x-roles OpenAPI | ✅ | 40 opérations, version 1.0.0 |
+| role-matrix.v1.json = x-roles OpenAPI | ✅ | 43 opérations, version 1.0.0 |
 | rôles connus et refus par défaut | ✅ | rôles = common.Role, refus par défaut |

@@ -50,3 +50,19 @@ class LoginRateLimiter:
 
     def record_success(self, username: str) -> None:
         self.store.clear_failures("user", normalize_username(username))
+
+    # Activation d'un compte (US-016) : pas d'identifiant connu, seul le client est compté.
+    def check_activation(self, client: str) -> None:
+        now = int(time.time())
+        count, first = self.store.failures_since("client", f"activation:{client}", now - self.window)
+        if count >= self.limits["user"]:
+            raise ProblemError(
+                "RATE_LIMITED",
+                "Trop de tentatives d'activation. Réessayez plus tard.",
+                headers={"Retry-After": str(max(1, (first or now) + self.window - now))},
+            )
+
+    def record_activation_failure(self, client: str) -> None:
+        now = int(time.time())
+        self.store.record_failure("client", f"activation:{client}", now)
+        self.store.purge_failures(now - self.window)
