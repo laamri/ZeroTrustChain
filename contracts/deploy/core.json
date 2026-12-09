@@ -11,13 +11,10 @@
     },
     {
       "name": "PublicationRegistry",
-      "artifact": "src/test/PublicationRegistryDeployMock.sol:PublicationRegistryDeployMock",
-      "mock": true,
-      "mock_reason": "PublicationRegistry relève de SCRUM-21 / US-011, non livré. Substitut de test sans logique de publication.",
+      "artifact": "src/PublicationRegistry.sol:PublicationRegistry",
       "constructor": ["@OrganizationRegistry"],
       "checks": [
-        {"function": "organizationRegistry", "expect": "@OrganizationRegistry"},
-        {"function": "IS_DEPLOY_MOCK", "expect": true}
+        {"function": "organizationRegistry", "expect": "@OrganizationRegistry"}
       ]
     }
   ]
