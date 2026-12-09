@@ -1,0 +1,142 @@
+{
+  "resolved_on": "2026-12-05",
+  "images": {
+    "core": {
+      "source": "ghcr.io/misp/misp-docker/misp-core:v2.5.53",
+      "image": "ghcr.io/misp/misp-docker/misp-core@sha256:77a5af03db019489091b62d1c31789a99854ef1aa25e55d3a971eeb54ce5d1cd",
+      "platforms": [
+        {
+          "architecture": "amd64",
+          "os": "linux"
+        },
+        {
+          "architecture": "arm64",
+          "os": "linux"
+        }
+      ]
+    },
+    "nginx": {
+      "source": "ghcr.io/misp/misp-docker/misp-nginx:v2.5.53",
+      "image": "ghcr.io/misp/misp-docker/misp-nginx@sha256:21ff872da65a5e984428efc0bd9d07be98f50379409d04b0584c4a6203df1b05",
+      "platforms": [
+        {
+          "architecture": "amd64",
+          "os": "linux"
+        },
+        {
+          "architecture": "arm64",
+          "os": "linux"
+        }
+      ]
+    },
+    "modules": {
+      "source": "ghcr.io/misp/misp-docker/misp-modules:v3.1.6",
+      "image": "ghcr.io/misp/misp-docker/misp-modules@sha256:17f1c05f640714af8552529e1815361239eb7e02560a23a6fa26895de062706a",
+      "platforms": [
+        {
+          "architecture": "amd64",
+          "os": "linux"
+        },
+        {
+          "architecture": "arm64",
+          "os": "linux"
+        }
+      ]
+    },
+    "database": {
+      "source": "ghcr.io/mariadb/mariadb:10.11",
+      "image": "ghcr.io/mariadb/mariadb@sha256:5bee565118663da1d2027bfdead6df94145a56595d2ef69fe99691db7c5480bd",
+      "platforms": [
+        {
+          "architecture": "amd64",
+          "os": "linux"
+        },
+        {
+          "architecture": "arm64",
+          "os": "linux"
+        },
+        {
+          "architecture": "ppc64le",
+          "os": "linux"
+        },
+        {
+          "architecture": "s390x",
+          "os": "linux"
+        },
+        {
+          "architecture": "unknown",
+          "os": "unknown"
+        },
+        {
+          "architecture": "unknown",
+          "os": "unknown"
+        },
+        {
+          "architecture": "unknown",
+          "os": "unknown"
+        },
+        {
+          "architecture": "unknown",
+          "os": "unknown"
+        }
+      ]
+    },
+    "cache": {
+      "source": "ghcr.io/valkey-io/valkey:7.2",
+      "image": "ghcr.io/valkey-io/valkey@sha256:ded508694c6779cf541c7adf0fe37a2b245e0ebaea13f8a1ee39c0082ea17f51",
+      "platforms": [
+        {
+          "architecture": "amd64",
+          "os": "linux"
+        },
+        {
+          "architecture": "arm64",
+          "os": "linux"
+        },
+        {
+          "architecture": "arm",
+          "os": "linux",
+          "variant": "v7"
+        },
+        {
+          "architecture": "ppc64le",
+          "os": "linux"
+        }
+      ]
+    },
+    "mail": {
+      "source": "ghcr.io/egos-tech/smtp:2.0.12",
+      "image": "ghcr.io/egos-tech/smtp@sha256:c7577b21872f785ffdc9f4403938322cc424055c771621586bec60a05745d312",
+      "platforms": [
+        {
+          "architecture": "amd64",
+          "os": "linux"
+        },
+        {
+          "architecture": "arm64",
+          "os": "linux",
+          "variant": "v8"
+        },
+        {
+          "architecture": "arm",
+          "os": "linux",
+          "variant": "v7"
+        }
+      ]
+    },
+    "guard": {
+      "source": "ghcr.io/misp/misp-docker/misp-guard:latest",
+      "image": "ghcr.io/misp/misp-docker/misp-guard@sha256:32d20b59d21dcdcb7c3e6721c747ad64acbdf85e597fd0942c51adcafa533a4a",
+      "platforms": [
+        {
+          "architecture": "amd64",
+          "os": "linux"
+        },
+        {
+          "architecture": "arm64",
+          "os": "linux"
+        }
+      ]
+    }
+  }
+}

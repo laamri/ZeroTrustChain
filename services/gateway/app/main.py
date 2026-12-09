@@ -10,10 +10,16 @@ Relais : /api/v1/cti/*, /api/v1/sharing/*, /api/v1/chain/* vers les services de 
 organisation, avec un jeton de service court (Ed25519) portant l'utilisateur, l'organisation
 et le rôle de la session. Le cookie et tout en-tête Authorization du client sont retirés.
 
+Chez le coordinateur (ADMIN_URL défini), /api/v1/admin/* est relayé au service admin en HTTPS
+(US-014). Les routes anonymes du contrat (dépôt et suivi d'une demande d'adhésion) partent sans
+jeton de service ; seul le suivi transmet l'en-tête Authorization du client, qui porte le jeton
+de suivi de la demande et n'est lu que par le service admin.
+
 Le middleware partagé `ztc_auth` applique la matrice des rôles : refus par défaut, rôles
 de la passerelle vérifiés ici, rôles des services vérifiés par chaque service.
 """
 import logging
+import ssl
 import time
 from typing import Annotated
 
@@ -44,8 +50,11 @@ RELAY_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
 FORWARD_REQUEST_HEADERS = ("content-type", "accept", "idempotency-key", "if-match", "if-none-match")
 FORWARD_RESPONSE_HEADERS = ("content-type", "retry-after", "location", "etag", "x-correlation-id")
 # Modes du middleware : la passerelle applique ses rôles, les services appliquent les leurs.
-MODES = {"gateway": "authorize", "cti": "authenticate", "sharing": "authenticate", "blockchain": "authenticate"}
-RELAYED_PREFIXES = {"cti": ("/api/",), "sharing": ("/api/",), "blockchain": ("/api/",)}
+MODES = {"gateway": "authorize", "cti": "authenticate", "sharing": "authenticate", "blockchain": "authenticate",
+         "admin": "authenticate"}
+RELAYED_PREFIXES = {"cti": ("/api/",), "sharing": ("/api/",), "blockchain": ("/api/",), "admin": ("/api/v1/admin/",)}
+# Seule route relayée qui transmet l'Authorization du client : le jeton de suivi d'une demande d'adhésion.
+CLIENT_BEARER_OPERATIONS = frozenset({"getMembershipRequestStatus"})
 
 log = logging.getLogger("ztc.gateway")
 
@@ -139,8 +148,9 @@ def create_app(settings: Settings | None = None, *, upstream_transport: httpx.As
         }
 
     # ------------------------------------------------------------ relais vers les services
+    verify = ssl.create_default_context(cafile=str(settings.admin_ca_file)) if settings.admin_ca_file else True
     client = httpx.AsyncClient(transport=upstream_transport, timeout=httpx.Timeout(10.0, connect=2.0),
-                               follow_redirects=False)
+                               follow_redirects=False, verify=verify)
 
     @app.api_route("/api/v1/{segment}/{rest:path}", methods=RELAY_METHODS, include_in_schema=False)
     async def relay(request: Request, segment: str, rest: str) -> Response:
@@ -148,9 +158,12 @@ def create_app(settings: Settings | None = None, *, upstream_transport: httpx.As
         base = settings.upstreams.get(operation.service) if operation is not None else None
         if base is None:
             raise ProblemError("NOT_FOUND")
-        principal = current_principal(request)
         headers = {k: v for k, v in request.headers.items() if k.lower() in FORWARD_REQUEST_HEADERS}
-        headers["Authorization"] = f"Bearer {issuer.issue(principal, operation.service)}"
+        if not operation.anonymous:
+            principal = current_principal(request)
+            headers["Authorization"] = f"Bearer {issuer.issue(principal, operation.service)}"
+        elif operation.operation_id in CLIENT_BEARER_OPERATIONS and request.headers.get("authorization"):
+            headers["Authorization"] = request.headers["authorization"]
         raw_path = request.scope.get("raw_path", request.url.path.encode()).decode("latin-1")
         try:
             upstream = await client.request(request.method, base + raw_path, params=request.query_params,

@@ -335,12 +335,19 @@ paths:
     get:
       operationId: ctiHealth
       summary: Santé et liaison MISP
+      description: Route publique sur le réseau privé de l'organisation (contrôle de santé Docker, route d'état de la
+        passerelle) ; servie sans jeton de service, avant la matrice des rôles.
       x-roles:
       - service:*
+      security: []
       responses:
         '200':
-          description: OK
+          description: Instance prête
           content:
             application/json:
               schema:
-                type: object
+                allOf:
+                - $ref: ../schemas/common.schema.json#/$defs/ServiceHealth
+                - properties:
+                    service:
+                      const: cti

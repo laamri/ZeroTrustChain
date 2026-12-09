@@ -1,0 +1,8 @@
+{
+  "operation_id": "00000000-0000-4000-8000-000000000001",
+  "kid": "org-b-enc-v1",
+  "alg": "RSA-OAEP-256",
+  "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAqYHHPKKwosA5EjENhKwd\nqK/f92NdhOgzdrLOU5/UaSNrRG1QkOK6wVPCBB22XRUUnMCeQ+NOZVGOL2h/Ig27\nejzZgTx9jDJEEiwcOPSAmNRbcMQjlovB8GkcGsdJCKDZJzGfmPAwc46O/632Lq2I\nuA+W+GPskTgvlHM4TjbHzeCvvaPCbvDcmt3Qv5hd6r5NkmO3Q1a6xeX8PTMQNHpf\nt4xEtM1+APJSvanbm5P0I2fLkvuWryL+uoekqrzW9fXx2ulhsF3542Z6hSOpNrCF\n8fIjoZHxK7+zsektLCfMuYNoBsKCitD4cCgJQMZieaB/VA+WoZi4TbYMoCSrzsH2\nHVaNjoaBRJZSzNHM6rz43vZ+cdR5ysXnYGiuQaVg6A3RannfiT60Mhwy2O5KtXS1\n/baai0mwL2IkE7uQ3J63Tu1STPERbRBSv6w00EL97hOSk7OYDZZIEWMzypVLafPd\nkgjlnhHU8owEVwvZfddY5iT2ugz1rEze8hMKKhmgp9Z9AgMBAAE=\n-----END PUBLIC KEY-----\n",
+  "fingerprint_sha256": "0x60b6618f196757324726e88ac3975479d06f735a538abcaab1c6898ae94eec22",
+  "publisher_account": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}

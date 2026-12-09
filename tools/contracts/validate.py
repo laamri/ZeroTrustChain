@@ -28,6 +28,7 @@ from referencing import Registry, Resource
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import ctishare_crypto as cc  # noqa: E402
+from repository_files import source_files  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 V1 = ROOT / "Docs/contracts/v1"
@@ -165,6 +166,131 @@ def ownership():
 
 check("4. Propriété des API", "une route = un service ; un préfixe = un service", ownership)
 
+# api-owners.md doit refléter exactement les contrats (SCRUM-70) : chaque route, son
+# propriétaire, son fichier et ses x-roles ; chaque préfixe dans la table des préfixes.
+OWNERS_MD = V1 / "api-owners.md"
+ROUTE_ROW = re.compile(r"^\| `(GET|POST|PUT|PATCH|DELETE) ([^`]+)` \| \*\*(\w+)\*\* \| ([\w.-]+) \| ([^|]+) \|", re.M)
+PREFIX_ROW = re.compile(r"^\| ((?:`[^`]+`(?:, )?)+) \| \*\*(\w+)\*\* \| ([\w.-]+) \|\s*$", re.M)
+
+
+def route_prefix(path: str) -> str:
+    return "/".join(path.split("/")[:4]) if path.startswith("/api/") else "/".join(path.split("/")[:3])
+
+
+def owners_consistent(spec_map: dict, text: str) -> str:
+    expected, prefixes = {}, {}
+    for fname, spec in spec_map.items():
+        svc = spec["info"]["x-owner-service"]
+        for path, item in spec["paths"].items():
+            prefixes[route_prefix(path)] = (svc, fname)
+            for m, o in item.items():
+                if m in METHODS:
+                    expected[f"{m.upper()} {path}"] = (svc, fname, ", ".join(o["x-roles"]))
+    documented = {}
+    for method, path, svc, fname, roles in ROUTE_ROW.findall(text):
+        key = f"{method} {path}"
+        if key in documented:
+            raise AssertionError(f"api-owners.md : {key} listée deux fois")
+        documented[key] = (svc, fname, roles.strip())
+    missing = sorted(set(expected) - set(documented))
+    extra = sorted(set(documented) - set(expected))
+    if missing or extra:
+        raise AssertionError(f"api-owners.md : routes absentes {missing[:5]}, routes hors contrat {extra[:5]}")
+    wrong = [k for k in expected if expected[k] != documented[k]]
+    if wrong:
+        k = wrong[0]
+        raise AssertionError(f"api-owners.md : {k} = {documented[k]} au lieu de {expected[k]}")
+    doc_prefixes = {}
+    for cells, svc, fname in PREFIX_ROW.findall(text):
+        for p in re.findall(r"`([^`]+)`", cells):
+            doc_prefixes[p] = (svc, fname)
+    if doc_prefixes != prefixes:
+        diff = sorted(set(doc_prefixes.items()) ^ set(prefixes.items()))
+        raise AssertionError(f"api-owners.md : table des préfixes ≠ contrats {diff[:4]}")
+    return f"{len(expected)} routes et {len(prefixes)} préfixes documentés"
+
+
+def expect_assertion(fn, what):
+    try:
+        fn()
+    except AssertionError:
+        return f"refusé : {what}"
+    raise AssertionError(f"accepté à tort : {what}")
+
+
+owners_text = OWNERS_MD.read_text(encoding="utf-8").replace("\r\n", "\n")
+check("4. Propriété des API", "api-owners.md = contrats (routes, rôles, préfixes)", lambda: owners_consistent(specs, owners_text))
+check("4. Propriété des API", "api-owners.md : route manquante détectée",
+      lambda: expect_assertion(lambda: owners_consistent(specs, owners_text.replace("| `GET /internal/sharing/health`", "| x")),
+                               "ligne GET /internal/sharing/health retirée"))
+check("4. Propriété des API", "api-owners.md : mauvais propriétaire détecté",
+      lambda: expect_assertion(lambda: owners_consistent(specs, re.sub(r"(`GET /internal/chain/health` \| )\*\*blockchain\*\*", r"\1**sharing**", owners_text)),
+                               "GET /internal/chain/health attribuée à sharing"))
+check("4. Propriété des API", "api-owners.md : préfixe manquant détecté",
+      lambda: expect_assertion(lambda: owners_consistent(specs, owners_text.replace(", `/internal/chain` |", " |")),
+                               "préfixe /internal/chain retiré"))
+
+# Routes de santé : même corps commun ServiceHealth, servies sans jeton (contrôles Docker).
+HEALTH_SERVICES = {"/internal/gateway/health": "gateway", "/internal/cti/health": "cti",
+                   "/internal/sharing/health": "sharing", "/internal/chain/health": "blockchain"}
+CONTRACT_BASE = "https://contracts.zerotrustchain.local/v1/openapi/"
+
+
+def absolutize(node, base):
+    from urllib.parse import urljoin
+    if isinstance(node, dict):
+        return {k: (urljoin(base, v) if k == "$ref" and isinstance(v, str) else absolutize(v, base)) for k, v in node.items()}
+    if isinstance(node, list):
+        return [absolutize(v, base) for v in node]
+    return node
+
+
+def health_validator(path: str) -> Draft202012Validator:
+    fname = next(f for f, s in specs.items() if path in s["paths"])
+    op = specs[fname]["paths"][path]["get"]
+    schema = op["responses"]["200"]["content"]["application/json"]["schema"]
+    return Draft202012Validator(absolutize(schema, CONTRACT_BASE + fname), registry=registry, format_checker=FormatChecker())
+
+
+def health_contracts() -> str:
+    found = {p for s in specs.values() for p in s["paths"] if p.endswith("/health")}
+    if found != set(HEALTH_SERVICES):
+        raise AssertionError(f"routes de santé {sorted(found)} ≠ {sorted(HEALTH_SERVICES)}")
+    for path, svc in HEALTH_SERVICES.items():
+        fname = next(f for f, s in specs.items() if path in s["paths"])
+        op = specs[fname]["paths"][path]["get"]
+        if specs[fname]["info"]["x-owner-service"] != svc or op.get("x-roles") != ["service:*"] or op.get("security") != []:
+            raise AssertionError(f"{path} : propriétaire, x-roles [service:*] ou security [] incorrects")
+        v = health_validator(path)
+        body = {"service": svc, "status": "ok", "organization": "org-a"}
+        errs = list(v.iter_errors(body))
+        if errs:
+            raise AssertionError(f"{path} refuse le corps réel du service : {errs[0].message}")
+    return f"{len(HEALTH_SERVICES)} routes, corps ServiceHealth, sans jeton"
+
+
+def health_rejects() -> str:
+    good = {"status": "ok", "organization": "org-a"}
+    bad_bodies = {
+        "organization absente": lambda svc: {"service": svc, "status": "ok"},
+        "statut ≠ ok": lambda svc: {**good, "service": svc, "status": "degraded"},
+        "champ en trop": lambda svc: {**good, "service": svc, "secret": "x"},
+        "organisation mal formée": lambda svc: {"service": svc, "status": "ok", "organization": "../org"},
+        "autre service": lambda svc: {**good, "service": "gateway" if svc != "gateway" else "cti"},
+    }
+    n = 0
+    for path, svc in HEALTH_SERVICES.items():
+        v = health_validator(path)
+        for why, make in bad_bodies.items():
+            if v.is_valid(make(svc)):
+                raise AssertionError(f"{path} accepte un corps invalide ({why})")
+            n += 1
+    return f"{n} corps invalides refusés"
+
+
+check("4. Propriété des API", "routes de santé : contrat commun ServiceHealth", health_contracts)
+check("4. Propriété des API", "routes de santé : corps invalides refusés", health_rejects)
+
 # ------------------------------------------------------------------ 5. vecteurs crypto
 from cryptography.exceptions import InvalidSignature, InvalidTag  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey  # noqa: E402
@@ -263,7 +389,7 @@ check("6. Cohérence", "organization.json ↔ clé de test A",
 # ------------------------------------------------------------------ 7. secrets
 def secret_scan():
     bad = []
-    for p in ROOT.rglob("*"):
+    for p in source_files(ROOT):
         if not p.is_file() or ".git" in p.parts or p.suffix in {".pyc"}:
             continue
         txt = p.read_text(encoding="utf-8", errors="ignore")

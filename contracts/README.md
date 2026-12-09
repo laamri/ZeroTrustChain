@@ -2,7 +2,7 @@
 
 Tickets : **SCRUM-14 / US-007** (`OrganizationRegistry`) et **SCRUM-21 / US-011** (`PublicationRegistry`). Les deux contrats, leurs interfaces, ABI et tests sont versionnés ici.
 
-La relecture indépendante prévue par les définitions de terminé reste à enregistrer dans Jira. ADR-001 est encore indiqué « Proposé » dans son en-tête ; le contrat US-011 suit le schéma publication v1 existant sans introduire de décision cryptographique nouvelle.
+La relecture indépendante prévue par les définitions de terminé reste à enregistrer dans Jira. ADR-001 est encore indiqué « Proposé » dans son en-tête ; le contrat US-011 suit le schéma publication v1 existant sans introduire de décision cryptographique nouvelle. Une preuve antérieure du déploiement d'`OrganizationRegistry` sur Besu est archivée dans [US-012](../Docs/evidence/US-012/README.md) ; le déploiement du socle décrit ci-dessous utilise désormais le vrai `PublicationRegistry`, et non le substitut de test.
 
 ## Suivre les étapes
 
@@ -14,13 +14,15 @@ Prérequis : **Node.js 24 ou plus récent**, npm. Version testée dans le dépô
 npm --prefix contracts ci --no-audit --no-fund
 ```
 
+`package-lock.json` fixe les versions, dont Hardhat 3.24.0, Solidity 0.8.39 et ethers 6.17.0. Le compilateur est fourni par le package `solc` verrouillé ; Hardhat utilise son chemin local sans téléchargement séparé du compilateur.
+
 ### 2 Compiler et exporter les ABI
 
 ```powershell
 npm --prefix contracts run compile
 ```
 
-Le compilateur est fixé par `contracts/hardhat.config.ts` : solc 0.8.39, cible London, optimiseur 200. Les résultats de build restent dans `artifacts/`, ignoré par Git. La commande exporte `abi/OrganizationRegistry.json` et `abi/PublicationRegistry.json`.
+Le compilateur est fixé par `contracts/hardhat.config.ts` : solc 0.8.39, cible London, optimiseur 200. Les résultats de build restent dans `artifacts/`, ignoré par Git. La commande exporte `abi/OrganizationRegistry.json` et `abi/PublicationRegistry.json`. La compilation et la chaîne de test ciblent **London**, conformément au genesis versionné de [Besu](../infra/besu/config/qbft-config.json).
 
 ### 3 Exécuter les tests
 
@@ -28,11 +30,23 @@ Le compilateur est fixé par `contracts/hardhat.config.ts` : solc 0.8.39, cible 
 npm --prefix contracts test
 ```
 
-Les tests vérifient les accès, les doublons, les transitions et les événements des deux registres. Ils vérifient également que les ABI versionnées correspondent aux contrats compilés.
+Les tests vérifient les accès, les doublons, les transitions et les événements des deux registres, ainsi que les invariants de publication et la correspondance des ABI versionnées avec les contrats compilés.
 
-### 4 Déployer le socle sur Besu
+Le pipeline compile avec `node contracts/scripts/run.mjs build`, puis vérifie les ABI versionnées sans les réexporter avant le contrôle. Les différences de format JSON et de fins de ligne n'entraînent pas de faux échec.
 
-Voir [tools/chain/README.md](../tools/chain/README.md). Le déploiement utilise désormais le vrai `PublicationRegistry` ; `--allow-mock` n'est plus nécessaire.
+### 4 Voir le cycle admission, suspension et réactivation
+
+```powershell
+npm --prefix contracts run demo
+```
+
+La démonstration déploie une instance dans une simulation éphémère, choisit un gouverneur distinct du déployeur, admet un compte, le suspend puis le réactive. Les adresses affichées sont celles de la simulation ; aucune transaction n'est envoyée à Besu. L'instance disparaît à la fin du processus.
+
+### 5 Déployer le socle sur Besu
+
+Voir [tools/chain/README.md](../tools/chain/README.md). Le déploiement utilise le vrai `PublicationRegistry` ; `--allow-mock` n'est plus nécessaire.
+
+Les scripts npm passent par `scripts/run.mjs`, qui lance Node avec une liste d'arguments sans shell. Cela permet aussi d'utiliser ce dépôt sous Windows lorsque son chemin contient `&`.
 
 ## Lire le code
 
