@@ -17,8 +17,8 @@ COPY tests ./tests
 
 # /run/ztc/gateway-pub : volume de la clé publique des jetons de service (écrit par la passerelle).
 RUN useradd --uid 10001 --no-create-home app \
- && mkdir -p /data /run/ztc/gateway-pub \
- && chown app:app /data /run/ztc/gateway-pub
+ && mkdir -p /data /run/ztc/gateway-pub /run/ztc/callers \
+ && chown app:app /data /run/ztc/gateway-pub /run/ztc/callers
 USER app
 
 EXPOSE 8001

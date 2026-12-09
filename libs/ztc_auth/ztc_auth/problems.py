@@ -33,6 +33,7 @@ STATUS = {
     "CLOCK_SKEW": 401,
     "REPLAY_DETECTED": 401,
     "PAYLOAD_TOO_LARGE": 413,
+    "DISTRIBUTION_VIOLATION": 422,
 }
 
 TITLES = {
@@ -55,6 +56,7 @@ TITLES = {
     "CLOCK_SKEW": "Horloge hors fenetre",
     "REPLAY_DETECTED": "Requete deja utilisee",
     "PAYLOAD_TOO_LARGE": "Requete trop volumineuse",
+    "DISTRIBUTION_VIOLATION": "Diffusion d'origine non respectée",
 }
 
 

@@ -99,3 +99,9 @@ class DirectoryStore:
         with self.connection() as db:
             row = db.execute("SELECT entry_json FROM directory_keys WHERE org_id=? AND kid=?", (org_id, kid)).fetchone()
             return json.loads(row["entry_json"]) if row else None
+
+    def current(self, org_id):
+        """Clé de chiffrement déclarée par l'organisation (une seule par organisation, immuable)."""
+        with self.connection() as db:
+            row = db.execute("SELECT entry_json FROM directory_keys WHERE org_id=?", (org_id,)).fetchone()
+            return json.loads(row["entry_json"]) if row else None

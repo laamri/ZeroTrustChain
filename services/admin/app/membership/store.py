@@ -292,6 +292,15 @@ class MembershipStore:
             raise ProblemError("NOT_FOUND")
         return row["status"]
 
+    def profile(self, org_id):
+        """Nom affiché et point d'échange d'une organisation admise (annuaire, US-021)."""
+        with self.connection() as db:
+            row = db.execute(
+                "SELECT r.display_name, r.exchange_endpoint FROM membership_admissions a "
+                "JOIN membership_requests r ON r.request_id = a.request_id "
+                "WHERE a.org_id = ? AND r.status = 'approved'", (org_id,)).fetchone()
+        return {"display_name": row[0], "exchange_endpoint": row[1]} if row else None
+
     def admission(self, request_id):
         with self.connection() as db:
             row = db.execute("SELECT a.*, r.status, r.publisher_account_key FROM membership_admissions a "
