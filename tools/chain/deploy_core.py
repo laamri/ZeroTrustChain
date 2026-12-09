@@ -1,11 +1,13 @@
 """deploy-core : compile et déploie les contrats du socle, puis publie leur manifeste (SCRUM-22 / US-012).
 
-    python tools/chain/deploy_core.py deploy --deployer-key-file <hors dépôt> --allow-mock
+    python tools/chain/deploy_core.py deploy --deployer-key-file <hors dépôt>
     python tools/chain/deploy_core.py check
 
-Ordre et références : contracts/deploy/core.json (OrganizationRegistry, puis PublicationRegistry
-qui reçoit l'adresse du registre). Compilateur fixé par contracts/hardhat.config.ts (solc 0.8.39,
-london, optimiseur 200) ; deploy-core refuse un build compilé avec d'autres réglages.
+Ordre et références : contracts/deploy/core.json (OrganizationRegistry US-007, puis le vrai
+PublicationRegistry US-011 qui reçoit l'adresse du registre). Compilateur fixé par
+contracts/hardhat.config.ts (solc 0.8.39, london, optimiseur 200) ; deploy-core refuse un build
+compilé avec d'autres réglages. Aucun substitut de test n'est déployable : un contrat marqué
+`mock` dans core.json est refusé (code 2), un manifeste qui en contient un est incompatible (code 3).
 
 Réexécution :
 - manifeste absent : déploiement complet ;
@@ -185,9 +187,19 @@ def send_deploy(w3: Web3, account, artifact: dict, args: list) -> tuple[str, dic
 
 
 # ------------------------------------------------------------------ commandes
+def mock_reasons(manifest: dict) -> list[str]:
+    """Un environnement préparé avec un substitut de test n'est jamais réutilisé."""
+    return [f"{name} : substitut de test dans le manifeste (ancien environnement de préparation)"
+            for name, entry in manifest["contracts"].items() if entry.get("mock")]
+
+
+def config_mocks(config: dict) -> list[str]:
+    return [c["name"] for c in config["contracts"] if c.get("mock")]
+
+
 def compatibility_reasons(existing: dict, w3: Web3, *, environment: str, build_id: str, config_sha: str,
                           governance: str | None, artifacts: dict[str, dict], expected_chain_id: int) -> list[str]:
-    reasons = []
+    reasons = mock_reasons(existing)
     if existing["environment"] != environment:
         reasons.append(f"environnement {existing['environment']} ≠ {environment}")
     try:
@@ -211,10 +223,10 @@ def compatibility_reasons(existing: dict, w3: Web3, *, environment: str, build_i
 def cmd_deploy(args) -> int:
     config_path = Path(args.config)
     config, config_sha = load_config(config_path)
-    mocks = [c["name"] for c in config["contracts"] if c.get("mock")]
-    if mocks and not args.allow_mock:
-        raise DeployError(f"{', '.join(mocks)} : substitut de test (US-011 non livré). Relancer avec --allow-mock "
-                          "pour un environnement de préparation, jamais pour la production.", 2)
+    mocks = config_mocks(config)
+    if mocks:
+        raise DeployError(f"{', '.join(mocks)} : substitut de test déclaré dans {config_path.name} ; "
+                          "seuls les vrais contrats du socle sont déployables.", 2)
     if not args.skip_compile:
         compile_contracts()
     artifacts = {c["name"]: load_artifact(c["artifact"]) for c in config["contracts"]}
@@ -276,7 +288,7 @@ def cmd_deploy(args) -> int:
             continue
         artifact = artifacts[name]
         ctor = [resolve_arg(v, governance=governance, deployed=manifest["contracts"]) for v in spec.get("constructor", [])]
-        log(f"déploiement de {name}{' (MOCK de test)' if spec.get('mock') else ''}")
+        log(f"déploiement de {name}")
         try:
             tx_hash, receipt = send_deploy(w3, account, artifact, ctor)
         except Web3Exception as exc:
@@ -290,7 +302,7 @@ def cmd_deploy(args) -> int:
         manifest["contracts"][name] = {
             "artifact": spec["artifact"], "address": address, "runtime_code_hash": compat.code_hash(bytes(code)),
             "deploy_tx": tx_hash, "block_number": int(receipt["blockNumber"]),
-            "constructor_args": ctor, "mock": bool(spec.get("mock")), "abi": artifact["abi"],
+            "constructor_args": ctor, "mock": False, "abi": artifact["abi"],
         }
         manifest["updated_at"] = now()
         mf.write_atomic(manifest_path, manifest)  # état partiel conservé si la suite échoue
@@ -309,12 +321,18 @@ def cmd_check(args) -> int:
     """Smoke test de lecture d'un manifeste existant, sans clé ni transaction."""
     config, _ = load_config(Path(args.config))
     manifest = mf.load(args.manifest)
+    mocks = mock_reasons(manifest)
+    if mocks:
+        raise compat.IncompatibleChainError(mocks)
+    missing = [c["name"] for c in config["contracts"] if c["name"] not in manifest["contracts"]]
+    if missing and manifest["status"] == "complete":
+        raise compat.IncompatibleChainError([f"{', '.join(missing)} absent d'un manifeste complet"])
     w3 = connect(args.rpc)
     compat.require_compatible(manifest, w3, expected_chain_id=args.expected_chain_id)
     for line in run_checks(w3, config, manifest):
         log(f"lecture OK : {line}")
     for name, entry in manifest["contracts"].items():
-        log(f"{name} : {entry['address']}{' (MOCK de test)' if entry['mock'] else ''}")
+        log(f"{name} : {entry['address']}")
     log(f"manifeste {manifest['status']} et compatible avec la chaîne {manifest['chain']['chain_id']}")
     return 0 if manifest["status"] == "complete" else 3
 
@@ -332,7 +350,6 @@ def parser() -> argparse.ArgumentParser:
     d = sub.choices["deploy"]
     d.add_argument("--deployer-key-file", help="clé de transaction du coordinateur (US-005), hors du dépôt")
     d.add_argument("--governance", help="adresse de gouvernance (défaut : adresse du déployeur)")
-    d.add_argument("--allow-mock", action="store_true", help="accepte les substituts de test déclarés dans core.json")
     d.add_argument("--reset", action="store_true", help="archive le manifeste existant et redéploie")
     d.add_argument("--skip-compile", action="store_true")
     return p

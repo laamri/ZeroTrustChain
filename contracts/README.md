@@ -44,7 +44,7 @@ La démonstration déploie une instance dans une simulation éphémère, choisit
 
 ### 5 Déployer le socle sur Besu
 
-Voir [tools/chain/README.md](../tools/chain/README.md). Le déploiement utilise le vrai `PublicationRegistry` ; `--allow-mock` n'est plus nécessaire.
+Voir [tools/chain/README.md](../tools/chain/README.md). Le déploiement utilise le vrai `PublicationRegistry` ; l'option `--allow-mock` a été supprimée (SCRUM-22).
 
 Les scripts npm passent par `scripts/run.mjs`, qui lance Node avec une liste d'arguments sans shell. Cela permet aussi d'utiliser ce dépôt sous Windows lorsque son chemin contient `&`.
 
@@ -58,7 +58,6 @@ Les scripts npm passent par `scripts/run.mjs`, qui lance Node avec une liste d'a
 | [`src/interfaces/IPublicationRegistry.sol`](src/interfaces/IPublicationRegistry.sol) | Interface du registre des publications |
 | [`src/PublicationRegistry.sol`](src/PublicationRegistry.sol) | Publications, versions, droits et retrait |
 | [`test/PublicationRegistry.test.js`](test/PublicationRegistry.test.js) | Tests des invariants US-011 |
-| [`src/test/PublicationRegistryDeployMock.sol`](src/test/PublicationRegistryDeployMock.sol) | Ancien substitut conservé uniquement comme fixture de test ; non utilisé par le déploiement |
 | [`abi/`](abi/) | ABI exportées pour les deux contrats |
 | [`deploy/core.json`](deploy/core.json) | Ordre et paramètres du déploiement du socle |
 

@@ -51,7 +51,7 @@
       ]
     },
     "PublicationRegistry": {
-      "artifact": "src/test/PublicationRegistryDeployMock.sol:PublicationRegistryDeployMock",
+      "artifact": "src/PublicationRegistry.sol:PublicationRegistry",
       "address": "0xd8b934580fcE35a11B58C6D73aDeE468a2833fa8",
       "runtime_code_hash": "0x1f2e3d4c5b6a79880716253443526170f1e2d3c4b5a6978877665544332211aa",
       "deploy_tx": "0x9f8e7d6c5b4a39281706f5e4d3c2b1a0f9e8d7c6b5a4938271605f4e3d2c1b0a",
@@ -59,7 +59,7 @@
       "constructor_args": [
         "0xd9145CCE52D386f254917e481eB44e9943F39138"
       ],
-      "mock": true,
+      "mock": false,
       "abi": [
         {
           "type": "function",

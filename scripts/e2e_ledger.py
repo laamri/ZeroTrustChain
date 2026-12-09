@@ -126,7 +126,7 @@ def main() -> int:
     try:
         # ------------------------------------------------------------------ socle neuf (US-012)
         out = subprocess.run([sys.executable, str(DEPLOY), "deploy", "--rpc", args.rpc, "--manifest", str(manifest),
-                              "--deployer-key-file", str(key_d), "--governance", addr["D"], "--allow-mock",
+                              "--deployer-key-file", str(key_d), "--governance", addr["D"],
                               "--skip-compile"], capture_output=True, text=True, encoding="utf-8", errors="replace")
         if out.returncode != 0:
             print(out.stdout, out.stderr)
