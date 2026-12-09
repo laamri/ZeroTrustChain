@@ -22,6 +22,9 @@ import {
   ACTIVATIONS_PATH, ASSIGNABLE_ROLES, USERS_PATH, USER_STATUS_LABELS, activationLink, canReinvite,
   describeActivationProblem, describeUsersProblem, normalizeUsername, readActivationToken, usernameError,
 } from './collaborators.js';
+import {
+  DRAFTS_PATH, attributeBlock, buildDraft, describeDraftProblem, errorTarget, eventBlock, previewUrl,
+} from './drafts.js';
 
 // ------------------------------------------------------------------ organisation courante
 // Une organisation = un nom d'hôte (org-a.localhost, org-b.localhost, org-d.localhost).
@@ -241,7 +244,7 @@ function ActionList({ role }) {
 
 // ------------------------------------------------------------------ événements du MISP local (US-018)
 // Une page de métadonnées à la fois ; les attributs ne sont chargés qu'à l'ouverture d'un événement.
-function EventsBrowser({ refresh = 0, canEnrich = false }) {
+function EventsBrowser({ refresh = 0, canEnrich = false, canShare = false }) {
   const [draft, setDraft] = useState(EMPTY_FILTERS);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [cursors, setCursors] = useState([null]); // curseurs des pages déjà vues (précédent)
@@ -340,7 +343,7 @@ function EventsBrowser({ refresh = 0, canEnrich = false }) {
         <button type="button" className="secondary" disabled={loading || !page?.next_cursor}
                 onClick={() => setCursors([...cursors, page.next_cursor])}>Page suivante</button>
       </div>
-      {selected && <EventDetail uuid={selected} canEnrich={canEnrich} onClose={() => setSelected(null)} />}
+      {selected && <EventDetail uuid={selected} canEnrich={canEnrich} canShare={canShare} onClose={() => setSelected(null)} />}
     </section>
   );
 }
@@ -572,7 +575,7 @@ function EnrichmentForm({ uuid, onEnriched }) {
   );
 }
 
-function EventDetail({ uuid, onClose, canEnrich = false }) {
+function EventDetail({ uuid, onClose, canEnrich = false, canShare = false }) {
   const [event, setEvent] = useState(null);
   const [version, setVersion] = useState(0); // relecture après un enrichissement (US-034)
   const [error, setError] = useState(null);
@@ -640,9 +643,148 @@ function EventDetail({ uuid, onClose, canEnrich = false }) {
               </table>
             </div>
           )}
+          {canShare && <DraftForm event={event} />}
         </>
       )}
     </div>
+  );
+}
+
+// ------------------------------------------------------------------ brouillon de partage (US-021)
+function DraftForm({ event }) {
+  const blocked = eventBlock(event);
+  const selectable = event.attributes.filter((a) => !attributeBlock(a));
+  const [selected, setSelected] = useState([]);
+  const [recipientsText, setRecipientsText] = useState('');
+  const [includeTags, setIncludeTags] = useState(true);
+  const [includeAttack, setIncludeAttack] = useState(true);
+  const [errors, setErrors] = useState({});
+  const [message, setMessage] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [attempt, setAttempt] = useState(null);
+  const [preview, setPreview] = useState(null);
+
+  if (blocked) {
+    return <section className="draft" data-testid="draft-blocked"><h3>Préparer un partage</h3><p className="note">{blocked}</p></section>;
+  }
+  const toggle = (uuid) => setSelected(selected.includes(uuid) ? selected.filter((u) => u !== uuid) : [...selected, uuid]);
+
+  async function submit(e) {
+    e.preventDefault();
+    if (submitting) return;
+    const { body, errors: found } = buildDraft({ eventUuid: event.uuid, selected, recipientsText, includeTags, includeAttack });
+    setErrors(found);
+    setMessage(Object.keys(found).length ? 'Corrigez les champs signalés.' : null);
+    if (Object.keys(found).length) return;
+    const current = keyFor(attempt, body, newIdempotencyKey);
+    setAttempt(current);
+    setSubmitting(true);
+    try {
+      const res = await api(DRAFTS_PATH, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': current.key },
+        body: JSON.stringify(body),
+      });
+      if (res.status === 201 || res.status === 200) {
+        const draft = await res.json();
+        const shown = await api(previewUrl(draft.draft_id));
+        setPreview(shown.status === 200 ? await shown.json() : { draft });
+        setAttempt(null);
+      } else {
+        const problem = await problemOf(res);
+        const mapped = {};
+        for (const item of problem?.errors ?? []) {
+          const target = errorTarget(item.pointer, body);
+          const key = target.kind === 'attribute' ? `attr:${target.uuid}` : target.kind === 'recipient' ? `rec:${target.org}` : item.pointer;
+          mapped[key] = item.message;
+        }
+        setErrors(mapped);
+        setMessage(describeDraftProblem(res.status, problem));
+      }
+    } catch {
+      setMessage('Passerelle injoignable. Réessayez : la même soumission ne créera pas de doublon.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (preview) return <DraftPreview preview={preview} onReset={() => { setPreview(null); setSelected([]); }} />;
+
+  const recipientErrors = Object.entries(errors).filter(([k]) => k.startsWith('rec:') || k.startsWith('/recipients'));
+  return (
+    <form onSubmit={submit} className="create-event draft" aria-label="Préparer un partage" data-testid="draft-form" noValidate>
+      <h3 className="wide">Préparer un partage</h3>
+      <p className="note wide">Seuls les attributs cochés sont copiés ; commentaires internes, objets et notes d’analyste ne sont jamais transmis.
+        Restrictions d’origine conservées : {restrictionSummary(event.restrictions)}.</p>
+      <fieldset className="wide">
+        <legend>Attributs à partager ({selected.length}/{selectable.length})</legend>
+        {errors['/selected_attribute_uuids'] && <span className="error small" role="alert">{errors['/selected_attribute_uuids']}</span>}
+        <ul className="draft-attributes">
+          {event.attributes.map((a) => {
+            const reason = attributeBlock(a);
+            return (
+              <li key={a.uuid}>
+                <label className="inline">
+                  <input type="checkbox" disabled={Boolean(reason)} checked={selected.includes(a.uuid)} onChange={() => toggle(a.uuid)} />
+                  <code>{a.type}</code> <span className="value">{a.value}</span>
+                  {reason && <span className="note small"> ({reason})</span>}
+                </label>
+                {errors[`attr:${a.uuid}`] && <span className="error small" role="alert">{errors[`attr:${a.uuid}`]}</span>}
+              </li>
+            );
+          })}
+        </ul>
+      </fieldset>
+      <label className="inline"><input type="checkbox" checked={includeTags} onChange={(e) => setIncludeTags(e.target.checked)} /> Inclure les étiquettes descriptives (TLP, ATT&amp;CK…)</label>
+      <label className="inline"><input type="checkbox" checked={includeAttack} onChange={(e) => setIncludeAttack(e.target.checked)} /> Inclure les techniques ATT&amp;CK</label>
+      <label className="wide">Destinataires (identifiants d’organisation 0x…, un par ligne)
+        <textarea rows={3} value={recipientsText} onChange={(e) => setRecipientsText(e.target.value)} spellCheck={false} />
+        {recipientErrors.map(([k, v]) => <span key={k} className="error small" role="alert">{k.startsWith('rec:') ? `${k.slice(4, 14)}… : ` : ''}{v}</span>)}
+      </label>
+      <p className="note wide">Chaque destinataire doit avoir une clé de chiffrement vérifiée dans l’annuaire du coordinateur ; sinon rien n’est préparé.</p>
+      {message && <p className="error wide" role="alert">{message}</p>}
+      <div className="toolbar wide"><button type="submit" disabled={submitting}>{submitting ? 'Préparation…' : 'Préparer le brouillon'}</button></div>
+    </form>
+  );
+}
+
+function DraftPreview({ preview, onReset }) {
+  const { draft, filtered_event: filtered, recipients, snapshot_sha256: digest } = preview;
+  return (
+    <section className="draft" data-testid="draft-preview">
+      <div className="space-header">
+        <h3>Brouillon préparé</h3>
+        <button type="button" className="secondary" onClick={onReset}>Nouveau brouillon</button>
+      </div>
+      <dl className="identity">
+        <dt>Brouillon</dt><dd><code>{draft.draft_id}</code> · état « {draft.state} »</dd>
+        <dt>Publication</dt><dd><code>{draft.publication_id}</code> · version {draft.version}</dd>
+        {filtered && <><dt>Restrictions</dt><dd>TLP:{filtered.restrictions.tlp.toUpperCase()} · distribution MISP {filtered.restrictions.misp_distribution}</dd></>}
+        {digest && <><dt>Empreinte de l’aperçu</dt><dd><code>{digest}</code></dd></>}
+      </dl>
+      {recipients && (
+        <>
+          <h4>Destinataires vérifiés</h4>
+          <ul>{recipients.map((r) => <li key={r.org_id}>{r.display_name} · clé <code>{r.kid}</code> · empreinte <code>{r.fingerprint_sha256.slice(0, 18)}…</code></li>)}</ul>
+        </>
+      )}
+      {filtered && (
+        <>
+          <h4>Contenu exact qui sera chiffré ({filtered.Event.Attribute.length} attribut(s))</h4>
+          <p className="note">Figé à la préparation : une modification ultérieure dans MISP ne change pas ce brouillon.</p>
+          <div className="table-wrap">
+            <table className="attributes" data-testid="draft-attributes">
+              <thead><tr><th>Type</th><th>Valeur</th><th>Catégorie</th><th>IDS</th></tr></thead>
+              <tbody>{filtered.Event.Attribute.map((a) => (
+                <tr key={a.uuid}><td><code>{a.type}</code></td><td className="value">{a.value}</td><td>{a.category}</td><td>{a.to_ids ? 'Oui' : 'Non'}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+          {filtered.Event.Tag?.length > 0 && <p>Étiquettes : {filtered.Event.Tag.map((tag) => <code key={tag.name}>{tag.name}</code>).reduce((a, b) => [a, ' ', b])}</p>}
+          {filtered.attack_techniques?.length > 0 && <p>ATT&amp;CK : {filtered.attack_techniques.join(', ')}</p>}
+        </>
+      )}
+    </section>
   );
 }
 
@@ -1211,7 +1353,7 @@ function App() {
       {org && session && <UserSpace session={session} onLoggedOut={() => setSession(null)} />}
       {org && session && can(session.role, 'getProvisionedEncryptionKey') && <DirectoryPanel api={api} />}
       {org && session && can(session.role, 'createEvent') && <CreateEventForm onCreated={() => setCreated((n) => n + 1)} />}
-      {org && session && can(session.role, 'listEvents') && <EventsBrowser refresh={created} canEnrich={can(session.role, 'enrichEvent')} />}
+      {org && session && can(session.role, 'listEvents') && <EventsBrowser refresh={created} canEnrich={can(session.role, 'enrichEvent')} canShare={can(session.role, 'createDraft')} />}
       {org && session && can(session.role, 'listMembershipRequests') && <MembershipQueue />}
       <StatusPanel />
     </main>

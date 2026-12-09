@@ -54,7 +54,12 @@ services:
   cti-org-a:
     <<: [*service, *org-a-env]
     build: {context: ./services/cti, additional_contexts: *auth-contexts}
-    volumes: [cti-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub:ro, ./.secrets/misp/org-a:/run/ztc/misp-secrets:ro]
+    # US-021 : seul appelant interne admis, le service sharing de la même organisation (clé publique sharing.pub).
+    environment:
+      DATA_DIR: /data
+      CALLER_PUBLIC_KEY_DIR: /run/ztc/callers
+    volumes: [cti-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub:ro, ./.secrets/misp/org-a:/run/ztc/misp-secrets:ro,
+              sharing-org-a-caller-pub:/run/ztc/callers:ro]
     networks: [org-a]
     healthcheck:
       <<: *health
@@ -63,7 +68,15 @@ services:
   sharing-org-a:
     <<: [*service, *org-a-env]
     build: {context: ./services/sharing, additional_contexts: {<<: *auth-contexts, crypto: ./tools/contracts}}
-    volumes: [sharing-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub:ro]
+    # US-021 : vue filtrée demandée au CTI de la même organisation ; la clé publique d'appelant est déposée
+    # dans un volume lu par CTI. Annuaire des clés (DIRECTORY_URL…) : config/org-a.env, sinon aucun
+    # destinataire n'est accepté (échec fermé).
+    environment:
+      DATA_DIR: /data
+      CTI_URL: http://cti-org-a:8001
+      SHARING_CALLER_PUBLIC_DIR: /run/ztc/sharing-caller-pub
+    volumes: [sharing-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub:ro,
+              sharing-org-a-caller-pub:/run/ztc/sharing-caller-pub]
     networks: [org-a]
     healthcheck:
       <<: *health
@@ -97,7 +110,12 @@ services:
   cti-org-b:
     <<: [*service, *org-b-env]
     build: {context: ./services/cti, additional_contexts: *auth-contexts}
-    volumes: [cti-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub:ro, ./.secrets/misp/org-b:/run/ztc/misp-secrets:ro]
+    # US-021 : seul appelant interne admis, le service sharing de la même organisation (clé publique sharing.pub).
+    environment:
+      DATA_DIR: /data
+      CALLER_PUBLIC_KEY_DIR: /run/ztc/callers
+    volumes: [cti-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub:ro, ./.secrets/misp/org-b:/run/ztc/misp-secrets:ro,
+              sharing-org-b-caller-pub:/run/ztc/callers:ro]
     networks: [org-b]
     healthcheck:
       <<: *health
@@ -106,7 +124,15 @@ services:
   sharing-org-b:
     <<: [*service, *org-b-env]
     build: {context: ./services/sharing, additional_contexts: {<<: *auth-contexts, crypto: ./tools/contracts}}
-    volumes: [sharing-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub:ro]
+    # US-021 : vue filtrée demandée au CTI de la même organisation ; la clé publique d'appelant est déposée
+    # dans un volume lu par CTI. Annuaire des clés (DIRECTORY_URL…) : config/org-b.env, sinon aucun
+    # destinataire n'est accepté (échec fermé).
+    environment:
+      DATA_DIR: /data
+      CTI_URL: http://cti-org-b:8001
+      SHARING_CALLER_PUBLIC_DIR: /run/ztc/sharing-caller-pub
+    volumes: [sharing-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub:ro,
+              sharing-org-b-caller-pub:/run/ztc/sharing-caller-pub]
     networks: [org-b]
     healthcheck:
       <<: *health
@@ -248,9 +274,11 @@ networks:
 volumes:
   cti-org-a-data: {}
   sharing-org-a-data: {}
+  sharing-org-a-caller-pub: {}
   blockchain-org-a-data: {}
   cti-org-b-data: {}
   sharing-org-b-data: {}
+  sharing-org-b-caller-pub: {}
   blockchain-org-b-data: {}
   gateway-org-a-data: {}
   gateway-org-b-data: {}

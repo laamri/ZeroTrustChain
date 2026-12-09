@@ -21,6 +21,7 @@ class ConfigError(RuntimeError):
 @dataclass(frozen=True)
 class Settings:
     org_slug: str
+    org_id: str
     data_dir: Path
     app_env: str
     directory: dict | None = None
@@ -33,7 +34,12 @@ def load_settings() -> Settings:
     names = ("DIRECTORY_URL", "DIRECTORY_CA_FILE", "DIRECTORY_COORDINATOR_ORG_ID", "DIRECTORY_IDENTITY_FILE",
              "DIRECTORY_KEY_MANIFEST_FILE", "DIRECTORY_RSA_PUBLIC_FILE", "DIRECTORY_REQUEST_SIGNING_KEY_FILE")
     directory = {name: os.environ.get(name, "").strip() for name in names}
-    if any(directory.values()):
+    legacy_only = (any(os.environ.get(name, "").strip() for name in ("REQUEST_SIGNING_KID", "REQUEST_SIGNING_KEY_FILE"))
+                   and not any(directory[name] for name in names[3:]))
+    if legacy_only:
+        # Existing US-021 raw-key configuration remains explicit; no fallback from partial US-020 material.
+        directory = {}
+    elif any(directory.values()):
         if not all(directory.values()):
             raise ConfigError("Configuration annuaire incomplète")
         url = urlsplit(directory["DIRECTORY_URL"])
@@ -48,8 +54,11 @@ def load_settings() -> Settings:
                 raise ValueError()
         except ValueError:
             raise ConfigError("CHAIN_ID invalide") from None
+    # ORG_ID est validé par install_service_authz (AuthConfigError) juste après le chargement.
+    org_id = os.environ.get("ORG_ID", "").strip()
     return Settings(
         org_slug=org_slug,
+        org_id=org_id,
         data_dir=Path(os.environ.get("DATA_DIR", "./data")),
         app_env=os.environ.get("APP_ENV", "development"),
         directory=directory if any(directory.values()) else None,

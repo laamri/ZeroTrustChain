@@ -21,9 +21,10 @@ COPY app ./app
 COPY tests ./tests
 
 # /run/ztc/gateway-pub : volume de la clé publique des jetons de service (écrit par la passerelle).
+# /run/ztc/sharing-caller-pub (US-021) : clé publique d'appelant lue par CTI, écrite ici au démarrage.
 RUN useradd --uid 10001 --no-create-home app \
- && mkdir -p /data /run/ztc/gateway-pub \
- && chown app:app /data /run/ztc/gateway-pub
+ && mkdir -p /data /run/ztc/gateway-pub /run/ztc/sharing-caller-pub \
+ && chown app:app /data /run/ztc/gateway-pub /run/ztc/sharing-caller-pub
 USER app
 
 EXPOSE 8002

@@ -67,6 +67,12 @@ def lab(tmp_path, monkeypatch):
         entry = dict(org_id=target_org, publisher_account=account, kid="enc-existing-legacy-id", alg="RSA-OAEP-256",
             modulus_bits=3072, public_key_pem=pem.decode(), fingerprint_sha256=public_key_fingerprint(key),
             not_before=state.get("not_before", "2026-12-09T10:00:00Z"))
+        if state.get("organization_entry"):
+            entry = dict(org_id=target_org, display_name="Recipient", status="active", publisher_account=account,
+                exchange_endpoint="https://recipient.example/exchange/v1",
+                encryption_keys=[{k: entry[k] for k in ("kid", "alg", "modulus_bits", "public_key_pem", "fingerprint_sha256", "not_before")}],
+                request_signing_keys=[{**manifest["keys"]["request_signing"], "not_before": "2026-12-09T10:00:00Z"}],
+                created_at="2026-12-09T10:00:00Z", updated_at="2026-12-09T10:00:00Z")
         if state["extra"]:
             entry["private_key"] = "must never reach browser"
         if request.method == "POST":
@@ -186,3 +192,38 @@ def test_duplicate_operation_id_fields_are_refused_before_any_directory_call(lab
         headers={**headers(lab), "Content-Type": "application/json", "Idempotency-Key": operation})
     assert response.status_code == 422
     assert lab["state"]["calls"] == []
+
+
+def test_recipient_verification_reuses_provisioned_signer_and_strict_public_response(lab):
+    lab["state"]["organization_entry"] = True
+    verified = lab["app"].state.directory.verify(ORG)
+    assert verified.kid == "enc-existing-legacy-id"
+    assert verified.org_id == ORG
+    request = lab["state"]["calls"][-1]
+    assert request.url.path == "/api/v1/directory/organizations/" + ORG
+    assert request.headers["cti-share-kid"] == "req-existing-id"
+    assert "authorization" not in request.headers
+    lab["state"]["extra"] = True
+    from app.directory import DirectoryUnavailable
+    with pytest.raises(DirectoryUnavailable):
+        lab["app"].state.directory.verify(ORG)
+    assert (lab["directory"] / "request.key").read_bytes() == lab["files"]["request.key"]
+
+
+def test_legacy_recipient_configuration_is_preserved_but_partial_publication_config_never_falls_back(lab):
+    from app.config import ConfigError, load_settings
+    patch = lab["monkeypatch"]
+    for name in ("DIRECTORY_IDENTITY_FILE", "DIRECTORY_KEY_MANIFEST_FILE", "DIRECTORY_RSA_PUBLIC_FILE", "DIRECTORY_REQUEST_SIGNING_KEY_FILE"):
+        patch.delenv(name)
+    raw = lab["directory"] / "legacy-request.key"
+    raw.write_bytes(lab["signer"].private_bytes_raw())
+    patch.setenv("REQUEST_SIGNING_KEY_FILE", str(raw))
+    patch.setenv("REQUEST_SIGNING_KID", "req-existing-id")
+    patch.setenv("CHAIN_ID", "20261")
+    assert load_settings().directory is None
+    from app.directory import HttpDirectory
+    app = create_app()
+    assert isinstance(app.state.directory, HttpDirectory)
+    patch.setenv("DIRECTORY_IDENTITY_FILE", str(lab["directory"] / "identity.json"))
+    with pytest.raises(ConfigError):
+        load_settings()

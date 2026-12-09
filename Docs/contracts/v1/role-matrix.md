@@ -49,6 +49,7 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | sharing | GET | `/api/v1/sharing/directory/organizations/{org_id}/encryption-keys/{kid}` | — | ✅ | ✅ | ✅ |  |
 | sharing | POST | `/api/v1/sharing/drafts` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/api/v1/sharing/drafts/{draft_id}` | — | ✅ | ✅ | ✅ |  |
+| sharing | GET | `/api/v1/sharing/drafts/{draft_id}/preview` | — | ✅ | ✅ | ✅ |  |
 | sharing | POST | `/api/v1/sharing/drafts/{draft_id}/publish` | — | ✅ | ✅ | — |  |
 | sharing | POST | `/api/v1/sharing/publications/{publication_id}/versions/{version}/withdraw` | — | ✅ | ✅ | — |  |
 | sharing | POST | `/api/v1/sharing/receptions` | — | ✅ | ✅ | — |  |

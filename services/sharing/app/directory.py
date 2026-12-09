@@ -117,14 +117,24 @@ class DirectoryClient:
     def read(self, org_id, kid):
         return self.call("GET", org_id, kid)
 
+    def verify(self, org_id):
+        """US-021 uses the same provisioned signer and verified TLS transport as publication."""
+        try:
+            entry, _ = self.call("GET", org_id, None)
+            return verify_entry(entry, org_id, datetime.now(timezone.utc))
+        except ProblemError as error:
+            if error.code in {"NOT_FOUND", "ORG_NOT_ACTIVE", "ACCESS_DENIED", "UNAUTHENTICATED", "SIGNATURE_INVALID"}:
+                raise RecipientRejected("Organisation ou accès annuaire non vérifié.") from None
+            raise DirectoryUnavailable("Annuaire indisponible ou réponse non vérifiable.") from None
+
     def call(self, method, org_id, kid, body=b"", delegation=None, operation_id=None):
-        if not ORG.fullmatch(org_id) or not KID.fullmatch(kid):
+        if not ORG.fullmatch(org_id) or (kid is not None and not KID.fullmatch(kid)):
             raise ProblemError("VALIDATION_FAILED")
         local, signing_kid, private = self.material(signing=True)
         c = self.config
         target = f"/api/v1/directory/organizations/{org_id}/encryption-keys"
         if method == "GET":
-            target += "/" + kid
+            target = f"/api/v1/directory/organizations/{org_id}" if kid is None else target + "/" + kid
         date = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
         nonce = secrets.token_urlsafe(16)
         signature = sign_request(private, chain_id=c["CHAIN_ID"], org_id=self.org_id, kid=signing_kid,
@@ -152,6 +162,13 @@ class DirectoryClient:
                         if code in STATUS and STATUS[code] == response.status_code:
                             raise ProblemError(code)
                         raise ValueError()
+                    if kid is None:
+                        fields = {"org_id", "display_name", "status", "publisher_account", "exchange_endpoint",
+                                  "encryption_keys", "request_signing_keys", "created_at", "updated_at"}
+                        if not isinstance(data, dict) or set(data) != fields or data["org_id"] != org_id:
+                            raise ValueError()
+                        verify_entry(data, org_id, datetime.now(timezone.utc))
+                        return data, False
                     if (set(data) != ENTRY_FIELDS or data["org_id"] != org_id or data["kid"] != kid
                             or data["alg"] != "RSA-OAEP-256" or data["modulus_bits"] != 3072
                             or public_rsa(data["public_key_pem"])[1] != data["fingerprint_sha256"]
@@ -209,3 +226,8 @@ def register(app, client):
     @app.get(BASE + "/organizations/{org_id}/encryption-keys/{kid}")
     def read_key(org_id: str, kid: str):
         return client.read(org_id, kid)[0]
+
+
+# US-021 recipient validation remains available to existing callers.
+from app.recipient_directory import (DirectoryConfig, DirectoryUnavailable, HttpDirectory,
+    RecipientRejected, VerifiedKey, directory_from_env, fingerprint, signing_string, verify_entry)

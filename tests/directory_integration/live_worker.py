@@ -44,6 +44,11 @@ def main():
         finally:
             store.close()
         result = {"ok": True}
+    elif action == "recipient-key" and service == "sharing":
+        from app.config import load_settings
+        from app.directory import DirectoryClient
+        from dataclasses import asdict
+        result = asdict(DirectoryClient(load_settings()).verify(payload["org_id"]))
     elif action == "account-proof" and service == "blockchain":
         from eth_account import Account
         from eth_account.messages import encode_defunct

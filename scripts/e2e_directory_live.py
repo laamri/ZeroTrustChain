@@ -369,6 +369,9 @@ class Acceptance:
         response = a.get(target)
         fields = {"org_id", "publisher_account", "kid", "alg", "modulus_bits", "public_key_pem", "fingerprint_sha256", "not_before"}
         self.record("Only eight public contract fields returned after Besu restart", response.status_code == 200 and set(response.json()) == fields)
+        recipient = self.helper("sharing-a", "recipient-key", {"org_id": self.state["organizations"]["B"]["org_id"]})
+        self.record("US-021 recipient lookup uses admitted US-020 key", recipient["kid"] == self.public["B"]["kid"]
+            and recipient["fingerprint_sha256"] == self.public["B"]["fingerprint"])
         for org, client in (("A", a), ("B", b)):
             self.status(org, False)
             operation = self.state["organizations"][org]["publication_operation"]

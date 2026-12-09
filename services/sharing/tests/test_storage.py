@@ -200,8 +200,9 @@ def test_aucune_route_ne_sert_les_paquets(monkeypatch, tmp_path):
     store = app.state.packet_store
     put(store, packet())
     paths = {getattr(r, "path", "") for r in app.routes}
-    # US-020 adds only authenticated public-key metadata, with no file/download route.
-    assert paths <= {main.HEALTH_PATH, "/api/v1/sharing/directory/encryption-key",
+    # Public-key metadata and draft previews are authenticated; no packet file route is exposed.
+    assert paths <= {main.HEALTH_PATH, main.DRAFTS_PATH, main.DRAFT_PATH, main.PREVIEW_PATH,
+                     "/api/v1/sharing/directory/encryption-key",
                      "/api/v1/sharing/directory/organizations/{org_id}/encryption-keys/{kid}"}, paths
     with TestClient(app) as client:
         for url in (f"/data/packets/{PUB}/1/packet.cti1", f"/packets/{PUB}/1", "/../data/packets",

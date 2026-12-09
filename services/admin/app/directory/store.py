@@ -133,3 +133,8 @@ class DirectoryStore:
             db.execute("INSERT INTO directory_gateway_enrollments VALUES (?,?,?)", (record["org_id"], record["public_key"], encoded))
             db.execute("INSERT INTO directory_gateway_audit(record_json) VALUES (?)", (encoded,))
             return record, False
+    def current(self, org_id):
+        """Clé de chiffrement déclarée par l'organisation (une seule par organisation, immuable)."""
+        with self.connection() as db:
+            row = db.execute("SELECT entry_json FROM directory_keys WHERE org_id=?", (org_id,)).fetchone()
+            return json.loads(row["entry_json"]) if row else None
