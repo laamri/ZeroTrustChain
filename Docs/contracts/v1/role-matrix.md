@@ -22,9 +22,11 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | blockchain | GET | `/internal/chain/health` | — | — | — | — | service:* |
 | blockchain | POST | `/internal/chain/transactions` | — | — | — | — | service:sharing, service:admin |
 | blockchain | GET | `/internal/chain/transactions/{operation_id}` | — | — | — | — | service:sharing, service:admin |
+| cti | GET | `/api/v1/cti/attack-techniques` | — | ✅ | ✅ | ✅ |  |
 | cti | GET | `/api/v1/cti/events` | — | ✅ | ✅ | ✅ |  |
 | cti | POST | `/api/v1/cti/events` | — | ✅ | ✅ | — |  |
 | cti | GET | `/api/v1/cti/events/{event_uuid}` | — | ✅ | ✅ | ✅ |  |
+| cti | POST | `/api/v1/cti/events/{event_uuid}/enrichments` | — | ✅ | ✅ | — |  |
 | cti | GET | `/api/v1/cti/misp/config` | — | ✅ | — | — |  |
 | cti | PUT | `/api/v1/cti/misp/config` | — | ✅ | — | — |  |
 | cti | POST | `/api/v1/cti/misp/diagnostic` | — | ✅ | — | — |  |

@@ -10,6 +10,17 @@ import {
   ANALYSIS_LABELS, DISTRIBUTION_LABELS, EMPTY_FILTERS, IOC_TYPES, THREAT_LEVEL_LABELS, describeEventsProblem, eventUrl,
   eventsUrl, filtersError, restrictionSummary,
 } from './events.js';
+import {
+  CREATE_PATH, EMPTY_IOC, MAX_IOCS, buildNewEvent, describeCreationProblem, emptyEvent, formRowOf, keyFor,
+} from './creation.js';
+import {
+  ATTACK_PATH, CONFIDENCE_LABELS, EMPTY_ENRICHMENT, buildEnrichment, confidenceSummary, describeEnrichmentProblem,
+  enrichmentsUrl,
+} from './enrichment.js';
+import {
+  ACTIVATIONS_PATH, ASSIGNABLE_ROLES, USERS_PATH, USER_STATUS_LABELS, activationLink, canReinvite,
+  describeActivationProblem, describeUsersProblem, normalizeUsername, readActivationToken, usernameError,
+} from './collaborators.js';
 
 // ------------------------------------------------------------------ organisation courante
 // Une organisation = un nom d'hôte (org-a.localhost, org-b.localhost, org-d.localhost).
@@ -229,7 +240,7 @@ function ActionList({ role }) {
 
 // ------------------------------------------------------------------ événements du MISP local (US-018)
 // Une page de métadonnées à la fois ; les attributs ne sont chargés qu'à l'ouverture d'un événement.
-function EventsBrowser() {
+function EventsBrowser({ refresh = 0, canEnrich = false }) {
   const [draft, setDraft] = useState(EMPTY_FILTERS);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [cursors, setCursors] = useState([null]); // curseurs des pages déjà vues (précédent)
@@ -256,7 +267,7 @@ function EventsBrowser() {
       .catch(() => { if (active) { setPage(null); setError('Passerelle injoignable.'); } })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [filters, cursor]);
+  }, [filters, cursor, refresh]);
 
   function search(event) {
     event.preventDefault();
@@ -328,13 +339,241 @@ function EventsBrowser() {
         <button type="button" className="secondary" disabled={loading || !page?.next_cursor}
                 onClick={() => setCursors([...cursors, page.next_cursor])}>Page suivante</button>
       </div>
-      {selected && <EventDetail uuid={selected} onClose={() => setSelected(null)} />}
+      {selected && <EventDetail uuid={selected} canEnrich={canEnrich} onClose={() => setSelected(null)} />}
     </section>
   );
 }
 
-function EventDetail({ uuid, onClose }) {
+// ------------------------------------------------------------------ création d'un événement local (US-019)
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+function CreateEventForm({ onCreated }) {
+  const [form, setForm] = useState(() => emptyEvent(todayIso()));
+  const [errors, setErrors] = useState({});
+  const [message, setMessage] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [attempt, setAttempt] = useState(null); // { serialized, key } de la dernière soumission
+  const [created, setCreated] = useState(null);
+
+  const set = (name) => (e) => setForm({ ...form, [name]: e.target.value });
+  const setIoc = (row, name) => (e) => setForm({
+    ...form, iocs: form.iocs.map((ioc, i) => (i === row ? { ...ioc, [name]: e.target.value } : ioc)),
+  });
+  const rowErrors = {};
+  for (const [pointer, text] of Object.entries(errors)) {
+    const row = formRowOf(form, pointer);
+    if (row !== null) rowErrors[row] = text;
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (submitting) return;
+    const today = todayIso();
+    const { body, errors: found } = buildNewEvent(form, today);
+    setErrors(found);
+    setMessage(null);
+    if (Object.keys(found).length) {
+      setMessage('Formulaire incomplet : corrigez les champs signalés. Rien n’a été envoyé.');
+      return;
+    }
+    const current = keyFor(attempt, body, newIdempotencyKey);
+    setAttempt(current);
+    setSubmitting(true);
+    try {
+      const res = await api(CREATE_PATH, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': current.key },
+        body: JSON.stringify(body),
+      });
+      if (res.status === 201 || res.status === 200) {
+        setCreated(await res.json());
+        setForm(emptyEvent(today));
+        setAttempt(null);
+        setErrors({});
+        onCreated();
+      } else {
+        const problem = await problemOf(res);
+        setErrors(Object.fromEntries((problem?.errors ?? []).map((e) => [e.pointer, e.message])));
+        setMessage(problem?.detail && res.status === 422 ? `${describeCreationProblem(422)} ${problem.detail}` : describeCreationProblem(res.status, problem));
+      }
+    } catch {
+      setMessage('Passerelle injoignable. Réessayez : la même soumission ne créera pas de doublon.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const fieldError = (pointer) => errors[pointer] && <span className="error small" role="alert">{errors[pointer]}</span>;
+
+  return (
+    <section className="panel" data-testid="create-event">
+      <h2>Créer un événement local</h2>
+      <p className="note">L’événement reste dans votre MISP (diffusion « Organisation seulement », non publié).
+        La validation vérifie le format des IOC, pas leur caractère malveillant.</p>
+      {created && (
+        <div className="invitation" role="status" data-testid="create-result">
+          <p><strong>{created.replayed ? 'Déjà créé' : 'Événement créé'}</strong> : {created.info} · {created.attribute_count} attribut(s)</p>
+          <p className="note small">Identifiant MISP <code>{created.uuid}</code></p>
+          <div className="toolbar">
+            <button type="button" className="secondary" onClick={() => setCreated({ ...created, open: !created.open })}>
+              {created.open ? 'Masquer la fiche' : 'Ouvrir la fiche'}
+            </button>
+            <button type="button" className="secondary" onClick={() => setCreated(null)}>Fermer</button>
+          </div>
+          {created.open && <EventDetail uuid={created.uuid} canEnrich onClose={() => setCreated({ ...created, open: false })} />}
+        </div>
+      )}
+      <form onSubmit={submit} className="create-event" aria-label="Créer un événement" noValidate>
+        <label>Titre<input value={form.info} onChange={set('info')} maxLength={512} required />{fieldError('/info')}</label>
+        <label>Date de l’observation<input type="date" value={form.date} max={todayIso()} onChange={set('date')} required />{fieldError('/date')}</label>
+        <label>Niveau de menace
+          <select value={form.threatLevel} onChange={set('threatLevel')}>
+            {Object.entries(THREAT_LEVEL_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        <label>Source<input value={form.source} onChange={set('source')} maxLength={512} placeholder="Origine de l’information" />{fieldError('/source')}</label>
+        <label className="wide">Description<textarea value={form.description} onChange={set('description')} maxLength={4000} rows={3} />{fieldError('/description')}</label>
+        <fieldset className="wide">
+          <legend>Indicateurs (IOC)</legend>
+          {fieldError('/attributes')}
+          {form.iocs.map((ioc, row) => (
+            <div className="ioc-row" key={row}>
+              <select aria-label={`Type de l’IOC ${row + 1}`} value={ioc.type} onChange={setIoc(row, 'type')}>
+                {IOC_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+              </select>
+              <input aria-label={`Valeur de l’IOC ${row + 1}`} value={ioc.value} onChange={setIoc(row, 'value')} maxLength={2048}
+                     aria-invalid={rowErrors[row] ? 'true' : undefined} placeholder="Valeur" />
+              <input aria-label={`Commentaire de l’IOC ${row + 1}`} value={ioc.comment} onChange={setIoc(row, 'comment')} maxLength={1024} placeholder="Commentaire (facultatif)" />
+              <button type="button" className="secondary" disabled={form.iocs.length === 1}
+                      onClick={() => setForm({ ...form, iocs: form.iocs.filter((_, i) => i !== row) })}>Retirer</button>
+              {rowErrors[row] && <span className="error small" role="alert">{rowErrors[row]}</span>}
+            </div>
+          ))}
+          <button type="button" className="secondary" disabled={form.iocs.length >= MAX_IOCS}
+                  onClick={() => setForm({ ...form, iocs: [...form.iocs, { ...EMPTY_IOC }] })}>Ajouter un IOC</button>
+        </fieldset>
+        {message && <p className="error wide" role="alert">{message}</p>}
+        <div className="toolbar wide">
+          <button type="submit" disabled={submitting}>{submitting ? 'Création…' : 'Créer l’événement'}</button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ contexte et enrichissement (US-034)
+function EventContext({ context }) {
+  if (!context) return null;
+  const empty = !context.observations.length && !context.references.length && !context.techniques.length && !context.confidence;
+  return (
+    <div className="event-context" data-testid="event-context">
+      <h3>Contexte de l’analyste</h3>
+      <p className={context.confidence?.level === 'elevee' ? 'note' : 'note warn'} data-testid="event-confidence">
+        {confidenceSummary(context.confidence)}
+        {context.confidence && <> Justification : {context.confidence.justification}</>}
+      </p>
+      {empty && <p className="note">Aucune observation ni technique documentée.</p>}
+      {context.observations.length > 0 && (
+        <ul className="context-list">
+          {context.observations.map((o, i) => <li key={i}>{o.observed_on && <strong>{o.observed_on} · </strong>}{o.text}</li>)}
+        </ul>
+      )}
+      {context.techniques.length > 0 && (
+        <ul className="context-list" data-testid="event-techniques">
+          {context.techniques.map((t) => (
+            <li key={t.id}><code>{t.id}</code> {t.name ?? ''} <span className="note small">({t.dataset ?? 'jeu inconnu'})</span> : {t.justification}</li>
+          ))}
+        </ul>
+      )}
+      {context.references.length > 0 && (
+        <ul className="context-list">
+          {context.references.map((r) => <li key={r}><a href={r} target="_blank" rel="noopener noreferrer nofollow">{r}</a></li>)}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function EnrichmentForm({ uuid, onEnriched }) {
+  const [form, setForm] = useState(EMPTY_ENRICHMENT);
+  const [techniques, setTechniques] = useState(null);
+  const [errors, setErrors] = useState({});
+  const [message, setMessage] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [attempt, setAttempt] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    api(ATTACK_PATH).then(async (res) => { if (active && res.status === 200) setTechniques(await res.json()); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const set = (name) => (e) => setForm({ ...form, [name]: e.target.value });
+  const err = (pointer) => errors[pointer] && <span className="error small" role="alert">{errors[pointer]}</span>;
+
+  async function submit(event) {
+    event.preventDefault();
+    if (submitting) return;
+    const { body, errors: found } = buildEnrichment(form, todayIso());
+    setErrors(found);
+    setMessage(found[''] ?? null);
+    if (Object.keys(found).length) return;
+    const current = keyFor(attempt, body, newIdempotencyKey);
+    setAttempt(current);
+    setSubmitting(true);
+    try {
+      const res = await api(enrichmentsUrl(uuid), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': current.key },
+        body: JSON.stringify(body),
+      });
+      if (res.status === 201 || res.status === 200) {
+        setForm(EMPTY_ENRICHMENT);
+        setAttempt(null);
+        setMessage(null);
+        onEnriched();
+      } else {
+        const problem = await problemOf(res);
+        setErrors(Object.fromEntries((problem?.errors ?? []).map((e) => [e.pointer, e.message])));
+        setMessage(describeEnrichmentProblem(res.status, problem));
+      }
+    } catch {
+      setMessage('Passerelle injoignable. Réessayez : la même soumission ne créera pas de doublon.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="create-event enrich" aria-label="Enrichir l’événement" data-testid="enrich-form" noValidate>
+      <h3 className="wide">Enrichir l’événement</h3>
+      <p className="note wide">Ajout seulement : la diffusion et le TLP de l’événement ne changent pas.</p>
+      <label className="wide">Observation<textarea rows={2} value={form.observation} onChange={set('observation')} maxLength={2000} />{err('/observations/0/text')}</label>
+      <label>Observée le<input type="date" value={form.observedOn} max={todayIso()} onChange={set('observedOn')} />{err('/observations/0/observed_on')}</label>
+      <label>Référence<input value={form.reference} onChange={set('reference')} placeholder="https://…" maxLength={2048} />{err('/references/0')}</label>
+      <label>Confiance
+        <select value={form.level} onChange={set('level')}>
+          <option value="">Non évaluée</option>
+          {Object.entries(CONFIDENCE_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select>{err('/confidence/level')}
+      </label>
+      <label>Justification de la confiance<input value={form.justification} onChange={set('justification')} maxLength={1000} />{err('/confidence/justification')}</label>
+      <label>Technique ATT&amp;CK{techniques && <span className="note small"> ({techniques.dataset} v{techniques.version})</span>}
+        <select value={form.techniqueId} onChange={set('techniqueId')} disabled={!techniques}>
+          <option value="">Aucune</option>
+          {techniques?.techniques.map((t) => <option key={t.id} value={t.id}>{t.id} · {t.name}</option>)}
+        </select>{err('/techniques/0/id')}
+      </label>
+      <label>Justification de la technique<input value={form.techniqueWhy} onChange={set('techniqueWhy')} maxLength={1000} />{err('/techniques/0/justification')}</label>
+      {message && <p className="error wide" role="alert">{message}</p>}
+      <div className="toolbar wide"><button type="submit" disabled={submitting}>{submitting ? 'Ajout…' : 'Ajouter au contexte'}</button></div>
+    </form>
+  );
+}
+
+function EventDetail({ uuid, onClose, canEnrich = false }) {
   const [event, setEvent] = useState(null);
+  const [version, setVersion] = useState(0); // relecture après un enrichissement (US-034)
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -354,7 +593,7 @@ function EventDetail({ uuid, onClose }) {
       })
       .catch(() => { if (active) setError('Passerelle injoignable.'); });
     return () => { active = false; };
-  }, [uuid]);
+  }, [uuid, version]);
 
   return (
     <div className="event-detail" data-testid="event-detail">
@@ -376,6 +615,9 @@ function EventDetail({ uuid, onClose }) {
             <dt>Restrictions</dt><dd data-testid="event-restrictions">{restrictionSummary(event.restrictions)}{event.restrictions.sharing_group && <> · groupe « {event.restrictions.sharing_group} »</>}</dd>
             <dt>Étiquettes</dt><dd>{event.tags.length ? event.tags.map((t) => <code key={t}>{t}</code>).reduce((a, b) => [a, ' ', b]) : '—'}</dd>
           </dl>
+          <EventContext context={event.context} />
+          {canEnrich && event.editable && <EnrichmentForm uuid={event.uuid} onEnriched={() => setVersion((n) => n + 1)} />}
+          {canEnrich && !event.editable && <p className="note">Événement reçu d’une autre organisation : il ne peut pas être enrichi ici.</p>}
           <h3>Attributs ({event.attribute_count})</h3>
           {event.attributes_truncated && <p className="note">Seuls les {event.attributes.length} premiers attributs sont affichés.</p>}
           {event.attributes.length === 0 ? <p className="note">Aucun attribut.</p> : (
@@ -944,6 +1186,7 @@ function App() {
   const org = hostOrg();
   const [session, setSession] = useState(undefined); // undefined : vérification en cours
   const [activationToken, setActivationToken] = useState(INITIAL_ACTIVATION_TOKEN);
+  const [created, setCreated] = useState(0); // recharge la liste après une création (US-019)
 
   const reload = useCallback(() => {
     if (!org) return setSession(null);
@@ -965,7 +1208,8 @@ function App() {
       {org === COORDINATOR_ORG && session === null && <MembershipRequestForm />}
       {org === COORDINATOR_ORG && session === null && <MembershipTracking />}
       {org && session && <UserSpace session={session} onLoggedOut={() => setSession(null)} />}
-      {org && session && can(session.role, 'listEvents') && <EventsBrowser />}
+      {org && session && can(session.role, 'createEvent') && <CreateEventForm onCreated={() => setCreated((n) => n + 1)} />}
+      {org && session && can(session.role, 'listEvents') && <EventsBrowser refresh={created} canEnrich={can(session.role, 'enrichEvent')} />}
       {org && session && can(session.role, 'listMembershipRequests') && <MembershipQueue />}
       <StatusPanel />
     </main>

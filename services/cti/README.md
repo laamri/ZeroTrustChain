@@ -50,6 +50,28 @@ Rôles `reader`, `contributor`, `org_admin`. Le MISP interrogé est toujours cel
 
 Mêmes erreurs assainies que le diagnostic, plus `CONFLICT` (409) si aucun MISP n'est configuré et `VALIDATION_FAILED` (422) pour un filtre ou un curseur invalide.
 
+## Création d'un événement local (US-019)
+
+Rôles `contributor` et `org_admin` ; `reader`, `coordinator` et toute autre organisation sont refusés avant tout appel à MISP.
+
+`POST /api/v1/cti/events` avec l'en-tête `Idempotency-Key` (UUID v4) et un corps `NewEvent` : `info`, `date` (jamais future), `threat_level_id`, `description`, `source` et `attributes` (1 à 500 IOC typés : `ip-src`, `ip-dst`, `domain`, `hostname`, `url`, `md5`, `sha1`, `sha256`, `sha512`, `email-src`, `filename`, `user-agent`, `AS`, `text`).
+
+- Tout le corps est validé avant MISP (`app/creation.py`) : les erreurs reviennent ensemble en 422 avec un pointeur JSON par champ (`/attributes/2/value`), et rien n'est créé. La validation est syntaxique : elle n'atteste pas qu'un IOC est malveillant.
+- L'événement est créé en diffusion `0` (organisation seule), non publié, attributs en diffusion héritée. La description et la source deviennent des attributs `comment` et `text` non détectables (`to_ids` faux).
+- L'UUID de l'événement dérive de (organisation, clé). Une reprise avec la même clé et le même corps renvoie 200 et `replayed: true` sans doublon, y compris après une coupure entre MISP et le service. La même clé avec un autre corps donne 409 `IDEMPOTENCY_CONFLICT`. Le registre local `creations.sqlite3` ne garde que la clé, l'UUID, une empreinte du corps et l'utilisateur, jamais le contenu CTI.
+
+## Observations et contexte ATT&CK (US-034)
+
+Rôles `contributor` et `org_admin`. `POST /api/v1/cti/events/{event_uuid}/enrichments` avec `Idempotency-Key` et un corps `Enrichment` : `observations` (texte, date facultative), `confidence` (`faible`, `moderee`, `elevee` + justification d'au moins 10 caractères), `references` (URL http(s)) et `techniques` (identifiant + justification obligatoire).
+
+- On ajoute seulement des attributs MISP non détectables (`to_ids` faux, diffusion héritée), marqués par un commentaire `ztc:observation`, `ztc:confiance=…`, `ztc:reference` ou `ztc:attack=Txxxx;jeu@version`. La diffusion, le TLP et l'historique MISP de l'événement ne changent pas ; le corps refuse tout champ de diffusion.
+- Une technique doit appartenir au jeu figé `app/data/attack-enterprise-subset.json` (sous-ensemble d'ATT&CK Enterprise v15.1, révision 1), exposé par `GET /api/v1/cti/attack-techniques`. Le jeu et sa version sont enregistrés avec chaque association. Aucune technique n'est déduite automatiquement.
+- Seuls les événements créés par l'organisation du MISP local (`Orgc` = `Org`) sont enrichis : un événement reçu d'une autre organisation donne 403 `ACCESS_DENIED`.
+- La fiche (`GET /api/v1/cti/events/{uuid}`) renvoie `context` (observations, confiance, références, techniques) et `editable`. `confidence: null` signifie « confiance non évaluée » ; l'écran ne la présente jamais comme une certitude.
+- Reprise avec la même clé : 200, aucun doublon (UUID d'attributs déterministes ; un élément identique déjà présent n'est pas réajouté). Autre corps avec la même clé : 409 `IDEMPOTENCY_CONFLICT`.
+
+Le service réutilise un client PyMISP par URL et clé pendant 5 minutes (chaque ouverture coûte plusieurs requêtes) ; il est oublié après toute erreur MISP, et le diagnostic se reconnecte toujours.
+
 ## Tests sans Docker ni MISP
 
 Depuis `services/cti` :
