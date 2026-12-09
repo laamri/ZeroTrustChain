@@ -21,6 +21,52 @@ components:
       bearerFormat: JWT
       description: Jeton court émis par la passerelle (aud = service cible, org_id, user_id, role). Appels internes uniquement,
         réseau privé de l'organisation.
+  schemas:
+    NewEvent:
+      type: object
+      additionalProperties: false
+      required: [info, date, attributes]
+      properties:
+        info: {type: string, minLength: 1, maxLength: 512, description: Titre de l'événement.}
+        date: {type: string, format: date, description: Date de l'observation, jamais future.}
+        threat_level_id: {type: string, enum: ['1', '2', '3', '4'], default: '4'}
+        analysis: {type: string, enum: ['0', '1', '2'], default: '0'}
+        description:
+          type: string
+          maxLength: 4000
+          description: Contexte ; stocké comme attribut MISP comment non détectable (to_ids false).
+        source:
+          type: string
+          maxLength: 512
+          description: Origine de l'information ; attribut MISP text non détectable.
+        attributes:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            additionalProperties: false
+            required: [type, value]
+            properties:
+              type:
+                type: string
+                enum: [ip-src, ip-dst, domain, hostname, url, md5, sha1, sha256, sha512, email-src, filename,
+                  user-agent, AS, text]
+              value: {type: string, minLength: 1, maxLength: 2048}
+              category: {type: string, maxLength: 64, description: Catégorie MISP ; par défaut celle du type.}
+              to_ids: {type: boolean, description: 'Par défaut vrai, sauf pour text.'}
+              comment: {type: string, maxLength: 1024}
+    CreatedEvent:
+      type: object
+      additionalProperties: false
+      required: [uuid, info, date, distribution, attribute_count, replayed]
+      properties:
+        uuid: {type: string, format: uuid}
+        info: {type: string}
+        date: {type: string, format: date}
+        distribution: {type: string, description: Toujours "0" (organisation seule) à la création.}
+        attribute_count: {type: integer, minimum: 0}
+        replayed: {type: boolean, description: Vrai si la clé avait déjà créé cet événement.}
 paths:
   /api/v1/cti/events:
     get:
@@ -183,22 +229,44 @@ paths:
     post:
       operationId: createEvent
       summary: Créer un événement local
+      description: 'US-019. Tout le corps est validé avant MISP : un champ ou un IOC invalide renvoie 422 avec la
+        liste des erreurs et rien n''est créé. L''événement est créé en diffusion 0 (organisation seule), non
+        publié. Son UUID dérive de (organisation, Idempotency-Key) : une reprise avec la même clé et le même corps
+        renvoie 200 avec replayed=true sans doublon. La validation est syntaxique et n''atteste pas la
+        malveillance d''un IOC.'
       x-roles:
       - contributor
       - org_admin
       responses:
         '201':
           description: Créé
+          headers:
+            Location:
+              description: Chemin de la fiche de l'événement créé.
+              schema:
+                type: string
           content:
             application/json:
               schema:
-                type: object
-                required:
-                - uuid
-                properties:
-                  uuid:
-                    type: string
-                    format: uuid
+                $ref: '#/components/schemas/CreatedEvent'
+        '200':
+          description: Reprise d'une création déjà faite avec la même clé ; aucun doublon.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedEvent'
+        '409':
+          description: IDEMPOTENCY_CONFLICT (clé déjà utilisée pour un autre corps) ou MISP non configuré.
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '502':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
         '401':
           description: Erreur (RFC 9457)
           content:
@@ -235,7 +303,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: ../schemas/filtered-event.schema.json#/properties/Event
+              $ref: '#/components/schemas/NewEvent'
   /api/v1/cti/events/{event_uuid}:
     get:
       operationId: getEvent

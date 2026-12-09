@@ -1,7 +1,7 @@
 """Service CTI : contrôle d'accès commun et diagnostic de la liaison MISP."""
 from __future__ import annotations
 
-from fastapi import Depends, FastAPI, Query, Response
+from fastapi import Body, Depends, FastAPI, Header, Query, Response
 from pydantic import BaseModel, Field
 from ztc_auth import ProblemError, current_principal, install_service_authz, require_same_org
 from ztc_auth.service_tokens import Principal
@@ -11,6 +11,8 @@ from app.events import (
     DEFAULT_LIMIT, MAX_PAGE, UUID_PATTERN, EventQueryError, EventShapeError, detail, encode_cursor, page_request,
     parse_filters, summarize,
 )
+from app.creation import IDEMPOTENCY_KEY, CreationInvalid, event_uuid_for, parse_new_event, to_misp_event
+from app.creation_store import CreationStore
 from app.misp import MispAuthenticationError, MispInvalidResponse, MispUnavailable, PyMispAdapter
 from app.misp_config import MispConfigError, MispConfigScopeError, MispConfigStore
 
@@ -138,6 +140,48 @@ def create_app() -> FastAPI:
 
         response.headers["Cache-Control"] = "no-store"
         return call_misp(fetch)
+
+    creations = CreationStore(settings.data_dir)
+
+    def created_view(raw: dict, event_uuid: str, replayed: bool) -> dict:
+        view = summarize(raw)
+        return {"uuid": event_uuid, "info": view["info"], "date": view["date"],
+                "distribution": view["distribution"], "attribute_count": view["attribute_count"],
+                "replayed": replayed}
+
+    @app.post(EVENTS_PATH, status_code=201)
+    def create_event(
+        response: Response,
+        payload: object = Body(default=None),
+        idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+        principal: Principal = Depends(current_principal),
+    ) -> dict:
+        _assert_org(principal, settings.org_id)
+        if not idempotency_key or not IDEMPOTENCY_KEY.fullmatch(idempotency_key):
+            raise ProblemError("VALIDATION_FAILED", "En-tête Idempotency-Key absent ou invalide (UUID v4).")
+        try:
+            new = parse_new_event(payload)
+        except CreationInvalid as exc:
+            raise ProblemError("VALIDATION_FAILED", "Événement refusé : rien n'a été créé.", errors=exc.errors) from None
+        fingerprint = new.fingerprint()
+        event_uuid = event_uuid_for(settings.org_id, idempotency_key)
+        url, api_key = misp_connection()
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Location"] = EVENT_PATH.replace("{event_uuid}", event_uuid)
+        with creations.lock:
+            entry = creations.reserve(idempotency_key, event_uuid, fingerprint, principal.user_id)
+            if entry.fingerprint != fingerprint:
+                raise ProblemError("IDEMPOTENCY_CONFLICT", "Cette clé a déjà servi pour un autre contenu.")
+            # Reprise (ou reprise après une coupure) : l'événement existe déjà dans MISP, on ne recrée rien.
+            existing = call_misp(lambda: adapter.get_event(url=url, api_key=api_key, event_uuid=event_uuid))
+            if existing is not None:
+                creations.mark_created(idempotency_key)
+                response.status_code = 200
+                return call_misp(lambda: created_view(existing, event_uuid, True))
+            created = call_misp(lambda: adapter.create_event(url=url, api_key=api_key,
+                                                             event=to_misp_event(new, event_uuid)))
+            creations.mark_created(idempotency_key)
+        return call_misp(lambda: created_view(created, event_uuid, False))
 
     @app.get(EVENT_PATH)
     def get_event(event_uuid: str, response: Response, principal: Principal = Depends(current_principal)) -> dict:

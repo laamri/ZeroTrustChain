@@ -51,3 +51,16 @@ table.attributes { width: 100%; border-collapse: collapse; font-size: .85rem; }
 table.attributes th, table.attributes td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid #e3e7ef; vertical-align: top; }
 table.attributes td.value { font-family: monospace; word-break: break-all; }
 @media (max-width: 640px) { form.filters { grid-template-columns: 1fr; } }
+
+/* Création d'un événement local (US-019) */
+form.create-event { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; align-items: start; }
+form.create-event label { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; }
+form.create-event input, form.create-event select, form.create-event textarea { font: inherit; padding: .5rem .6rem; border: 1px solid #c9d1e1; border-radius: 8px; min-width: 0; }
+form.create-event .wide { grid-column: 1 / -1; }
+form.create-event fieldset { border: 1px solid #dde3ee; border-radius: 10px; padding: .75rem; display: grid; gap: .5rem; }
+form.create-event legend { font-weight: 600; padding: 0 .3rem; }
+.ioc-row { display: grid; grid-template-columns: 9rem 2fr 1.4fr auto; gap: .5rem; align-items: center; }
+.ioc-row .error { grid-column: 1 / -1; }
+.ioc-row input[aria-invalid="true"] { border-color: #a12020; }
+.error.small { font-size: .82rem; padding: .25rem .5rem; }
+@media (max-width: 720px) { form.create-event, .ioc-row { grid-template-columns: 1fr; } }

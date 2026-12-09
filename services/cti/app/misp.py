@@ -112,6 +112,20 @@ class PyMispAdapter:
             params["type_attribute"] = filters.ioc_type
         return self._search(self._client(url, api_key), **params)
 
+    def create_event(self, *, url: str, api_key: str, event: dict) -> dict:
+        """Crée l'événement tel quel (UUID imposé) et vérifie que MISP a bien créé celui-là."""
+        client = self._client(url, api_key)
+        try:
+            result = client.add_event(event, pythonify=False)
+        except Exception as exc:
+            raise _classify_error(exc) from None
+        if isinstance(result, dict) and "errors" in result:
+            raise _classify_error(PyMISPError(str(result["errors"])))
+        created = result.get("Event") if isinstance(result, dict) else None
+        if not isinstance(created, dict) or str(created.get("uuid", "")).lower() != event["uuid"]:
+            raise MispInvalidResponse("Réponse MISP invalide.")
+        return result
+
     def get_event(self, *, url: str, api_key: str, event_uuid: str) -> dict | None:
         found = self._search(self._client(url, api_key), uuid=event_uuid, limit=1, page=1)
         for raw in found:
