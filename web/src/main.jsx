@@ -6,6 +6,10 @@ import {
   MEMBERSHIP_PATH, STATUS_LABELS, TX_STATE_LABELS, accountProofRequests, buildDecision, buildMembershipRequest,
   describeProblem, newIdempotencyKey, proofBody, trackingRequest,
 } from './membership.js';
+import {
+  ANALYSIS_LABELS, DISTRIBUTION_LABELS, EMPTY_FILTERS, IOC_TYPES, THREAT_LEVEL_LABELS, describeEventsProblem, eventUrl,
+  eventsUrl, filtersError, restrictionSummary,
+} from './events.js';
 
 // ------------------------------------------------------------------ organisation courante
 // Une organisation = un nom d'hôte (org-a.localhost, org-b.localhost, org-d.localhost).
@@ -220,6 +224,182 @@ function ActionList({ role }) {
       </ul>
       <p className="note small">Matrice des rôles v{MATRIX_VERSION}. Les écrans métier arrivent avec leurs stories.</p>
     </>
+  );
+}
+
+// ------------------------------------------------------------------ événements du MISP local (US-018)
+// Une page de métadonnées à la fois ; les attributs ne sont chargés qu'à l'ouverture d'un événement.
+function EventsBrowser() {
+  const [draft, setDraft] = useState(EMPTY_FILTERS);
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [cursors, setCursors] = useState([null]); // curseurs des pages déjà vues (précédent)
+  const [page, setPage] = useState(null);
+  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const cursor = cursors[cursors.length - 1];
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    api(eventsUrl(filters, cursor))
+      .then(async (res) => {
+        if (!active) return;
+        if (res.status === 200) {
+          setPage(await res.json());
+        } else {
+          setPage(null);
+          setError(describeEventsProblem(res.status, await problemOf(res)));
+        }
+      })
+      .catch(() => { if (active) { setPage(null); setError('Passerelle injoignable.'); } })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [filters, cursor]);
+
+  function search(event) {
+    event.preventDefault();
+    const problem = filtersError(draft);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setSelected(null);
+    setCursors([null]);
+    setFilters({ ...draft, q: draft.q.trim() });
+  }
+
+  function reset() {
+    setDraft(EMPTY_FILTERS);
+    setSelected(null);
+    setCursors([null]);
+    setFilters(EMPTY_FILTERS);
+  }
+
+  const field = (name) => ({ name, value: draft[name], onChange: (e) => setDraft({ ...draft, [name]: e.target.value }) });
+
+  return (
+    <section className="panel" data-testid="events">
+      <h2>Événements de mon MISP</h2>
+      <form onSubmit={search} className="filters" aria-label="Filtrer les événements">
+        <label>Identifiant ou titre<input {...field('q')} maxLength={128} placeholder="UUID ou mot du titre" /></label>
+        <label>Du<input {...field('dateFrom')} type="date" /></label>
+        <label>Au<input {...field('dateTo')} type="date" /></label>
+        <label>Type d’IOC
+          <select {...field('iocType')}>
+            <option value="">Tous</option>
+            {IOC_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+          </select>
+        </label>
+        <div className="toolbar">
+          <button type="submit" disabled={loading}>Rechercher</button>
+          <button type="button" className="secondary" onClick={reset}>Effacer</button>
+        </div>
+      </form>
+      {error && <p className="error" role="alert">{error}</p>}
+      {loading && <p className="note" role="status">Chargement…</p>}
+      {!loading && !error && page && page.items.length === 0 && (
+        <p className="note" data-testid="events-empty">
+          {cursors.length > 1 ? 'Plus aucun événement sur cette page.' : 'Aucun événement ne correspond à ces critères.'}
+        </p>
+      )}
+      {!error && page && page.items.length > 0 && (
+        <ul className="status events" data-testid="events-list">
+          {page.items.map((item) => (
+            <li key={item.uuid} className={selected === item.uuid ? 'selected' : ''}>
+              <span>
+                <strong>{item.info}</strong>
+                <span className="note small">
+                  {item.date} · {restrictionSummary(item)}
+                  {item.source && <> · {item.source}</>}
+                  {item.attribute_count !== null && <> · {item.attribute_count} attribut(s)</>}
+                </span>
+              </span>
+              <button type="button" className="secondary" onClick={() => setSelected(item.uuid)}>Ouvrir</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="toolbar">
+        <button type="button" className="secondary" disabled={loading || cursors.length === 1}
+                onClick={() => setCursors(cursors.slice(0, -1))}>Page précédente</button>
+        <span>Page {cursors.length}</span>
+        <button type="button" className="secondary" disabled={loading || !page?.next_cursor}
+                onClick={() => setCursors([...cursors, page.next_cursor])}>Page suivante</button>
+      </div>
+      {selected && <EventDetail uuid={selected} onClose={() => setSelected(null)} />}
+    </section>
+  );
+}
+
+function EventDetail({ uuid, onClose }) {
+  const [event, setEvent] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    setEvent(null);
+    setError(null);
+    const url = eventUrl(uuid);
+    if (!url) {
+      setError(describeEventsProblem(422));
+      return undefined;
+    }
+    api(url)
+      .then(async (res) => {
+        if (!active) return;
+        if (res.status === 200) setEvent(await res.json());
+        else setError(describeEventsProblem(res.status, await problemOf(res)));
+      })
+      .catch(() => { if (active) setError('Passerelle injoignable.'); });
+    return () => { active = false; };
+  }, [uuid]);
+
+  return (
+    <div className="event-detail" data-testid="event-detail">
+      <div className="space-header">
+        <h3>{event ? event.info : 'Événement'}</h3>
+        <button type="button" className="secondary" onClick={onClose}>Fermer</button>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      {!event && !error && <p className="note" role="status">Chargement…</p>}
+      {event && (
+        <>
+          <dl className="identity">
+            <dt>Identifiant</dt><dd><code>{event.uuid}</code></dd>
+            <dt>Date</dt><dd>{event.date}</dd>
+            <dt>Menace</dt><dd>{THREAT_LEVEL_LABELS[event.threat_level_id] ?? '—'}</dd>
+            <dt>Analyse</dt><dd>{ANALYSIS_LABELS[event.analysis] ?? '—'}</dd>
+            <dt>Publié dans MISP</dt><dd>{event.published ? 'Oui' : 'Non'}</dd>
+            <dt>Source</dt><dd>{event.source.creator_org ?? '—'}{event.source.owner_org && event.source.owner_org !== event.source.creator_org ? ` (détenu par ${event.source.owner_org})` : ''}</dd>
+            <dt>Restrictions</dt><dd data-testid="event-restrictions">{restrictionSummary(event.restrictions)}{event.restrictions.sharing_group && <> · groupe « {event.restrictions.sharing_group} »</>}</dd>
+            <dt>Étiquettes</dt><dd>{event.tags.length ? event.tags.map((t) => <code key={t}>{t}</code>).reduce((a, b) => [a, ' ', b]) : '—'}</dd>
+          </dl>
+          <h3>Attributs ({event.attribute_count})</h3>
+          {event.attributes_truncated && <p className="note">Seuls les {event.attributes.length} premiers attributs sont affichés.</p>}
+          {event.attributes.length === 0 ? <p className="note">Aucun attribut.</p> : (
+            <div className="table-wrap">
+              <table className="attributes" data-testid="event-attributes">
+                <thead><tr><th>Type</th><th>Valeur</th><th>Catégorie</th><th>IDS</th><th>Diffusion</th><th>Commentaire</th></tr></thead>
+                <tbody>
+                  {event.attributes.map((a) => (
+                    <tr key={a.uuid}>
+                      <td><code>{a.type}</code>{a.object && <span className="note small"> ({a.object})</span>}</td>
+                      <td className="value">{a.value}</td>
+                      <td>{a.category ?? '—'}</td>
+                      <td>{a.to_ids ? 'Oui' : 'Non'}</td>
+                      <td>{a.distribution !== null ? (DISTRIBUTION_LABELS[a.distribution] ?? a.distribution) : '—'}</td>
+                      <td>{a.comment ?? ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -588,6 +768,7 @@ function App() {
       {org === COORDINATOR_ORG && session === null && <MembershipRequestForm />}
       {org === COORDINATOR_ORG && session === null && <MembershipTracking />}
       {org && session && <UserSpace session={session} onLoggedOut={() => setSession(null)} />}
+      {org && session && can(session.role, 'listEvents') && <EventsBrowser />}
       {org && session && can(session.role, 'listMembershipRequests') && <MembershipQueue />}
       <StatusPanel />
     </main>

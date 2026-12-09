@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
-from ztc_auth import AuthConfigError, RoleMatrix
+from ztc_auth import RoleMatrix
 from ztc_auth.testing import FakeGateway, matrix_cases
 
 from app import config, main
+from app.config import ConfigError
 
 SERVICE = config.SERVICE_NAME
 ORG_A = "0x67fdc560cc8565032bee5b5c74fcb34096c487dd04c94c79c8b07c08adf720dc"
@@ -89,8 +90,8 @@ def test_sante_reste_publique(client):
     assert client.get(main.HEALTH_PATH).status_code == 200
 
 
-def test_demarrage_refuse_sans_org_id(monkeypatch):
+def test_demarrage_refuse_org_id_invalide(monkeypatch):
     monkeypatch.setenv("ORG_SLUG", "org-a")
     monkeypatch.setenv("ORG_ID", "0x1234")
-    with pytest.raises(AuthConfigError):
+    with pytest.raises(ConfigError):
         main.create_app()
