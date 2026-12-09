@@ -3,7 +3,8 @@ FROM python:3.12-slim
 # Bibliothèque partagée ztc_auth et matrice des rôles : copiées depuis libs/ztc_auth et
 # Docs/contracts/v1 (contextes additionnels Compose), jamais recopiées dans le service.
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
-    PYTHONPATH=/opt/ztc ZTC_ROLE_MATRIX_FILE=/opt/ztc/role-matrix.v1.json
+    PYTHONPATH=/opt/ztc ZTC_ROLE_MATRIX_FILE=/opt/ztc/role-matrix.v1.json \
+    ZTC_CONTRACT_SCHEMAS_DIR=/opt/ztc/schemas
 WORKDIR /app
 
 COPY requirements.txt requirements-dev.txt ./
@@ -12,6 +13,8 @@ RUN pip install --no-cache-dir -r requirements-dev.txt -r /opt/ztc/ztc_auth-requ
 
 COPY --from=ztc_auth ztc_auth /opt/ztc/ztc_auth
 COPY --from=contracts role-matrix.v1.json /opt/ztc/role-matrix.v1.json
+# Schémas du contrat : tests de conformité de la vue filtrée (US-021).
+COPY --from=contracts schemas /opt/ztc/schemas
 COPY app ./app
 COPY tests ./tests
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 from pathlib import Path
 
 import jsonschema
@@ -15,7 +16,9 @@ from tests.test_creation import CreatingMISP, client, gateway  # noqa: F401 (fix
 from tests.test_enrichment import BODY, EnrichingMISP, enrich, enriching  # noqa: F401
 from tests.test_events import KNOWN_UUID, ORG_A, ORG_B
 
-SCHEMAS = Path(__file__).resolve().parents[3] / "Docs" / "contracts" / "v1" / "schemas"
+# Image : ZTC_CONTRACT_SCHEMAS_DIR=/opt/ztc/schemas ; dépôt : Docs/contracts/v1/schemas.
+SCHEMAS = Path(os.environ.get("ZTC_CONTRACT_SCHEMAS_DIR") or
+               Path(__file__).resolve().parents[3] / "Docs" / "contracts" / "v1" / "schemas")
 SHARED_UUID = "3d6f0c1e-5b2a-4c3d-9e8f-1a2b3c4d5e6f"
 ATTR = {k: f"3d6f0c1e-5b2a-4c3d-9e8f-00000000000{k}" for k in range(1, 9)}
 

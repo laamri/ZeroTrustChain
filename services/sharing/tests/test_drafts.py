@@ -1,6 +1,7 @@
 """Tests US-021 côté sharing : brouillon, destinataires vérifiés, instantané figé, idempotence et rôles."""
 from __future__ import annotations
 
+import base64
 import copy
 import hashlib
 import json
@@ -22,12 +23,58 @@ from app.cti_client import CtiClient
 from app.directory import (DirectoryConfig, DirectoryUnavailable, HttpDirectory, RecipientRejected, VerifiedKey,
                            fingerprint, verify_entry)
 
-ROOT = Path(__file__).resolve().parents[3]
+_HERE = Path(__file__).resolve()
+ROOT = _HERE.parents[3] if len(_HERE.parents) > 3 else None  # absent dans l'image
 ORG_A = "0x67fdc560cc8565032bee5b5c74fcb34096c487dd04c94c79c8b07c08adf720dc"
 ORG_B = "0x" + "b" * 64
 ORG_C = "0x" + "c" * 64
 ORG_D = "0x" + "d" * 64
-FILTERED = json.loads((ROOT / "Docs/contracts/v1/examples/valid/filtered-event.json").read_text("utf-8"))
+# Copie de Docs/contracts/v1/examples/valid/filtered-event.json : l'image du service ne contient pas les exemples.
+FILTERED = json.loads(r'''
+{
+    "profile": "cti-share/filtered-event/v1",
+    "source_event_uuid": "5f1c7c2e-9d3a-4b8e-a1f0-2c6d8e4b7a11",
+    "restrictions": {
+        "tlp": "amber",
+        "misp_distribution": "4"
+    },
+    "attack_techniques": [
+        "T1566.002"
+    ],
+    "Event": {
+        "uuid": "5f1c7c2e-9d3a-4b8e-a1f0-2c6d8e4b7a11",
+        "info": "Campagne de phishing synthétique (fixture)",
+        "date": "2026-11-20",
+        "threat_level_id": "2",
+        "analysis": "1",
+        "Tag": [
+            {
+                "name": "tlp:amber"
+            },
+            {
+                "name": "misp-galaxy:mitre-attack-pattern=\"Spearphishing Link - T1566.002\""
+            }
+        ],
+        "Attribute": [
+            {
+                "uuid": "8b0e7a64-1c2d-4e5f-9a8b-7c6d5e4f3a21",
+                "type": "domain",
+                "category": "Network activity",
+                "value": "login-portal.example.com",
+                "to_ids": true
+            },
+            {
+                "uuid": "c3d4e5f6-a7b8-4c9d-8e0f-1a2b3c4d5e6f",
+                "type": "ip-dst",
+                "category": "Network activity",
+                "value": "203.0.113.42",
+                "to_ids": true,
+                "comment": "TEST-NET-3, adresse documentaire"
+            }
+        ]
+    }
+}
+''')
 EVENT = FILTERED["source_event_uuid"]
 ATTRS = [a["uuid"] for a in FILTERED["Event"]["Attribute"]]
 NOW = datetime(2026, 12, 9, 10, 0, tzinfo=timezone.utc)
@@ -69,7 +116,8 @@ def gateway(tmp_path):
 def env(monkeypatch, tmp_path, gateway):
     monkeypatch.setenv("GATEWAY_PUBLIC_KEY_FILE", str(gateway.public_key_file))
     monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
-    monkeypatch.setenv("ZTC_ROLE_MATRIX_FILE", str(ROOT / "Docs/contracts/v1/role-matrix.v1.json"))
+    if ROOT and (ROOT / "Docs/contracts/v1/role-matrix.v1.json").exists():  # image : variable déjà définie
+        monkeypatch.setenv("ZTC_ROLE_MATRIX_FILE", str(ROOT / "Docs/contracts/v1/role-matrix.v1.json"))
     cti, directory = FakeCti(), FakeDirectory()
     client = TestClient(main.create_app(cti=cti, directory=directory), raise_server_exceptions=False)
     return client, cti, directory
@@ -253,12 +301,18 @@ def test_requete_signee_verifiable_par_l_annuaire(tmp_path):
     request = seen["request"]
     target = f"/api/v1/directory/organizations/{ORG_B}"
     assert request.url.path == target and request.headers["cti-share-org"] == ORG_A
-    import sys
-    sys.path.insert(0, str(ROOT / "tools" / "contracts"))
-    from ctishare_crypto import verify_request
-    verify_request(key.public_key(), request.headers["cti-share-signature"], chain_id=1337, org_id=ORG_A,
-                   kid="request-signing-v1", recipient_org_id=ORG_D, method="GET", target=target, body=b"",
-                   date=request.headers["cti-share-date"], nonce=request.headers["cti-share-nonce"])
+    fields = dict(chain_id=1337, org_id=ORG_A, kid="request-signing-v1", recipient_org_id=ORG_D, method="GET",
+                  target=target, body=b"", date=request.headers["cti-share-date"],
+                  nonce=request.headers["cti-share-nonce"])
+    signature = request.headers["cti-share-signature"]
+    key.public_key().verify(base64.urlsafe_b64decode(signature + "=="), directory_mod.signing_string(**fields))
+    # Vérification croisée avec l'implémentation de référence du dépôt (celle de l'annuaire), si disponible.
+    reference = ROOT / "tools" / "contracts" / "ctishare_crypto.py" if ROOT else None
+    if reference and reference.exists():
+        import sys
+        sys.path.insert(0, str(reference.parent))
+        from ctishare_crypto import verify_request
+        verify_request(key.public_key(), signature, **fields)
     assert len(request.headers["cti-share-nonce"]) == 22 and len(request.headers["cti-share-signature"]) == 86
 
 
