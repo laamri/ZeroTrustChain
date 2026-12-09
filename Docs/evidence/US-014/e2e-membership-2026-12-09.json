@@ -1,0 +1,86 @@
+{
+  "story": "US-014",
+  "date": "2026-12-09T14:15:57Z",
+  "path": "127.0.0.1:5173 (Host org-d.localhost) -> Nginx -> gateway-org-d -> admin-org-d (HTTPS)",
+  "request_id": "581d3a26-3c0b-449e-a433-55dcbc127909",
+  "passed": 12,
+  "total": 12,
+  "checks": [
+    {
+      "check": "dépôt anonyme : identifiant, statut pending, jeton de 43 caractères",
+      "ok": true,
+      "status": 201,
+      "code": null
+    },
+    {
+      "check": "suivi avec son jeton : statut et dates seulement",
+      "ok": true,
+      "status": 200,
+      "code": null
+    },
+    {
+      "check": "jeton modifié, jeton présenté pour une autre demande, absence de jeton : même refus",
+      "ok": true,
+      "status": [
+        401,
+        401,
+        401
+      ],
+      "code": "UNAUTHENTICATED"
+    },
+    {
+      "check": "doublon actif (même compte de publication) refusé avec le champ en cause",
+      "ok": true,
+      "status": 409,
+      "code": "CONFLICT"
+    },
+    {
+      "check": "champ invalide refusé avec son pointeur, sans reprendre la valeur",
+      "ok": true,
+      "status": 422,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "check": "liste sans session refusée",
+      "ok": true,
+      "status": 401,
+      "code": "UNAUTHENTICATED"
+    },
+    {
+      "check": "jeton de suivi refusé sur la liste du coordinateur",
+      "ok": true,
+      "status": 401,
+      "code": "UNAUTHENTICATED"
+    },
+    {
+      "check": "connexion du coordinateur",
+      "ok": true,
+      "status": 204,
+      "code": null
+    },
+    {
+      "check": "liste : la demande est en attente, une seule fois malgré le doublon",
+      "ok": true,
+      "status": 200,
+      "code": null
+    },
+    {
+      "check": "détail : identité, contact et clés visibles par le coordinateur, sans jeton de suivi",
+      "ok": true,
+      "status": 200,
+      "code": null
+    },
+    {
+      "check": "annuaire non relayé par la passerelle du coordinateur",
+      "ok": true,
+      "status": 404,
+      "code": "NOT_FOUND"
+    },
+    {
+      "check": "passerelle org-a : routes d'adhésion absentes",
+      "ok": true,
+      "status": 404,
+      "code": "NOT_FOUND"
+    }
+  ]
+}

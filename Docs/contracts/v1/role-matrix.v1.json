@@ -15,6 +15,15 @@
   },
   "operations": [
     {
+      "operation_id": "listMembershipRequests",
+      "service": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/membership-requests",
+      "roles": [
+        "coordinator"
+      ]
+    },
+    {
       "operation_id": "requestMembership",
       "service": "admin",
       "method": "POST",
@@ -39,6 +48,15 @@
       "path": "/api/v1/admin/membership-requests/{request_id}",
       "roles": [
         "coordinator"
+      ]
+    },
+    {
+      "operation_id": "getMembershipRequestStatus",
+      "service": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/membership-requests/{request_id}/status",
+      "roles": [
+        "anonymous"
       ]
     },
     {

@@ -1,8 +1,8 @@
 # Rapport de validation des contrats CTI-SHARE v1
 
-Généré par `python tools/contracts/validate.py` le 2026-12-05 17:18 UTC.
+Généré par `python tools/contracts/validate.py` le 2026-12-09 14:18 UTC.
 
-**Résultat : 102/102 contrôles réussis** — ✅ conforme
+**Résultat : 108/108 contrôles réussis** — ✅ conforme
 
 
 ## 1. Schémas
@@ -91,23 +91,29 @@ Généré par `python tools/contracts/validate.py` le 2026-12-05 17:18 UTC.
 | Contrôle | Résultat | Détail |
 |---|---|---|
 | admin.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
-| admin.openapi.yaml références | ✅ | 34 $ref résolues |
+| admin.openapi.yaml références | ✅ | 55 $ref résolues |
 | blockchain.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
-| blockchain.openapi.yaml références | ✅ | 47 $ref résolues |
+| blockchain.openapi.yaml références | ✅ | 48 $ref résolues |
 | cti.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
-| cti.openapi.yaml références | ✅ | 25 $ref résolues |
+| cti.openapi.yaml références | ✅ | 26 $ref résolues |
 | exchange.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
 | exchange.openapi.yaml références | ✅ | 14 $ref résolues |
 | gateway.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
-| gateway.openapi.yaml références | ✅ | 18 $ref résolues |
+| gateway.openapi.yaml références | ✅ | 19 $ref résolues |
 | sharing.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
-| sharing.openapi.yaml références | ✅ | 68 $ref résolues |
+| sharing.openapi.yaml références | ✅ | 69 $ref résolues |
 
 ## 4. Propriété des API
 
 | Contrôle | Résultat | Détail |
 |---|---|---|
-| une route = un service ; un préfixe = un service | ✅ | 34 routes, 10 préfixes, propriétaire unique |
+| une route = un service ; un préfixe = un service | ✅ | 38 routes, 11 préfixes, propriétaire unique |
+| api-owners.md = contrats (routes, rôles, préfixes) | ✅ | 38 routes et 11 préfixes documentés |
+| api-owners.md : route manquante détectée | ✅ | refusé : ligne GET /internal/sharing/health retirée |
+| api-owners.md : mauvais propriétaire détecté | ✅ | refusé : GET /internal/chain/health attribuée à sharing |
+| api-owners.md : préfixe manquant détecté | ✅ | refusé : préfixe /internal/chain retiré |
+| routes de santé : contrat commun ServiceHealth | ✅ | 4 routes, corps ServiceHealth, sans jeton |
+| routes de santé : corps invalides refusés | ✅ | 20 corps invalides refusés |
 
 ## 5. Crypto — paquet
 
@@ -189,5 +195,5 @@ Généré par `python tools/contracts/validate.py` le 2026-12-05 17:18 UTC.
 
 | Contrôle | Résultat | Détail |
 |---|---|---|
-| role-matrix.v1.json = x-roles OpenAPI | ✅ | 34 opérations, version 1.0.0 |
+| role-matrix.v1.json = x-roles OpenAPI | ✅ | 38 opérations, version 1.0.0 |
 | rôles connus et refus par défaut | ✅ | rôles = common.Role, refus par défaut |

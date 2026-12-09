@@ -8,15 +8,20 @@ from .directory.adapters import BesuOrganizationRegistry, HttpAdmissionSource
 from .directory.domain import KID, ORG, utc_now
 from .directory.service import DirectoryService
 from .directory.store import DirectoryStore
+from .membership import routes as membership_routes
+from .membership.config import MembershipSettings, load_membership_settings
+from .membership.service import MembershipService
 
 MAX_BODY = 16384
 SECURITY_HEADERS = {"authorization", "idempotency-key", "cti-share-org", "cti-share-kid", "cti-share-date",
                     "cti-share-nonce", "cti-share-content-sha256", "cti-share-signature"}
 
 
-def create_app(settings: Settings | None = None, *, admissions=None, registry=None, clock=utc_now):
+def create_app(settings: Settings | None = None, *, admissions=None, registry=None, clock=utc_now,
+               membership: MembershipSettings | None = None):
     """Dependency injection is for tests; environment factory always builds real adapters."""
     settings = settings or load_settings()
+    membership = membership or load_membership_settings(settings.database.parent)
     store = DirectoryStore(settings.database)
     service = DirectoryService(settings, store, admissions if admissions is not None else HttpAdmissionSource(settings),
                                registry if registry is not None else BesuOrganizationRegistry(settings), clock)
@@ -85,5 +90,9 @@ def create_app(settings: Settings | None = None, *, admissions=None, registry=No
             raise ProblemError("VALIDATION_FAILED")
         from starlette.concurrency import run_in_threadpool
         return await run_in_threadpool(service.read, actor, org_id, kid)
+
+    # Demandes d'adhésion (US-014) : module séparé, même service admin et même transport HTTPS.
+    app.state.membership = MembershipService(membership, settings.coordinator_org_id, settings.contracts, clock)
+    membership_routes.register(app, app.state.membership)
 
     return app

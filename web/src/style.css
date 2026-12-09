@@ -17,7 +17,7 @@ ul.orgs li { padding: .4rem 0; }
 .badge.pending { background: #eef1f6; color: #55607a; }
 form.login { display: grid; gap: .9rem; max-width: 360px; }
 form.login label { display: grid; gap: .3rem; font-weight: 600; font-size: .95rem; }
-form.login input { font: inherit; padding: .55rem .7rem; border: 1px solid #c9d1e1; border-radius: 8px; }
+form.login input, form.login textarea { font: inherit; padding: .55rem .7rem; border: 1px solid #c9d1e1; border-radius: 8px; }
 .error { color: #a12020; background: #fde7e7; padding: .5rem .75rem; border-radius: 8px; margin: 0; }
 .space-header { display: flex; justify-content: space-between; align-items: center; }
 dl.identity { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1.5rem; }
@@ -28,3 +28,5 @@ h3 { font-size: 1rem; margin: 1.25rem 0 .5rem; }
 ul.actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .5rem; margin: 0; }
 ul.actions li { background: #eef3fd; color: #1d3c82; padding: .55rem .75rem; border-radius: 8px; font-size: .92rem; }
 .note.small { font-size: .82rem; }
+form.membership { max-width: 560px; }
+form.membership textarea { font-family: monospace; font-size: .8rem; }
