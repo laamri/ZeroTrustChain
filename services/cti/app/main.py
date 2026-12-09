@@ -13,6 +13,7 @@ from app.events import (
 )
 from app.creation import IDEMPOTENCY_KEY, CreationInvalid, event_uuid_for, parse_new_event, to_misp_event
 from app.creation_store import CreationStore
+from app.filtering import FilterRefused, build_filtered_event, parse_request
 from app.enrichment import (
     EnrichmentInvalid, assign_uuids, attack_set, context_of, editable, fingerprint, operation_id, parse_enrichment,
 )
@@ -26,6 +27,7 @@ EVENTS_PATH = "/api/v1/cti/events"
 EVENT_PATH = "/api/v1/cti/events/{event_uuid}"
 ENRICHMENTS_PATH = "/api/v1/cti/events/{event_uuid}/enrichments"
 ATTACK_PATH = "/api/v1/cti/attack-techniques"
+FILTERED_EVENTS_PATH = "/internal/cti/filtered-events"
 
 
 class MispConfigUpdate(BaseModel):
@@ -43,7 +45,10 @@ def _assert_org(principal: Principal, org_id: str) -> None:
 def create_app() -> FastAPI:
     settings = load_settings()
     app = FastAPI(title=f"ZeroTrustChain {SERVICE_NAME}", docs_url=None, redoc_url=None, openapi_url=None)
-    install_service_authz(app, service=SERVICE_NAME, org_slug=settings.org_slug, public_paths=(HEALTH_PATH,))
+    # US-021 : le service sharing de la même organisation appelle /internal/cti/filtered-events avec un jeton
+    # d'appelant signé par sa clé (publique dans CALLER_PUBLIC_KEY_DIR/sharing.pub).
+    install_service_authz(app, service=SERVICE_NAME, org_slug=settings.org_slug, public_paths=(HEALTH_PATH,),
+                          allowed_callers=("sharing",))
     config_store = MispConfigStore(
         org_slug=settings.org_slug,
         org_id=settings.org_id,
@@ -193,6 +198,26 @@ def create_app() -> FastAPI:
         view["context"] = context_of(view["attributes"])
         view["editable"] = editable(raw)
         return view
+
+    @app.post(FILTERED_EVENTS_PATH)
+    def filtered_event(response: Response, payload: object = Body(default=None),
+                       principal: Principal = Depends(current_principal)) -> dict:
+        """Vue partageable pour le service sharing (US-021). Jamais exposée au navigateur."""
+        _assert_org(principal, settings.org_id)
+        try:
+            event_uuid, selected, include_tags, include_attack = parse_request(payload)
+        except FilterRefused as exc:
+            raise ProblemError(exc.code, exc.detail, errors=exc.errors) from None
+        url, api_key = misp_connection()
+        raw = call_misp(lambda: adapter.get_event(url=url, api_key=api_key, event_uuid=event_uuid))
+        if raw is None:
+            raise ProblemError("NOT_FOUND", "Événement introuvable dans le MISP de cette organisation.")
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            return call_misp(lambda: build_filtered_event(raw, selected, include_tags=include_tags,
+                                                          include_attack=include_attack))
+        except FilterRefused as exc:
+            raise ProblemError(exc.code, exc.detail, errors=exc.errors) from None
 
     @app.get(ATTACK_PATH)
     def list_attack_techniques(response: Response, principal: Principal = Depends(current_principal)) -> dict:

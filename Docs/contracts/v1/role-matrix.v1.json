@@ -405,6 +405,17 @@
       ]
     },
     {
+      "operation_id": "previewDraft",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/drafts/{draft_id}/preview",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
       "operation_id": "publishDraft",
       "service": "sharing",
       "method": "POST",

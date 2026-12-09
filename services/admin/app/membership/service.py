@@ -156,6 +156,12 @@ class MembershipService:
                                                      service="admin", org_slug=settings.coordinator_org_slug,
                                                      org_id=coordinator_org_id)
 
+
+    def profile(self, org_id):
+        try:
+            return self.store.profile(org_id)
+        except Exception:
+            return None
     def now(self):
         return _iso(self.clock())
 
