@@ -84,6 +84,8 @@ La Gateway émet deux jetons courts distincts à partir de la même session `org
 
 La clé privée Ed25519 de **signature des jetons Gateway** est propre à la Gateway et distincte de la clé Ed25519 de **signature des requêtes** de D7. Seule sa clé publique, vérifiée par procédure administrative indépendante, est enrôlée au coordinateur. La signature du compte de D13 ne sert pas à cet enrôlement. Le raccord interne entre membership et annuaire passe par `approved_admission(org_id)` et une source locale validée ; les contrôles du registre restent obligatoires. Procédure et points de coordination : [intégration US-020](../contracts/public-key-directory/integration.md).
 
+Suivi du 10 décembre 2026 : D14 est techniquement validée par le demandeur pour poursuivre l'intégration US-020. Sa validation officielle par l'équipe reste à obtenir en relecture ; le statut général proposé de cet ADR et les cases des relecteurs sont conservés.
+
 ## Frontières de confiance (à relire)
 
 ```

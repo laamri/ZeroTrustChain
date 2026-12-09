@@ -2,6 +2,8 @@
 
 Date : 9 décembre 2026. Branche : `feature/public-key-directory-integration`. Révision de recette : `a898ea4277efc25343facca00997c9c71b00870f` avec les changements locaux inventoriés. La recette réelle et les tests ont été acceptés par le demandeur pour préparer la livraison. Aucun nouveau périmètre fonctionnel n'est ajouté pendant cette préparation.
 
+Actualisation du 10 décembre : D14 est techniquement validée pour poursuivre l'intégration, sa validation officielle reste à obtenir en équipe. La version initiale est préservée dans `580c5c2` et `restore/us020-besu-validated-2026-12-10`. Le develop confirmé `5355ac0` est fusionné dans `e879e25`, puis le nouveau `96f86ea5b98895c9092911c234b7a8ed9400140c` dans `171c5d4`, avec le correctif ATT&CK et US-021. L'analyse de `8b84cec` ci-dessous est historique ; les résolutions et résultats courants sont dans [le bilan du 10 décembre](integration-2026-12-10.md). Aucun push ou merge vers develop n'est autorisé ni effectué.
+
 ## D14 — texte exact proposé dans ADR-001
 
 ### D14. Déclaration initiale depuis une session locale (intégration US-020)
@@ -70,4 +72,4 @@ L'[inventaire final](changed-files-final.txt) couvre fichiers suivis modifiés e
 
 Le [contrôle de sécurité final](security-review.json) recherche matériel privé réel, jetons et identifiants de recette, marqueurs de clés/API, fichiers temporaires, bases SQLite, fichiers de configuration opérateur et artefacts ignorés. Seul le modèle de configuration à valeurs vides est candidat. Les clés de fixtures déjà suivies et explicitement TEST-ONLY ne font pas partie des changements de cette livraison.
 
-Le démarrage, la démonstration et la reprise sans nouvel environnement sont décrits dans [la procédure](../../contracts/public-key-directory/integration.md#livraison--démarrer-démontrer-et-reprendre-le-laboratoire-existant). Les nœuds, identités, clés, bases, certificats et preuves historiques sont conservés. Aucun commit, push, création de PR, merge ou rebase n'est réalisé pendant cette préparation.
+Le démarrage, la démonstration et la reprise sans nouvel environnement sont décrits dans [la procédure](../../contracts/public-key-directory/integration.md#livraison--démarrer-démontrer-et-reprendre-le-laboratoire-existant). Les nœuds, identités, clés, bases, certificats et preuves historiques sont conservés. La préparation du 9 décembre n'avait créé aucun commit ; les commits locaux et fusions autorisés le 10 sont suivis dans le bilan courant. Aucun push, création de PR, rebase ou merge de la branche dans develop n'est effectué.

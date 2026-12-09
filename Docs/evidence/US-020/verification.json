@@ -89,13 +89,13 @@
     "existing_keys_regenerated": false
   },
   "delivery_preparation": {
-    "date": "2026-12-09",
+    "date": "2026-12-10",
     "functional_changes": false,
     "published": false,
-    "commit_created": false,
+    "commit_created": true,
     "pr_created": false,
-    "merge_or_rebase": false,
-    "origin_develop": "8b84cec34af9c02782db807359d966c38158b630",
+    "merge_or_rebase": "merge only; no rebase",
+    "origin_develop": "96f86ea5b98895c9092911c234b7a8ed9400140c",
     "upstream_overlaps": 10,
     "predicted_textual_conflicts": [
       "reports/contracts-validation.md",
@@ -103,11 +103,17 @@
       "web/src/main.jsx",
       "web/src/style.css"
     ],
-    "accepted_recipe_not_yet_revalidated_on_new_develop": true,
+    "accepted_recipe_not_yet_revalidated_on_new_develop": false,
     "final_contract_validation": {
       "passed": 108,
       "total": 108
     },
-    "read_only_evidence_check": true
-  }
+    "read_only_evidence_check": true,
+    "local_merge_commits": [
+      "e879e25",
+      "171c5d4"
+    ],
+    "assembled_report": "integration-verification-2026-12-10.json"
+  },
+  "superseded_by": "integration-verification-2026-12-10.json"
 }

@@ -1,6 +1,6 @@
 # Annuaire authentifié des clés publiques
 
-Backend du coordinateur, traçabilité US-020. Il implémente la déclaration initiale et la lecture par `kid`, raccordées à l'admission US-015 existante par `LocalAdmissionSource`. L'écran utilise la session Gateway et le service sharing local. Voir la [procédure d'intégration et d'enrôlement](../../Docs/contracts/public-key-directory/integration.md). Les anciennes routes GET d'annuaire v1 ne sont pas opérationnelles ; la rotation reste hors périmètre.
+Backend du coordinateur, traçabilité US-020. Il implémente la déclaration initiale et la lecture par `kid`, raccordées à l'admission US-015 existante par `LocalAdmissionSource`. L'écran utilise la session Gateway et le service sharing local. Voir la [procédure d'intégration et d'enrôlement](../../Docs/contracts/public-key-directory/integration.md). Le GET d'entrée publique `/{org_id}` ajouté par US-021 est également opérationnel ; le GET de liste et la rotation restent hors périmètre.
 
 ## Demandes d'adhésion (US-014)
 

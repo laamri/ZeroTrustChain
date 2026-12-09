@@ -1,10 +1,12 @@
 # US-020 — revue et recette Besu
 
+**Actualisation du 10 décembre :** la version initiale est commitée dans `580c5c2` et préservée par une branche de restauration locale. Le dernier develop observé `96f86ea` est fusionné dans `171c5d4`, avec US-021 et le correctif ATT&CK. Les conflits, tests de l'assemblage et nouvelles preuves réelles sont décrits dans [le bilan de synchronisation](integration-2026-12-10.md). La validation technique de D14 est accordée ; la validation officielle de l'équipe reste à obtenir. Les résultats du 9 décembre ci-dessous sont conservés comme historique.
+
 9 décembre 2026, branche feature/public-key-directory-integration, base a898ea4. **Recette réelle réussie : 52/52 contrôles du parcours complet, puis 36/36 contrôles complémentaires après redémarrage des quatre nœuds.** Les deux rapports indiquent real_besu=true, mock_used=false, completed=true. Certaines vérifications sont répétées ; il ne s'agit pas de 88 scénarios distincts.
 
 Les [49 fichiers initiaux](changed-files.txt) ont été [relus individuellement](reviewed-files.md). La [revue technique](review-2026-12-09.md) décrit les corrections, frontières ADR-001, composants réutilisés, propriétaires et coordinations. Deux validations sharing ont été renforcées (dates impossibles et champs JSON dupliqués), un libellé React corrigé et la recette réelle séparée de la simulation.
 
-Aucun commit, push ou merge créé. Aucun changement de contrat Solidity, membership, provisionneur US-005 ou service blockchain.
+Au relevé du 9 décembre, aucun commit, push ou merge n'avait été créé. Les commits locaux et fusions du 10 sont détaillés dans le bilan courant. Aucun changement local de contrat Solidity, provisionneur US-005 ou logique blockchain n'est introduit ; les évolutions membership apportées par develop sont conservées.
 
 ## Preuves réelles
 
@@ -63,4 +65,4 @@ Recette sur une machine avec dossiers synthétiques : elle ne certifie ni des ju
 
 Reprise avec les mêmes clés et données : [procédure](../../contracts/public-key-directory/integration.md). [journey.json](journey.json) conserve la preuve historique **simulée**, distincte des deux rapports Besu. [Empreintes des sources relues](source-review-sha256.json).
 
-Préparation finale : [D14 exact, justification, coordinations et cible develop](delivery.md). La cible distante a avancé à `8b84cec` après la recette ; quatre conflits textuels sont prévus lors de sa synchronisation. Les résultats ci-dessus décrivent la branche testée sur sa base `a898ea4`, sans prétendre valider cet assemblage futur. Aucun merge, rebase ou push n'est exécuté pour cette préparation.
+Préparation initiale : [D14 exact, justification et coordinations](delivery.md). L'analyse historique de `8b84cec` est remplacée par [la synchronisation du 10 décembre](integration-2026-12-10.md), qui couvre les nouvelles cibles et les résolutions effectives. Aucun rebase, push ou merge de cette branche dans develop n'est effectué.

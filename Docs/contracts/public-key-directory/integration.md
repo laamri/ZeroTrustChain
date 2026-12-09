@@ -60,7 +60,9 @@ Le POST navigateur ne contient que `operation_id`, identique à `Idempotency-Key
 
 `sharing` vérifie les deux jetons et l'égalité utilisateur/organisation/rôle. Il signe le corps canonique et la cible exacte avec `ctishare_crypto.sign_request`, puis place le jeton admin dans `Authorization` de l'appel HTTPS au coordinateur. Les jetons ne sont jamais rendus au navigateur. Une reprise garde le même corps signé et le même identifiant d'opération, avec un nouveau nonce et une nouvelle signature. Le serveur applique encore tous ses contrôles de rôle, candidat approuvé, compte, registre, rejeu, idempotence et immuabilité.
 
-Les deux anciens GET v1 `/api/v1/directory/organizations` et `/{org_id}` restent **contractuels et non implémentés**. Ils ne sont utilisés ni par l'écran ni par ce raccordement. Leur réalisation appartient à un périmètre distinct. La lecture utilisée ici est le GET existant par `kid`.
+L'écran US-020 utilise la lecture existante par `kid`. Depuis l'intégration d'US-021, le GET v1 `/api/v1/directory/organizations/{org_id}` est aussi implémenté par admin : il construit l'entrée publique depuis l'admission, la clé déclarée et le registre actif. Les brouillons l'utilisent pour vérifier les destinataires. Le GET de liste `/api/v1/directory/organizations` reste contractuel et non implémenté.
+
+Le client de publication reste dans `sharing/app/directory.py`. Le validateur de destinataires US-021 est conservé dans `recipient_directory.py` et son API demeure réexportée pour les appels existants. Avec la configuration US-020 complète, les deux parcours partagent le matériel Ed25519 provisionné, la vérification de séparation Gateway, TLS et le transport signé. La configuration de lecture historique US-021 (`REQUEST_SIGNING_KID`, `REQUEST_SIGNING_KEY_FILE`) reste explicitement compatible pour les déploiements qui l'utilisent déjà ; elle ne constitue jamais un repli pour une configuration US-020 partielle. Aucune copie ou conversion de clé privée n'est nécessaire au raccord courant.
 
 ## Déploiement explicite
 
