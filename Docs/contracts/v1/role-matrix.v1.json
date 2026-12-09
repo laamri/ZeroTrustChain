@@ -51,6 +51,24 @@
       ]
     },
     {
+      "operation_id": "requestAccountChallenge",
+      "service": "admin",
+      "method": "POST",
+      "path": "/api/v1/admin/membership-requests/{request_id}/account-challenge",
+      "roles": [
+        "anonymous"
+      ]
+    },
+    {
+      "operation_id": "submitAccountProof",
+      "service": "admin",
+      "method": "POST",
+      "path": "/api/v1/admin/membership-requests/{request_id}/account-proof",
+      "roles": [
+        "anonymous"
+      ]
+    },
+    {
       "operation_id": "getMembershipRequestStatus",
       "service": "admin",
       "method": "GET",

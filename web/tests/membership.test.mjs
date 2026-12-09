@@ -5,7 +5,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  buildMembershipRequest, describeProblem, spkiFingerprint, trackingRequest, utcSeconds,
+  STATUS_LABELS, accountProofRequests, buildDecision, buildMembershipRequest, describeProblem, proofBody,
+  spkiFingerprint, trackingRequest, utcSeconds,
 } from '../src/membership.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -66,4 +67,32 @@ test('les messages d’erreur nomment les champs sans reprendre les valeurs', ()
   assert.match(describeProblem(409, { errors: [{ pointer: '/publisher_account' }] }), /Compte de publication/);
   assert.match(describeProblem(429, null, '3600'), /60 min/);
   assert.match(describeProblem(401, null), /jeton de suivi/);
+});
+
+test('US-015 : le défi et la preuve utilisent le jeton de suivi, jamais dans l’URL', () => {
+  const id = '6f1c2a7e-9b1d-4c3e-8f2a-1b2c3d4e5f60';
+  const token = 'a'.repeat(43);
+  const requests = accountProofRequests(id, token);
+  assert.equal(requests.challenge.url, `/api/v1/admin/membership-requests/${id}/account-challenge`);
+  assert.equal(requests.proof.url, `/api/v1/admin/membership-requests/${id}/account-proof`);
+  assert.equal(requests.proof.headers.Authorization, `Bearer ${token}`);
+  assert.ok(!requests.proof.url.includes(token));
+  assert.equal(accountProofRequests(id, 'court'), null);
+  assert.equal(proofBody('n', '0x1234'), null);
+  assert.deepEqual(proofBody('n', ` 0x${'ab'.repeat(65)} `), { nonce: 'n', signature: `0x${'ab'.repeat(65)}` });
+});
+
+test('US-015 : la décision suit le contrat decideMembership', () => {
+  const base = { reason: ' Kbis vérifié ', orgSlug: 'org-e', documentsVerified: true };
+  assert.deepEqual(buildDecision({ ...base, decision: 'approve' }),
+    { decision: 'approve', reason: 'Kbis vérifié', org_slug: 'org-e', documents_verified: true });
+  assert.deepEqual(buildDecision({ ...base, decision: 'reject' }), { decision: 'reject', reason: 'Kbis vérifié' });
+  assert.equal(buildDecision({ ...base, decision: 'approve', documentsVerified: false }), null);
+  assert.equal(buildDecision({ ...base, decision: 'approve', orgSlug: 'Org E' }), null);
+  assert.equal(buildDecision({ ...base, decision: 'reject', reason: '  ' }), null);
+  assert.equal(STATUS_LABELS.approving, 'Approbation en cours');
+  assert.match(describeProblem(409, { detail: 'Une approbation est déjà en cours pour cette demande.' }), /déjà en cours/);
+  assert.match(describeProblem(409, { detail: 'Preuve absente.', errors: [{ pointer: '/account_proof' }] }),
+    /Preuve de contrôle du compte/);
+  assert.match(describeProblem(503, null), /indisponible/);
 });

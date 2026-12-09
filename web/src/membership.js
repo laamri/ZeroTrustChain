@@ -1,8 +1,15 @@
-// Demandes d'adhésion (US-014) : logique sans interface, testable avec `node --test`.
+// Demandes d'adhésion (US-014) et admission (US-015) : logique sans interface, testable avec `node --test`.
 // Le contrôle réel est fait par le service admin ; ces fonctions évitent seulement des allers-retours.
 
 export const MEMBERSHIP_PATH = '/api/v1/admin/membership-requests';
-export const STATUS_LABELS = { pending: 'En attente', approved: 'Approuvée', rejected: 'Refusée' };
+export const STATUS_LABELS = {
+  pending: 'En attente', approving: 'Approbation en cours', approved: 'Approuvée', rejected: 'Refusée',
+};
+export const TX_STATE_LABELS = {
+  unknown: 'Résultat inconnu', pending: 'En préparation', submitted: 'Soumise', confirmed: 'Confirmée',
+  reverted: 'Revertée', failed: 'Échouée',
+};
+const ORG_SLUG = /^org-[a-z0-9]+(-[a-z0-9]+)*$/;
 
 const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
@@ -59,6 +66,10 @@ const FIELD_LABELS = {
   '/encryption_key': 'Clé de chiffrement',
   '/request_signing_key': 'Clé de signature des requêtes',
   '/publisher_account': 'Compte de publication',
+  '/org_slug': 'Identifiant court',
+  '/reason': 'Motif',
+  '/documents_verified': 'Justificatifs vérifiés',
+  '/account_proof': 'Preuve de contrôle du compte',
 };
 
 export function fieldLabel(pointer) {
@@ -73,9 +84,11 @@ export function describeProblem(status, problem, retryAfter) {
     return `Trop de demandes. Réessayez${minutes ? ` dans ${minutes} min` : ' plus tard'}.`;
   }
   if (status === 409) {
+    if (problem?.detail && !problem?.errors) return problem.detail;
     const fields = (problem?.errors ?? []).map((e) => fieldLabel(e.pointer));
-    return `Une demande est déjà en attente pour cette entreprise${fields.length ? ` (${fields.join(', ')})` : ''}.`;
+    return `${problem?.detail ?? 'Une demande est déjà active pour cette entreprise.'}${fields.length ? ` (${fields.join(', ')})` : ''}`;
   }
+  if (status === 503) return 'Registre ou service blockchain indisponible : réessayez plus tard.';
   if (status === 422) {
     const fields = [...new Set((problem?.errors ?? []).map((e) => fieldLabel(e.pointer)))];
     return `Champs à corriger : ${fields.length ? fields.join(', ') : 'demande invalide'}.`;
@@ -91,4 +104,36 @@ export function trackingRequest(requestId, token) {
   const secret = token.trim();
   if (!REQUEST_ID.test(id) || !TOKEN.test(secret)) return null;
   return { url: `${MEMBERSHIP_PATH}/${id}/status`, headers: { Authorization: `Bearer ${secret}` } };
+}
+
+// Preuve de contrôle du compte (ADR-001 D13) : défi puis signature, toujours avec le jeton de suivi.
+// La signature EIP-191 est produite hors du navigateur, avec la clé du compte de publication.
+export function accountProofRequests(requestId, token) {
+  const tracking = trackingRequest(requestId, token);
+  if (!tracking) return null;
+  const base = tracking.url.replace(/\/status$/, '');
+  return {
+    challenge: { url: `${base}/account-challenge`, headers: tracking.headers },
+    proof: { url: `${base}/account-proof`, headers: { ...tracking.headers, 'Content-Type': 'application/json' } },
+  };
+}
+
+export function proofBody(nonce, signature) {
+  const value = signature.trim();
+  if (!/^0x[0-9a-fA-F]{130}$/.test(value)) return null;
+  return { nonce, signature: value };
+}
+
+// Corps de la décision du coordinateur (decideMembership) ; null si incomplet.
+export function buildDecision(form) {
+  const reason = form.reason.trim();
+  if (!reason) return null;
+  if (form.decision === 'reject') return { decision: 'reject', reason };
+  const slug = form.orgSlug.trim();
+  if (!ORG_SLUG.test(slug) || form.documentsVerified !== true) return null;
+  return { decision: 'approve', reason, org_slug: slug, documents_verified: true };
+}
+
+export function newIdempotencyKey() {
+  return globalThis.crypto.randomUUID();
 }

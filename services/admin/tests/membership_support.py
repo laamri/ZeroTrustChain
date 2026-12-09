@@ -53,19 +53,20 @@ class Clock:
 
 
 class MembershipLab:
-    def __init__(self, directory, **settings):
+    def __init__(self, directory, *, registry=None, ledger=None, chain=None, **settings):
         directory = Path(directory)
         self.clock = Clock()
         self.gateway = ed25519.Ed25519PrivateKey.generate()
         key_file = directory / "gateway-pub" / "service-token-ed25519.pub"
-        key_file.parent.mkdir(parents=True)
+        key_file.parent.mkdir(parents=True, exist_ok=True)
         key_file.write_bytes(self.gateway.public_key().public_bytes(
             serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo))
         self.membership = MembershipSettings(database=directory / "membership.sqlite3",
                                              gateway_public_key_file=key_file, **settings)
         self.settings = Settings(D, directory / "directory.sqlite3")
-        self.app = create_app(self.settings, admissions=FakeAdmissions({}), registry=FakeRegistry({}),
-                              clock=self.clock, membership=self.membership)
+        self.registry = registry if registry is not None else FakeRegistry({})
+        self.app = create_app(self.settings, admissions=FakeAdmissions({}), registry=self.registry,
+                              clock=self.clock, membership=self.membership, ledger=ledger, chain=chain)
 
     def client(self):
         return TestClient(self.app, base_url="https://consortium.test", raise_server_exceptions=False)

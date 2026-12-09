@@ -16,6 +16,17 @@ Variables : `GATEWAY_PUBLIC_KEY_FILE` (clé publique des jetons de `gateway-org-
 
 Dans la pile `compose.yaml`, le service `admin-org-d` écoute en HTTPS sur le port 8444 du seul réseau `org-d`. Son certificat de développement est créé par `admin-tls-init` (`scripts/dev_admin_tls.py`), et `gateway-org-d` le vérifie avec l'autorité `ca.pem`. Hors développement, fournir les certificats de l'opérateur. Parcours de bout en bout : `python scripts/e2e_membership.py --coordinator <compte coordinator>`.
 
+## Approbation et admission au registre (US-015)
+
+| Route | Accès |
+|---|---|
+| `POST .../{request_id}/account-challenge` puis `POST .../{request_id}/account-proof` | jeton de suivi ; message à signer (EIP-191, 15 minutes, usage unique) puis signature du compte de publication ([ADR-001 D13](../../Docs/adr/ADR-001-contrats-socle.md)) |
+| `PATCH .../{request_id}` | coordinateur, `Idempotency-Key` UUID v4 ; `approve` (motif, `org_slug`, `documents_verified: true`) ou `reject` (motif) |
+
+L'approbation exige la preuve de contrôle. Elle passe la demande en `approving`, tire un `org_id` aléatoire et soumet `register_org(org_id, compte)` au service blockchain de D (`BLOCKCHAIN_URL`, jeton d'appelant `service:admin` ; la clé privée reste dans `DATA_DIR/caller-admin.key`, la clé publique est écrite dans `ADMIN_CALLER_PUBLIC_DIR/admin.pub`). La demande devient `approved` seulement quand la transaction est confirmée **et** que `OrganizationRegistry` associe cet `org_id` au compte, actif. Résultat inconnu : la demande reste `approving` ; la lecture du détail (`GET .../{request_id}`) ou le rejeu de la même clé d'idempotence reprend le suivi sans nouvelle transaction. Revert ou refus : retour en `pending`, même `org_id` à la tentative suivante. Le registre ne reçoit que l'`org_id` opaque et le compte ; le journal d'audit garde la décision, le motif, l'opération et le hash de transaction.
+
+La base passe au schéma 2 au démarrage, sans perte (migration de la table US-014). `MembershipService.approved_admission(org_id)` renvoie la projection au format `admission.schema.json` (sans clé de passerelle) ; elle n'est pas raccordée à l'annuaire US-020. Preuves : [US-015](../../Docs/evidence/US-015/README.md).
+
 ## Composants réutilisés
 
 - `ztc_auth` : erreurs RFC 9457 et vérification des jetons de service de la passerelle.
