@@ -28,11 +28,14 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | cti | POST | `/internal/cti/filtered-events` | — | — | — | — | service:sharing |
 | cti | GET | `/internal/cti/health` | — | — | — | — | service:* |
 | cti | POST | `/internal/cti/misp-imports` | — | — | — | — | service:sharing |
+| gateway | POST | `/api/v1/auth/activations` | — | — | — | — | anonymous |
 | gateway | POST | `/api/v1/auth/login` | — | — | — | — | anonymous |
 | gateway | POST | `/api/v1/auth/logout` | ✅ | ✅ | ✅ | ✅ |  |
 | gateway | GET | `/api/v1/auth/session` | ✅ | ✅ | ✅ | ✅ |  |
+| gateway | GET | `/api/v1/auth/users` | — | ✅ | — | — |  |
 | gateway | POST | `/api/v1/auth/users` | — | ✅ | — | — |  |
 | gateway | PATCH | `/api/v1/auth/users/{user_id}` | — | ✅ | — | — |  |
+| gateway | POST | `/api/v1/auth/users/{user_id}/invitation` | — | ✅ | — | — |  |
 | gateway | GET | `/internal/gateway/health` | — | — | — | — | service:* |
 | sharing | POST | `/api/v1/sharing/assessments` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/api/v1/sharing/catalog` | — | ✅ | ✅ | ✅ |  |

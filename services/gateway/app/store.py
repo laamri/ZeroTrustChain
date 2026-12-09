@@ -43,7 +43,20 @@ CREATE TABLE IF NOT EXISTS login_failures (
     at       INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS login_failures_key ON login_failures(scope, key_hash, at);
+-- Invitations (US-016) : empreinte SHA-256 du jeton uniquement, usage unique, durée bornée.
+CREATE TABLE IF NOT EXISTS activations (
+    token_hash TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL REFERENCES users(user_id),
+    created_by TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    used_at    INTEGER,
+    revoked_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS activations_user ON activations(user_id);
 """
+
+USER_STATUSES = ("active", "invited", "invitation_expired", "disabled")
 
 
 def sha256_hex(value: str) -> str:
@@ -65,6 +78,18 @@ class User:
     password_hash: str
     role: str
     disabled: bool
+
+
+@dataclass(frozen=True)
+class UserStatus:
+    """Vue d'un compte pour l'administration : jamais de hachage ni de jeton."""
+    user_id: str
+    username: str
+    role: str
+    status: str
+    created_at: str
+    invitation_expires_at: int | None
+    invitable: bool  # au moins une invitation, jamais activé
 
 
 @dataclass(frozen=True)
@@ -141,6 +166,99 @@ class Store:
                     (int(time.time()), normalize_username(username)),
                 )
         return cur.rowcount == 1
+
+    def _revoke_sessions(self, user_id: str, now: int) -> None:
+        self._db.execute("UPDATE sessions SET revoked_at = ? WHERE revoked_at IS NULL AND user_id = ?", (now, user_id))
+
+    def set_role(self, user_id: str, role: str) -> bool:
+        """Change le rôle et ferme les sessions ouvertes (elles portent l'ancien rôle)."""
+        if role not in ROLES:
+            raise ValueError("rôle inconnu")
+        with self._lock:
+            cur = self._db.execute("UPDATE users SET role = ?, updated_at = ? WHERE user_id = ? AND role != ?",
+                                   (role, utc_now_iso(), user_id, role))
+            if cur.rowcount:
+                self._revoke_sessions(user_id, int(time.time()))
+        return cur.rowcount == 1
+
+    def set_disabled_by_id(self, user_id: str, disabled: bool) -> None:
+        """Désactiver ferme les sessions et annule l'invitation en cours."""
+        now = int(time.time())
+        with self._lock:
+            self._db.execute("UPDATE users SET disabled = ?, updated_at = ? WHERE user_id = ?",
+                             (int(disabled), utc_now_iso(), user_id))
+            if disabled:
+                self._revoke_sessions(user_id, now)
+                self._db.execute("UPDATE activations SET revoked_at = ? WHERE user_id = ? AND used_at IS NULL "
+                                 "AND revoked_at IS NULL", (now, user_id))
+
+    # ------------------------------------------------------------ invitations (US-016)
+    def issue_activation(self, user_id: str, token: str, *, created_by: str, now: int, expires_at: int) -> None:
+        """Nouvelle invitation : toute invitation encore utilisable du compte est annulée."""
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                self._db.execute("UPDATE activations SET revoked_at = ? WHERE user_id = ? AND used_at IS NULL "
+                                 "AND revoked_at IS NULL", (now, user_id))
+                self._db.execute("INSERT INTO activations VALUES (?, ?, ?, ?, ?, NULL, NULL)",
+                                 (sha256_hex(token), user_id, created_by, now, expires_at))
+                self._db.execute("COMMIT")
+            except Exception:
+                self._db.execute("ROLLBACK")
+                raise
+
+    def consume_activation(self, token: str, password_hash: str, now: int) -> User | None:
+        """Usage unique et atomique : un jeton inconnu, expiré, annulé ou déjà utilisé renvoie None."""
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                row = self._db.execute(
+                    "SELECT user_id FROM activations WHERE token_hash = ? AND used_at IS NULL AND revoked_at IS NULL "
+                    "AND expires_at > ?", (sha256_hex(token), now)).fetchone()
+                if row is None:
+                    self._db.execute("ROLLBACK")
+                    return None
+                self._db.execute("UPDATE activations SET used_at = ? WHERE token_hash = ?", (now, sha256_hex(token)))
+                self._db.execute("UPDATE users SET password_hash = ?, disabled = 0, updated_at = ? WHERE user_id = ?",
+                                 (password_hash, utc_now_iso(), row["user_id"]))
+                user = self._db.execute("SELECT * FROM users WHERE user_id = ?", (row["user_id"],)).fetchone()
+                self._db.execute("COMMIT")
+            except Exception:
+                self._db.execute("ROLLBACK")
+                raise
+        return self._user(user)
+
+    def user_statuses(self, now: int, user_id: str | None = None) -> list[UserStatus]:
+        query = (
+            "SELECT u.user_id, u.username, u.role, u.disabled, u.created_at, "
+            " (SELECT COUNT(*) FROM activations a WHERE a.user_id = u.user_id) AS invitations, "
+            " (SELECT COUNT(*) FROM activations a WHERE a.user_id = u.user_id AND a.used_at IS NOT NULL) AS used, "
+            " (SELECT MAX(a.expires_at) FROM activations a WHERE a.user_id = u.user_id AND a.used_at IS NULL "
+            "   AND a.revoked_at IS NULL AND a.expires_at > ?) AS pending_until, "
+            " (SELECT a.revoked_at IS NULL FROM activations a WHERE a.user_id = u.user_id "
+            "   ORDER BY a.created_at DESC, a.rowid DESC LIMIT 1) AS last_not_revoked "
+            "FROM users u"
+        )
+        params: tuple = (now,)
+        if user_id is not None:
+            query += " WHERE u.user_id = ?"
+            params += (user_id,)
+        with self._lock:
+            rows = self._db.execute(query + " ORDER BY u.username", params).fetchall()
+        result = []
+        for r in rows:
+            invitable = r["invitations"] > 0 and r["used"] == 0
+            if not r["disabled"]:
+                status = "active"
+            elif invitable and r["pending_until"] is not None:
+                status = "invited"
+            elif invitable and r["last_not_revoked"]:
+                status = "invitation_expired"
+            else:
+                status = "disabled"
+            result.append(UserStatus(r["user_id"], r["username"], r["role"], status, r["created_at"],
+                                     r["pending_until"] if status == "invited" else None, invitable))
+        return result
 
     def update_password_hash(self, user_id: str, password_hash: str) -> None:
         with self._lock:

@@ -37,3 +37,13 @@ form.decision { max-width: 480px; margin-top: 1rem; }
 form.decision .toolbar label, form.decision label.check { display: flex; gap: .4rem; align-items: center; font-weight: 400; }
 details.history { margin-top: 1rem; font-size: .88rem; color: #55607a; }
 details.history li { margin: .2rem 0; word-break: break-all; }
+
+/* US-016 : collaborateurs */
+form.invite { display: grid; grid-template-columns: 2fr 1fr auto; gap: .75rem; align-items: end; margin-bottom: 1rem; }
+form.invite label { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; }
+form.invite input, form.invite select, ul.users select { font: inherit; padding: .45rem .6rem; border: 1px solid #c9d1e1; border-radius: 8px; min-width: 0; }
+ul.users li { align-items: center; gap: 1rem; }
+ul.users li > span:first-child { display: grid; gap: .2rem; }
+.invitation { display: grid; gap: .6rem; margin: 0 0 1rem; padding: 1rem; border: 1px solid #e3e7ef; border-radius: 12px; }
+.invitation textarea { font-family: monospace; font-size: .8rem; word-break: break-all; padding: .5rem; border: 1px solid #c9d1e1; border-radius: 8px; }
+@media (max-width: 640px) { form.invite { grid-template-columns: 1fr; } }

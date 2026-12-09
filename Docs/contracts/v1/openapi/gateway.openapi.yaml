@@ -20,6 +20,40 @@ components:
       in: cookie
       name: __Host-cti_session
       description: Cookie HttpOnly, Secure, SameSite=Strict émis par la passerelle. Aucun secret d'organisation dans le navigateur.
+  schemas:
+    CollaboratorRole:
+      description: Rôles attribuables par un admin-org (jamais coordinator).
+      enum:
+      - org_admin
+      - contributor
+      - reader
+    Invitation:
+      type: object
+      required: [token, expires_at]
+      properties:
+        token:
+          $ref: ../schemas/common.schema.json#/$defs/Base64Url
+          description: Jeton d'activation, affiché une seule fois. Le lien est /#activation=<token> (fragment non envoyé au serveur).
+        expires_at:
+          $ref: ../schemas/common.schema.json#/$defs/Timestamp
+    UserView:
+      type: object
+      required: [user_id, username, role, status, created_at, invitation_expires_at]
+      properties:
+        user_id:
+          $ref: ../schemas/common.schema.json#/$defs/LocalId
+        username:
+          type: string
+        role:
+          $ref: ../schemas/common.schema.json#/$defs/Role
+        status:
+          enum: [active, invited, invitation_expired, disabled]
+        created_at:
+          $ref: ../schemas/common.schema.json#/$defs/Timestamp
+        invitation_expires_at:
+          oneOf:
+          - $ref: ../schemas/common.schema.json#/$defs/Timestamp
+          - type: 'null'
 paths:
   /api/v1/auth/login:
     post:
@@ -133,23 +167,70 @@ paths:
               schema:
                 $ref: ../schemas/error.schema.json
   /api/v1/auth/users:
+    get:
+      operationId: listUsers
+      summary: Lister les collaborateurs de son organisation
+      description: US-016. Seuls les comptes de la passerelle de l'organisation de la session ; aucun hachage ni jeton.
+      x-roles:
+      - org_admin
+      responses:
+        '200':
+          description: Comptes de l'organisation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserView'
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
     post:
       operationId: createUser
       summary: Créer un collaborateur de son organisation
+      description: 'US-016. Crée un compte inactif dans l''organisation de la session et renvoie une invitation à usage
+        unique et durée bornée (ACTIVATION_TTL_SECONDS, 24 h par défaut). Le jeton n''est renvoyé qu''une fois et n''est
+        stocké que sous forme d''empreinte SHA-256 ; en laboratoire, l''administrateur remet le lien localement (pas d''e-mail).
+        Le rôle coordinator ne peut pas être attribué.'
       x-roles:
       - org_admin
       responses:
         '201':
-          description: Créé
+          description: Créé, en attente d'activation
           content:
             application/json:
               schema:
                 type: object
                 required:
                 - user_id
+                - username
+                - role
+                - status
+                - invitation
                 properties:
                   user_id:
                     $ref: ../schemas/common.schema.json#/$defs/LocalId
+                  username:
+                    type: string
+                  role:
+                    $ref: '#/components/schemas/CollaboratorRole'
+                  status:
+                    const: invited
+                  invitation:
+                    $ref: '#/components/schemas/Invitation'
         '401':
           description: Erreur (RFC 9457)
           content:
@@ -188,20 +269,25 @@ paths:
                 username:
                   type: string
                   maxLength: 64
+                  pattern: ^[a-z0-9][a-z0-9._-]{2,63}$
                 role:
-                  enum:
-                  - org_admin
-                  - contributor
-                  - reader
+                  $ref: '#/components/schemas/CollaboratorRole'
   /api/v1/auth/users/{user_id}:
     patch:
       operationId: updateUserRole
       summary: Changer le rôle ou désactiver
+      description: 'US-016. Un changement de rôle ou une désactivation révoque immédiatement les sessions ouvertes du compte
+        et, pour une désactivation, l''invitation en cours. Un compte d''une autre organisation est introuvable (404). Refusé
+        (409) : modifier son propre compte, réactiver un compte jamais activé (renvoyer une invitation).'
       x-roles:
       - org_admin
       responses:
         '200':
           description: Mis à jour
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserView'
         '401':
           description: Erreur (RFC 9457)
           content:
@@ -215,6 +301,12 @@ paths:
               schema:
                 $ref: ../schemas/error.schema.json
         '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '409':
           description: Erreur (RFC 9457)
           content:
             application/problem+json:
@@ -242,12 +334,110 @@ paths:
               minProperties: 1
               properties:
                 role:
-                  enum:
-                  - org_admin
-                  - contributor
-                  - reader
+                  $ref: '#/components/schemas/CollaboratorRole'
                 disabled:
                   type: boolean
+  /api/v1/auth/users/{user_id}/invitation:
+    post:
+      operationId: reissueInvitation
+      summary: Renvoyer une invitation à un compte jamais activé
+      description: US-016. Annule l'invitation précédente et en émet une nouvelle. 409 si le compte a déjà été activé.
+      x-roles:
+      - org_admin
+      responses:
+        '201':
+          description: Nouvelle invitation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '409':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/LocalId
+  /api/v1/auth/activations:
+    post:
+      operationId: activateAccount
+      summary: Activer son compte avec une invitation
+      description: 'US-016. Anonyme. Consomme le jeton (usage unique, atomique) et fixe le mot de passe (politique de
+        connexion) ; le compte rejoint uniquement l''organisation et le rôle de son invitation. Jeton inconnu, expiré, déjà
+        utilisé ou annulé : même refus 401. Mot de passe non conforme : 422, le jeton reste utilisable. Limité comme la
+        connexion (429).'
+      x-roles:
+      - anonymous
+      security: []
+      responses:
+        '200':
+          description: Compte activé ; se connecter ensuite avec son identifiant
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [username, role, org_name]
+                properties:
+                  username: {type: string}
+                  role:
+                    $ref: '#/components/schemas/CollaboratorRole'
+                  org_name: {type: string}
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '429':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, password]
+              properties:
+                token:
+                  $ref: ../schemas/common.schema.json#/$defs/Base64Url
+                password:
+                  type: string
+                  minLength: 12
+                  maxLength: 256
   /internal/gateway/health:
     get:
       operationId: gatewayHealth
