@@ -15,8 +15,8 @@ COPY --from=contracts v1/schemas /opt/ztc/contracts/v1/schemas
 COPY --from=contracts public-key-directory/directory.schema.json /opt/ztc/contracts/public-key-directory/directory.schema.json
 COPY --from=contracts v1/role-matrix.v1.json /opt/ztc/contracts/v1/role-matrix.v1.json
 COPY app ./app
-RUN useradd --uid 10001 --no-create-home app && mkdir -p /data /run/ztc/tls /run/ztc/admission /run/ztc/chain \
-    && chown app:app /data
+RUN useradd --uid 10001 --no-create-home app && mkdir -p /data /run/ztc/tls /run/ztc/admission /run/ztc/chain /run/ztc/admin-caller-pub \
+    && chown app:app /data /run/ztc/admin-caller-pub
 USER app
 EXPOSE 8444
 CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8444", "--ssl-certfile", "/run/ztc/tls/server.pem", "--ssl-keyfile", "/run/ztc/tls/server.key", "--no-proxy-headers", "--no-access-log"]

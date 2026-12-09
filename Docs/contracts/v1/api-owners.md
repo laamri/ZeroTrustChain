@@ -36,6 +36,8 @@ Routes de santé : `GET /internal/{gateway,cti,sharing,chain}/health` renvoient 
 | `GET /api/v1/admin/membership-requests/{request_id}` | **admin** | admin.openapi.yaml | coordinator | coordinateur |
 | `PATCH /api/v1/admin/membership-requests/{request_id}` | **admin** | admin.openapi.yaml | coordinator | coordinateur |
 | `GET /api/v1/admin/membership-requests/{request_id}/status` | **admin** | admin.openapi.yaml | anonymous | coordinateur |
+| `POST /api/v1/admin/membership-requests/{request_id}/account-challenge` | **admin** | admin.openapi.yaml | anonymous | coordinateur (jeton de suivi) |
+| `POST /api/v1/admin/membership-requests/{request_id}/account-proof` | **admin** | admin.openapi.yaml | anonymous | coordinateur (jeton de suivi) |
 | `PATCH /api/v1/admin/organizations/{org_id}/status` | **admin** | admin.openapi.yaml | coordinator | coordinateur |
 | `GET /api/v1/directory/organizations` | **admin** | admin.openapi.yaml | org:member | coordinateur |
 | `GET /api/v1/directory/organizations/{org_id}` | **admin** | admin.openapi.yaml | org:member | coordinateur |

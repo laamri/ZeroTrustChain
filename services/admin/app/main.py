@@ -10,6 +10,7 @@ from .directory.service import DirectoryService
 from .directory.store import DirectoryStore
 from .membership import routes as membership_routes
 from .membership.config import MembershipSettings, load_membership_settings
+from .membership.ledger import HttpLedger, ManifestChain
 from .membership.service import MembershipService
 
 MAX_BODY = 16384
@@ -18,13 +19,14 @@ SECURITY_HEADERS = {"authorization", "idempotency-key", "cti-share-org", "cti-sh
 
 
 def create_app(settings: Settings | None = None, *, admissions=None, registry=None, clock=utc_now,
-               membership: MembershipSettings | None = None):
+               membership: MembershipSettings | None = None, ledger=None, chain=None):
     """Dependency injection is for tests; environment factory always builds real adapters."""
     settings = settings or load_settings()
     membership = membership or load_membership_settings(settings.database.parent)
     store = DirectoryStore(settings.database)
+    registry = registry if registry is not None else BesuOrganizationRegistry(settings)
     service = DirectoryService(settings, store, admissions if admissions is not None else HttpAdmissionSource(settings),
-                               registry if registry is not None else BesuOrganizationRegistry(settings), clock)
+                               registry, clock)
     app = FastAPI(title="Public key directory", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.directory = service
     install_error_handlers(app)
@@ -92,7 +94,10 @@ def create_app(settings: Settings | None = None, *, admissions=None, registry=No
         return await run_in_threadpool(service.read, actor, org_id, kid)
 
     # Demandes d'adhésion (US-014) : module séparé, même service admin et même transport HTTPS.
-    app.state.membership = MembershipService(membership, settings.coordinator_org_id, settings.contracts, clock)
+    app.state.membership = MembershipService(
+        membership, settings.coordinator_org_id, settings.contracts, clock, registry=registry,
+        chain=chain if chain is not None else ManifestChain(settings.chain_id, settings.manifest_file),
+        ledger=ledger if ledger is not None else HttpLedger.from_settings(membership))
     membership_routes.register(app, app.state.membership)
 
     return app

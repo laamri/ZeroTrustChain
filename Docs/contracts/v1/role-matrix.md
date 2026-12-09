@@ -10,6 +10,8 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | admin | POST | `/api/v1/admin/membership-requests` | — | — | — | — | anonymous |
 | admin | GET | `/api/v1/admin/membership-requests/{request_id}` | ✅ | — | — | — |  |
 | admin | PATCH | `/api/v1/admin/membership-requests/{request_id}` | ✅ | — | — | — |  |
+| admin | POST | `/api/v1/admin/membership-requests/{request_id}/account-challenge` | — | — | — | — | anonymous |
+| admin | POST | `/api/v1/admin/membership-requests/{request_id}/account-proof` | — | — | — | — | anonymous |
 | admin | GET | `/api/v1/admin/membership-requests/{request_id}/status` | — | — | — | — | anonymous |
 | admin | PATCH | `/api/v1/admin/organizations/{org_id}/status` | ✅ | — | — | — |  |
 | admin | GET | `/api/v1/directory/organizations` | — | — | — | — | org:member |

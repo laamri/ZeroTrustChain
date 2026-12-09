@@ -31,6 +31,164 @@ components:
       description: Jeton de suivi opaque (256 bits aléatoires, base64url sans remplissage, 43 caractères) remis une seule
         fois au dépôt d'une demande d'adhésion. Seule son empreinte SHA-256 est conservée. Il ne donne accès qu'au statut
         de sa propre demande ; jamais dans l'URL, les journaux ou la chaîne.
+  schemas:
+    MembershipStatus:
+      description: pending (déposée, ou revenue après un échec définitif vérifié), approving (org_id fixé et
+        register_org soumis, résultat non encore établi), approved (transaction confirmée et compte actif vérifié
+        dans OrganizationRegistry), rejected (refus motivé).
+      enum:
+      - pending
+      - approving
+      - approved
+      - rejected
+    AccountProofStatus:
+      type: object
+      additionalProperties: false
+      required:
+      - verified
+      properties:
+        verified:
+          type: boolean
+        verified_at:
+          $ref: ../schemas/common.schema.json#/$defs/Timestamp
+    MembershipAdmission:
+      description: Corrélation demande / organisation / transaction. Le même org_id sert à toutes les tentatives.
+      type: object
+      additionalProperties: false
+      required:
+      - org_id
+      - org_slug
+      - operation_id
+      - tx_state
+      - attempts
+      properties:
+        org_id:
+          $ref: ../schemas/common.schema.json#/$defs/OrgId
+        org_slug:
+          type: string
+          pattern: ^org-[a-z0-9]+(-[a-z0-9]+)*$
+          maxLength: 40
+        operation_id:
+          $ref: ../schemas/common.schema.json#/$defs/OperationId
+        tx_state:
+          description: État de la tâche du service blockchain (US-013) ; unknown si elle n'a pas pu être lue.
+          enum:
+          - unknown
+          - pending
+          - submitted
+          - confirmed
+          - reverted
+          - failed
+        tx_hash:
+          $ref: ../schemas/common.schema.json#/$defs/TxHash
+        block_number:
+          type: integer
+          minimum: 0
+        attempts:
+          type: integer
+          minimum: 1
+        last_error:
+          type: string
+          maxLength: 200
+        approved_at:
+          $ref: ../schemas/common.schema.json#/$defs/Timestamp
+    MembershipDecision:
+      type: object
+      additionalProperties: false
+      required:
+      - decision
+      - reason
+      - decided_at
+      properties:
+        decision:
+          enum:
+          - approve
+          - reject
+        reason:
+          type: string
+          maxLength: 500
+        documents_verified:
+          type: boolean
+        decided_at:
+          $ref: ../schemas/common.schema.json#/$defs/Timestamp
+    MembershipHistoryEntry:
+      description: Journal d'audit hors chaîne. Aucun justificatif n'est inscrit dans le registre.
+      type: object
+      additionalProperties: false
+      required:
+      - at
+      - action
+      properties:
+        at:
+          $ref: ../schemas/common.schema.json#/$defs/Timestamp
+        action:
+          enum:
+          - submitted
+          - account_proof_verified
+          - approval_started
+          - transaction_submitted
+          - approval_confirmed
+          - approval_failed
+          - rejected
+        actor:
+          type: string
+          maxLength: 80
+        detail:
+          type: string
+          maxLength: 200
+    MembershipRequestDetail:
+      type: object
+      additionalProperties: false
+      required:
+      - request_id
+      - status
+      - submitted_at
+      - updated_at
+      - legal_name
+      - contact_email
+      - display_name
+      - exchange_endpoint
+      - encryption_key
+      - request_signing_key
+      - publisher_account
+      - account_proof
+      - history
+      properties:
+        request_id:
+          $ref: ../schemas/common.schema.json#/$defs/LocalId
+        status:
+          $ref: '#/components/schemas/MembershipStatus'
+        submitted_at:
+          $ref: ../schemas/common.schema.json#/$defs/Timestamp
+        updated_at:
+          $ref: ../schemas/common.schema.json#/$defs/Timestamp
+        legal_name:
+          type: string
+          maxLength: 200
+        contact_email:
+          type: string
+          format: email
+        display_name:
+          $ref: ../schemas/organization.schema.json#/properties/display_name
+        exchange_endpoint:
+          $ref: ../schemas/organization.schema.json#/properties/exchange_endpoint
+        encryption_key:
+          $ref: ../schemas/organization.schema.json#/properties/encryption_keys/items
+        request_signing_key:
+          $ref: ../schemas/organization.schema.json#/properties/request_signing_keys/items
+        publisher_account:
+          $ref: ../schemas/common.schema.json#/$defs/Address
+        account_proof:
+          $ref: '#/components/schemas/AccountProofStatus'
+        decision:
+          $ref: '#/components/schemas/MembershipDecision'
+        admission:
+          $ref: '#/components/schemas/MembershipAdmission'
+        history:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/MembershipHistoryEntry'
 paths:
   /api/v1/admin/membership-requests:
     post:
@@ -125,6 +283,7 @@ paths:
         schema:
           enum:
           - pending
+          - approving
           - approved
           - rejected
           default: pending
@@ -157,6 +316,7 @@ paths:
                         status:
                           enum:
                           - pending
+                          - approving
                           - approved
                           - rejected
                         legal_name:
@@ -198,48 +358,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: false
-                required:
-                - request_id
-                - status
-                - submitted_at
-                - updated_at
-                - legal_name
-                - contact_email
-                - display_name
-                - exchange_endpoint
-                - encryption_key
-                - request_signing_key
-                - publisher_account
-                properties:
-                  request_id:
-                    $ref: ../schemas/common.schema.json#/$defs/LocalId
-                  status:
-                    enum:
-                    - pending
-                    - approved
-                    - rejected
-                  submitted_at:
-                    $ref: ../schemas/common.schema.json#/$defs/Timestamp
-                  updated_at:
-                    $ref: ../schemas/common.schema.json#/$defs/Timestamp
-                  legal_name:
-                    type: string
-                    maxLength: 200
-                  contact_email:
-                    type: string
-                    format: email
-                  display_name:
-                    $ref: ../schemas/organization.schema.json#/properties/display_name
-                  exchange_endpoint:
-                    $ref: ../schemas/organization.schema.json#/properties/exchange_endpoint
-                  encryption_key:
-                    $ref: ../schemas/organization.schema.json#/properties/encryption_keys/items
-                  request_signing_key:
-                    $ref: ../schemas/organization.schema.json#/properties/request_signing_keys/items
-                  publisher_account:
-                    $ref: ../schemas/common.schema.json#/$defs/Address
+                $ref: '#/components/schemas/MembershipRequestDetail'
         '401':
           description: Erreur (RFC 9457)
           content:
@@ -269,11 +388,21 @@ paths:
     patch:
       operationId: decideMembership
       summary: Approuver / rejeter (journalisé, puis register_org on-chain)
+      description: Approuver exige une preuve de contrôle du compte vérifiée et l'attestation du contrôle des justificatifs
+        hors chaîne. L'org_id est tiré au hasard et enregistré avant la soumission de register_org par le service blockchain
+        (compte de gouvernance). Le statut reste approving tant que le résultat n'est pas établi, puis devient approved
+        seulement après confirmation et vérification du compte dans OrganizationRegistry ; un échec définitif vérifié ramène
+        la demande à pending avec la dernière erreur, en conservant l'org_id. Une reprise avec la même Idempotency-Key et
+        le même corps relit l'opération existante sans la soumettre deux fois.
       x-roles:
       - coordinator
       responses:
         '202':
           description: Décision enregistrée ; transaction soumise si approuvée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipRequestDetail'
         '401':
           description: Erreur (RFC 9457)
           content:
@@ -293,6 +422,18 @@ paths:
               schema:
                 $ref: ../schemas/error.schema.json
         '409':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '503':
           description: Erreur (RFC 9457)
           content:
             application/problem+json:
@@ -329,7 +470,34 @@ paths:
                   - reject
                 reason:
                   type: string
+                  minLength: 1
                   maxLength: 500
+                org_slug:
+                  description: Obligatoire pour approve. Unique parmi les admissions, différent du coordinateur.
+                  type: string
+                  pattern: ^org-[a-z0-9]+(-[a-z0-9]+)*$
+                  maxLength: 40
+                documents_verified:
+                  description: 'Obligatoire et vrai pour approve : justificatifs contrôlés hors chaîne par le coordinateur.'
+                  type: boolean
+              if:
+                properties:
+                  decision:
+                    const: approve
+              then:
+                required:
+                - org_slug
+                - documents_verified
+                properties:
+                  documents_verified:
+                    const: true
+              else:
+                not:
+                  anyOf:
+                  - required:
+                    - org_slug
+                  - required:
+                    - documents_verified
   /api/v1/admin/membership-requests/{request_id}/status:
     get:
       operationId: getMembershipRequestStatus
@@ -363,12 +531,15 @@ paths:
                   status:
                     enum:
                     - pending
+                    - approving
                     - approved
                     - rejected
                   submitted_at:
                     $ref: ../schemas/common.schema.json#/$defs/Timestamp
                   updated_at:
                     $ref: ../schemas/common.schema.json#/$defs/Timestamp
+                  account_proof_verified:
+                    type: boolean
         '401':
           description: Erreur (RFC 9457)
           content:
@@ -381,6 +552,152 @@ paths:
             application/problem+json:
               schema:
                 $ref: ../schemas/error.schema.json
+      security:
+      - membershipTrackingToken: []
+  /api/v1/admin/membership-requests/{request_id}/account-challenge:
+    post:
+      operationId: requestAccountChallenge
+      summary: Obtenir le message de preuve de contrôle du compte de publication
+      description: 'Réservé au demandeur (jeton de suivi), demande en attente. Message EIP-191 à signer localement avec la
+        clé du compte de publication (ADR-001 D11), sans jamais transmettre la clé privée :
+        CTI-SHARE/v1|account-proof|<chain_id>|<adresse du registre>|<request_id>|<compte>|<empreinte du dossier>|<nonce>|<expire_le>.
+        Adresses en minuscules ; empreinte = 0x + SHA-256 du dossier déposé en JSON canonique (clés triées, sans espace,
+        UTF-8) ; nonce de 256 bits à usage unique ; validité 15 minutes. 503 si le manifeste de la chaîne est absent.'
+      x-roles:
+      - anonymous
+      responses:
+        '201':
+          description: Défi créé
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - message
+                - nonce
+                - expires_at
+                properties:
+                  message:
+                    type: string
+                    maxLength: 400
+                  nonce:
+                    type: string
+                    pattern: ^[A-Za-z0-9_-]{43}$
+                  expires_at:
+                    $ref: ../schemas/common.schema.json#/$defs/Timestamp
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '409':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '429':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '503':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/LocalId
+      security:
+      - membershipTrackingToken: []
+  /api/v1/admin/membership-requests/{request_id}/account-proof:
+    post:
+      operationId: submitAccountProof
+      summary: Remettre la signature EIP-191 du défi
+      description: Le nonce est consommé à la première présentation. Nonce inconnu, expiré ou déjà utilisé, ou adresse
+        retrouvée différente du compte de publication → 422, sans détail.
+      x-roles:
+      - anonymous
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - nonce
+              - signature
+              properties:
+                nonce:
+                  type: string
+                  pattern: ^[A-Za-z0-9_-]{43}$
+                signature:
+                  type: string
+                  pattern: ^0x[0-9a-fA-F]{130}$
+      responses:
+        '200':
+          description: Preuve vérifiée
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - request_id
+                - account_proof_verified
+                - verified_at
+                properties:
+                  request_id:
+                    $ref: ../schemas/common.schema.json#/$defs/LocalId
+                  account_proof_verified:
+                    const: true
+                  verified_at:
+                    $ref: ../schemas/common.schema.json#/$defs/Timestamp
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '409':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '429':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/LocalId
       security:
       - membershipTrackingToken: []
   /api/v1/admin/organizations/{org_id}/status:

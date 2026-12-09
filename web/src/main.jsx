@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client';
 import './style.css';
 import { MATRIX_VERSION, can, visibleActions } from './roles.js';
 import {
-  MEMBERSHIP_PATH, STATUS_LABELS, buildMembershipRequest, describeProblem, trackingRequest,
+  MEMBERSHIP_PATH, STATUS_LABELS, TX_STATE_LABELS, accountProofRequests, buildDecision, buildMembershipRequest,
+  describeProblem, newIdempotencyKey, proofBody, trackingRequest,
 } from './membership.js';
 
 // ------------------------------------------------------------------ organisation courante
@@ -317,7 +318,6 @@ function MembershipTracking() {
   async function follow(event) {
     event.preventDefault();
     setError(null);
-    setResult(null);
     const request = trackingRequest(requestId, token);
     if (!request) {
       setError(describeProblem(401));
@@ -347,13 +347,86 @@ function MembershipTracking() {
           <dt>Statut</dt><dd>{STATUS_LABELS[result.status]}</dd>
           <dt>Déposée le</dt><dd>{new Date(result.submitted_at).toLocaleString('fr-FR')}</dd>
           <dt>Mise à jour</dt><dd>{new Date(result.updated_at).toLocaleString('fr-FR')}</dd>
+          <dt>Contrôle du compte</dt><dd>{result.account_proof_verified ? 'Prouvé' : 'À prouver'}</dd>
         </dl>
+      )}
+      {result && result.status === 'pending' && !result.account_proof_verified && (
+        <AccountProof requestId={requestId} token={token} onVerified={() => follow({ preventDefault() {} })} />
       )}
     </section>
   );
 }
 
-// Le coordinateur consulte les demandes à traiter ; la décision relève de US-015.
+// Preuve de contrôle du compte de publication (US-015, ADR-001 D13). Le message est signé hors du navigateur
+// (portefeuille ou outil de l'entreprise, EIP-191) : la clé privée n'est jamais saisie ici.
+function AccountProof({ requestId, token, onVerified }) {
+  const [challenge, setChallenge] = useState(null);
+  const [signature, setSignature] = useState('');
+  const [error, setError] = useState(null);
+  const [done, setDone] = useState(false);
+  const requests = accountProofRequests(requestId, token);
+
+  async function ask() {
+    setError(null);
+    setDone(false);
+    try {
+      const res = await api(requests.challenge.url, { method: 'POST', headers: requests.challenge.headers });
+      if (res.status === 201) setChallenge(await res.json());
+      else setError(describeProblem(res.status, await problemOf(res), res.headers.get('Retry-After')));
+    } catch {
+      setError('Service injoignable.');
+    }
+  }
+
+  async function send(event) {
+    event.preventDefault();
+    setError(null);
+    const body = proofBody(challenge.nonce, signature);
+    if (!body) {
+      setError('Signature attendue : 0x suivi de 130 caractères hexadécimaux.');
+      return;
+    }
+    try {
+      const res = await api(requests.proof.url, { method: 'POST', headers: requests.proof.headers,
+                                                  body: JSON.stringify(body) });
+      if (res.status === 200) {
+        setDone(true);
+        setChallenge(null);
+        setSignature('');
+        onVerified();
+      } else {
+        setChallenge(null);
+        setError(res.status === 422 ? 'Preuve refusée. Demandez un nouveau message et signez-le avec le compte déclaré.'
+          : describeProblem(res.status, await problemOf(res)));
+      }
+    } catch {
+      setError('Service injoignable.');
+    }
+  }
+
+  if (!requests) return null;
+  return (
+    <div className="proof" data-testid="account-proof">
+      <h3>Prouver le contrôle du compte de publication</h3>
+      <p className="note">Signez le message avec la clé de votre compte de publication (EIP-191, personal_sign),
+        dans votre propre outil. Ne saisissez jamais de clé privée ici. Le message expire après 15 minutes.</p>
+      {!challenge && <button type="button" onClick={ask}>Obtenir le message à signer</button>}
+      {challenge && (
+        <form onSubmit={send} className="login" aria-label="Preuve de contrôle du compte">
+          <label>Message à signer<textarea readOnly rows={4} value={challenge.message} /></label>
+          <p className="note">Valable jusqu'au {new Date(challenge.expires_at).toLocaleTimeString('fr-FR')}.</p>
+          <label>Signature (0x…)<input value={signature} autoComplete="off"
+                                       onChange={(e) => setSignature(e.target.value)} required /></label>
+          <button type="submit">Envoyer la preuve</button>
+        </form>
+      )}
+      {done && <p className="success" role="status">Contrôle du compte prouvé.</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+// Le coordinateur consulte les demandes (US-014) et décide (US-015).
 function MembershipQueue() {
   const [status, setStatus] = useState('pending');
   const [items, setItems] = useState(null);
@@ -369,7 +442,14 @@ function MembershipQueue() {
       .catch(() => setError('Service admin injoignable.'));
   }, [status]);
 
+  // Après une décision, la demande quitte la liste affichée si son statut a changé.
+  function decided(result) {
+    setDetail(result);
+    if (result.status !== status) setItems((current) => current.filter((i) => i.request_id !== result.request_id));
+  }
+
   async function open(requestId) {
+    setError(null);
     const res = await api(`${MEMBERSHIP_PATH}/${requestId}`);
     if (res.status === 200) setDetail(await res.json());
     else setError(describeProblem(res.status, await problemOf(res)));
@@ -406,9 +486,84 @@ function MembershipQueue() {
           <dt>Clé de chiffrement</dt><dd><code>{detail.encryption_key.kid}</code> <code>{detail.encryption_key.fingerprint_sha256.slice(0, 18)}…</code></dd>
           <dt>Clé de signature</dt><dd><code>{detail.request_signing_key.kid}</code></dd>
           <dt>Statut</dt><dd>{STATUS_LABELS[detail.status]}</dd>
+          <dt>Contrôle du compte</dt><dd>{detail.account_proof.verified ? 'Prouvé' : 'Non prouvé'}</dd>
+          {detail.decision && <><dt>Décision</dt><dd>{detail.decision.decision === 'approve' ? 'Approbation' : 'Refus'} : {detail.decision.reason}</dd></>}
+          {detail.admission && <>
+            <dt>Organisation</dt><dd><code>{detail.admission.org_slug}</code> <code>{detail.admission.org_id.slice(0, 18)}…</code></dd>
+            <dt>Transaction</dt><dd>{TX_STATE_LABELS[detail.admission.tx_state]}{detail.admission.tx_hash && <> <code>{detail.admission.tx_hash.slice(0, 18)}…</code></>}{detail.admission.block_number !== undefined && <> · bloc {detail.admission.block_number}</>} · tentative {detail.admission.attempts}</dd>
+            {detail.admission.last_error && <><dt>Dernière erreur</dt><dd className="error">{detail.admission.last_error}</dd></>}
+          </>}
         </dl>
       )}
+      {detail && detail.status === 'approving' && (
+        <button type="button" onClick={() => open(detail.request_id)}>Actualiser l'état de la transaction</button>
+      )}
+      {detail && detail.status === 'pending' && <DecisionForm detail={detail} onDecided={decided} />}
+      {detail && detail.history.length > 0 && (
+        <details className="history">
+          <summary>Journal d'audit ({detail.history.length})</summary>
+          <ul>
+            {detail.history.map((h, i) => (
+              <li key={i}>{new Date(h.at).toLocaleString('fr-FR')} · {h.action}{h.detail ? ` · ${h.detail}` : ''}</li>
+            ))}
+          </ul>
+        </details>
+      )}
     </section>
+  );
+}
+
+function DecisionForm({ detail, onDecided }) {
+  const [form, setForm] = useState({ decision: 'approve', reason: '', orgSlug: detail.admission?.org_slug ?? '',
+                                     documentsVerified: false });
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const set = (name) => (e) => setForm({ ...form, [name]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+  const retry = Boolean(detail.admission?.last_error);
+
+  async function decide(event) {
+    event.preventDefault();
+    setError(null);
+    const body = buildDecision(form);
+    if (!body) {
+      setError(form.decision === 'approve'
+        ? 'Motif, identifiant court (org-…) et contrôle des justificatifs obligatoires.' : 'Motif obligatoire.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await api(`${MEMBERSHIP_PATH}/${detail.request_id}`, {
+        method: 'PATCH', body: JSON.stringify(body),
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': newIdempotencyKey() },
+      });
+      if (res.status === 202) onDecided(await res.json());
+      else setError(describeProblem(res.status, await problemOf(res)));
+    } catch {
+      setError('Service admin injoignable.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={decide} className="login decision" aria-label="Décision sur la demande">
+      <h3>{retry ? 'Nouvelle tentative' : 'Décision'}</h3>
+      <div className="toolbar">
+        <label><input type="radio" name="decision" value="approve" checked={form.decision === 'approve'}
+                      onChange={set('decision')} /> Approuver</label>
+        <label><input type="radio" name="decision" value="reject" checked={form.decision === 'reject'}
+                      onChange={set('decision')} /> Refuser</label>
+      </div>
+      {form.decision === 'approve' && <>
+        {!detail.account_proof.verified && <p className="error">Le demandeur doit d'abord prouver le contrôle de son compte.</p>}
+        <label>Identifiant court<input value={form.orgSlug} onChange={set('orgSlug')} placeholder="org-…" /></label>
+        <label className="check"><input type="checkbox" checked={form.documentsVerified}
+                                        onChange={set('documentsVerified')} /> Justificatifs vérifiés hors chaîne</label>
+      </>}
+      <label>Motif<textarea rows={2} maxLength={500} value={form.reason} onChange={set('reason')} required /></label>
+      {error && <p className="error" role="alert">{error}</p>}
+      <button type="submit" disabled={busy}>{busy ? 'Envoi…' : (form.decision === 'approve' ? (retry ? 'Réessayer' : 'Approuver') : 'Refuser')}</button>
+    </form>
   );
 }
 

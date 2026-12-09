@@ -69,6 +69,15 @@ Les cycles `draft` et `import` sont ceux du README. Chaque commande qui modifie 
 ### D12. Propriété unique des routes
 Une route et un préfixe ne relèvent que d'un seul service (`api-owners.md`, contrôle automatique). Le service CTI est le seul à parler à MISP, blockchain le seul à signer des transactions, sharing le seul à manipuler du clair déchiffré et des enveloppes.
 
+### D13. Preuve de contrôle du compte de publication à l'admission (US-015)
+Avant d'approuver une demande, le coordinateur exige que l'entreprise prouve qu'elle détient la clé du compte de publication déclaré. Le service admin remet un défi ; l'entreprise le signe localement en EIP-191 (`personal_sign`) avec ce compte, sans jamais transmettre sa clé privée :
+
+`CTI-SHARE/v1|account-proof|<chain_id>|<adresse du registre>|<request_id>|<compte>|<empreinte du dossier>|<nonce>|<expire_le>`
+
+Adresses en minuscules ; empreinte = `0x` + SHA-256 du dossier déposé en JSON canonique (clés triées, sans espace, UTF-8) ; nonce de 256 bits à usage unique ; validité 15 minutes. La preuve est donc liée à la chaîne, au registre, à la demande et au dossier exacts, et ne peut pas être rejouée.
+
+C'est le **seul** usage de la clé de transaction hors transaction. Elle n'authentifie jamais une requête entre organisations : D7 et D8 (Ed25519) restent inchangées. La preuve ne remplace pas le contrôle des justificatifs légaux, attesté séparément par le coordinateur.
+
 ## Frontières de confiance (à relire)
 
 ```

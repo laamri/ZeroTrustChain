@@ -53,8 +53,9 @@ FORWARD_RESPONSE_HEADERS = ("content-type", "retry-after", "location", "etag", "
 MODES = {"gateway": "authorize", "cti": "authenticate", "sharing": "authenticate", "blockchain": "authenticate",
          "admin": "authenticate"}
 RELAYED_PREFIXES = {"cti": ("/api/",), "sharing": ("/api/",), "blockchain": ("/api/",), "admin": ("/api/v1/admin/",)}
-# Seule route relayée qui transmet l'Authorization du client : le jeton de suivi d'une demande d'adhésion.
-CLIENT_BEARER_OPERATIONS = frozenset({"getMembershipRequestStatus"})
+# Seules routes relayées qui transmettent l'Authorization du client : le jeton de suivi d'une demande d'adhésion
+# (suivi, défi et preuve de contrôle du compte, US-014 et US-015).
+CLIENT_BEARER_OPERATIONS = frozenset({"getMembershipRequestStatus", "requestAccountChallenge", "submitAccountProof"})
 
 log = logging.getLogger("ztc.gateway")
 

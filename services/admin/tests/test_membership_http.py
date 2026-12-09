@@ -46,7 +46,8 @@ class MembershipHttpTest(unittest.TestCase):
         self.assertEqual(followed.status_code, 200, followed.text)
         self.assertEqual(followed.json(), {"request_id": created["request_id"], "status": "pending",
                                            "submitted_at": "2026-12-09T10:00:00Z",
-                                           "updated_at": "2026-12-09T10:00:00Z"})
+                                           "updated_at": "2026-12-09T10:00:00Z",
+                                           "account_proof_verified": False})
 
     def test_tracking_token_is_stored_only_as_a_digest(self):
         token = self.lab.submit(self.client).json()["tracking_token"]

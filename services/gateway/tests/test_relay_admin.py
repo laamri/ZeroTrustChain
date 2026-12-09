@@ -31,7 +31,9 @@ def recording_admin(seen: list) -> FastAPI:
         return {"ok": True}
 
     for method, path in (("POST", BASE), ("GET", BASE), ("GET", BASE + "/{request_id}"),
-                         ("GET", BASE + "/{request_id}/status")):
+                         ("PATCH", BASE + "/{request_id}"), ("GET", BASE + "/{request_id}/status"),
+                         ("POST", BASE + "/{request_id}/account-challenge"),
+                         ("POST", BASE + "/{request_id}/account-proof")):
         app.add_api_route(path, record, methods=[method])
     return app
 
@@ -80,6 +82,33 @@ def test_tracking_read_forwards_only_the_client_bearer(coordinator, seen):
     assert response.status_code == 200, response.text
     assert seen[0]["headers"]["authorization"] == f"Bearer {token}"
     assert "cookie" not in seen[0]["headers"]
+
+
+@pytest.mark.parametrize("suffix", ["/account-challenge", "/account-proof"])
+def test_account_proof_routes_forward_only_the_client_bearer(coordinator, seen, suffix):
+    token = "p" * 43
+    response = coordinator.client.post(f"{BASE}/{REQUEST_ID}{suffix}", json={"nonce": "n"},
+                                       headers={"Authorization": f"Bearer {token}"}, cookies={COOKIE_NAME: "faux"})
+    assert response.status_code == 200, response.text
+    assert seen[0]["headers"]["authorization"] == f"Bearer {token}"
+    assert "cookie" not in seen[0]["headers"]
+
+
+def test_decision_requires_a_session_and_forwards_the_idempotency_key(coordinator, seen):
+    key = str(uuid.uuid4())
+    body = {"decision": "reject", "reason": "Dossier incomplet."}
+    assert coordinator.client.patch(f"{BASE}/{REQUEST_ID}", json=body,
+                                    headers={"Authorization": "Bearer " + "p" * 43}).status_code == 401
+    assert seen == []
+    assert coordinator.login("coordinateur").status_code == 204
+    response = coordinator.client.patch(f"{BASE}/{REQUEST_ID}", json=body, headers={"Idempotency-Key": key})
+    assert response.status_code == 200, response.text
+    assert seen[0]["headers"]["idempotency-key"] == key
+    token = seen[0]["headers"]["authorization"].removeprefix("Bearer ")
+    key_file = PublicKeyFile(coordinator.settings.public_key_dir / "service-token-ed25519.pub")
+    principal = ServiceTokenAuthenticator(key_file, service="admin", org_slug="org-d", org_id=ORG_D_ID)(
+        {"authorization": f"Bearer {token}"}, {})
+    assert principal.role == "coordinator"
 
 
 def test_coordinator_routes_require_a_session_and_carry_a_service_token(coordinator, seen):
