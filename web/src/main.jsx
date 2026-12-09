@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
-import { MATRIX_VERSION, visibleActions } from './roles.js';
+import { MATRIX_VERSION, can, visibleActions } from './roles.js';
+import {
+  MEMBERSHIP_PATH, STATUS_LABELS, buildMembershipRequest, describeProblem, trackingRequest,
+} from './membership.js';
 
 // ------------------------------------------------------------------ organisation courante
 // Une organisation = un nom d'hôte (org-a.localhost, org-b.localhost, org-d.localhost).
@@ -219,6 +222,196 @@ function ActionList({ role }) {
   );
 }
 
+// ------------------------------------------------------------------ demandes d'adhésion (US-014)
+// Servies par l'adresse du coordinateur (org-d.localhost). Dépôt et suivi sans compte : le suivi
+// utilise le jeton remis une seule fois au dépôt, gardé uniquement en mémoire de la page.
+const COORDINATOR_ORG = 'org-d';
+const EMPTY_REQUEST = {
+  legalName: '', contactEmail: '', displayName: '', exchangeEndpoint: '', encryptionKid: '',
+  encryptionPem: '', signingKid: '', signingPublicKey: '', publisherAccount: '',
+};
+
+async function problemOf(res) {
+  try { return await res.json(); } catch { return null; }
+}
+
+function MembershipRequestForm() {
+  const [form, setForm] = useState(EMPTY_REQUEST);
+  const [created, setCreated] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const field = (name) => ({ name, value: form[name], onChange: (e) => setForm({ ...form, [name]: e.target.value }) });
+
+  async function submit(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const body = await buildMembershipRequest(form);
+      const res = await api(MEMBERSHIP_PATH, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      });
+      if (res.status === 201) {
+        setCreated(await res.json());
+        setForm(EMPTY_REQUEST);
+      } else {
+        setError(describeProblem(res.status, await problemOf(res), res.headers.get('Retry-After')));
+      }
+    } catch {
+      setError('Clé de chiffrement illisible ou service injoignable.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (created) {
+    return (
+      <section className="panel" data-testid="membership-created">
+        <h2>Demande enregistrée</h2>
+        <p>Statut : <strong>{STATUS_LABELS[created.status]}</strong>. Aucun droit n'est ouvert avant la décision du coordinateur.</p>
+        <dl className="identity">
+          <dt>Identifiant de la demande</dt><dd><code data-testid="request-id">{created.request_id}</code></dd>
+          <dt>Jeton de suivi</dt><dd><code data-testid="tracking-token">{created.tracking_token}</code></dd>
+          <dt>Valable jusqu'au</dt><dd>{new Date(created.tracking_expires_at).toLocaleDateString('fr-FR')}</dd>
+        </dl>
+        <p className="error" role="alert">Copiez ces deux valeurs maintenant : le jeton ne sera plus jamais affiché.</p>
+        <button type="button" className="secondary" onClick={() => setCreated(null)}>J'ai noté le jeton</button>
+      </section>
+    );
+  }
+
+  return (
+    <section className="panel">
+      <h2>Demander à rejoindre le consortium</h2>
+      <p className="note">Les données d'identité et de contact restent chez le coordinateur, jamais sur la chaîne.
+        Seules les clés <strong>publiques</strong> sont demandées.</p>
+      <form onSubmit={submit} className="login membership" aria-label="Demande d'adhésion">
+        <label>Raison sociale<input {...field('legalName')} required maxLength={200} /></label>
+        <label>E-mail de contact<input {...field('contactEmail')} type="email" required /></label>
+        <label>Nom d'affichage<input {...field('displayName')} required minLength={2} maxLength={64}
+                                     pattern="[A-Za-z0-9 ._\-]+" /></label>
+        <label>Point d'échange<input {...field('exchangeEndpoint')} type="url" required pattern="https://.*"
+                                      placeholder="https://" /></label>
+        <label>Identifiant de la clé de chiffrement<input {...field('encryptionKid')} required pattern="[a-z0-9\-]{3,64}" /></label>
+        <label>Clé publique de chiffrement (RSA 3072, PEM)
+          <textarea {...field('encryptionPem')} required rows={6} spellCheck={false}
+                    placeholder="-----BEGIN PUBLIC KEY-----" /></label>
+        <label>Identifiant de la clé de signature<input {...field('signingKid')} required pattern="[a-z0-9\-]{3,64}" /></label>
+        <label>Clé publique de signature (Ed25519, base64url)
+          <input {...field('signingPublicKey')} required pattern="[A-Za-z0-9_\-]{43}" spellCheck={false} /></label>
+        <label>Compte de publication<input {...field('publisherAccount')} required pattern="0x[0-9a-fA-F]{40}"
+                                           spellCheck={false} /></label>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button type="submit" disabled={busy}>{busy ? 'Envoi…' : 'Déposer la demande'}</button>
+      </form>
+    </section>
+  );
+}
+
+function MembershipTracking() {
+  const [requestId, setRequestId] = useState('');
+  const [token, setToken] = useState('');
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
+
+  async function follow(event) {
+    event.preventDefault();
+    setError(null);
+    setResult(null);
+    const request = trackingRequest(requestId, token);
+    if (!request) {
+      setError(describeProblem(401));
+      return;
+    }
+    try {
+      const res = await api(request.url, { headers: request.headers });
+      if (res.status === 200) setResult(await res.json());
+      else setError(describeProblem(res.status, await problemOf(res), res.headers.get('Retry-After')));
+    } catch {
+      setError('Service injoignable.');
+    }
+  }
+
+  return (
+    <section className="panel">
+      <h2>Suivre ma demande</h2>
+      <form onSubmit={follow} className="login" aria-label="Suivi d'une demande d'adhésion">
+        <label>Identifiant de la demande<input value={requestId} onChange={(e) => setRequestId(e.target.value)} required /></label>
+        <label>Jeton de suivi<input type="password" autoComplete="off" value={token}
+                                    onChange={(e) => setToken(e.target.value)} required /></label>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button type="submit">Consulter</button>
+      </form>
+      {result && (
+        <dl className="identity" data-testid="membership-status">
+          <dt>Statut</dt><dd>{STATUS_LABELS[result.status]}</dd>
+          <dt>Déposée le</dt><dd>{new Date(result.submitted_at).toLocaleString('fr-FR')}</dd>
+          <dt>Mise à jour</dt><dd>{new Date(result.updated_at).toLocaleString('fr-FR')}</dd>
+        </dl>
+      )}
+    </section>
+  );
+}
+
+// Le coordinateur consulte les demandes à traiter ; la décision relève de US-015.
+function MembershipQueue() {
+  const [status, setStatus] = useState('pending');
+  const [items, setItems] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    setError(null);
+    setDetail(null);
+    api(`${MEMBERSHIP_PATH}?status=${status}`)
+      .then(async (res) => (res.status === 200 ? setItems((await res.json()).items)
+        : setError(describeProblem(res.status, await problemOf(res)))))
+      .catch(() => setError('Service admin injoignable.'));
+  }, [status]);
+
+  async function open(requestId) {
+    const res = await api(`${MEMBERSHIP_PATH}/${requestId}`);
+    if (res.status === 200) setDetail(await res.json());
+    else setError(describeProblem(res.status, await problemOf(res)));
+  }
+
+  return (
+    <section className="panel">
+      <h2>Demandes d'adhésion</h2>
+      <div className="toolbar">
+        {Object.entries(STATUS_LABELS).map(([value, label]) => (
+          <button key={value} type="button" className={value === status ? '' : 'secondary'}
+                  onClick={() => setStatus(value)}>{label}</button>
+        ))}
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      {items && items.length === 0 && <p className="note">Aucune demande.</p>}
+      {items && items.length > 0 && (
+        <ul className="status" data-testid="membership-queue">
+          {items.map((item) => (
+            <li key={item.request_id}>
+              <span>{item.display_name} · {item.legal_name}</span>
+              <span>{new Date(item.submitted_at).toLocaleDateString('fr-FR')}</span>
+              <button type="button" className="secondary" onClick={() => open(item.request_id)}>Voir</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {detail && (
+        <dl className="identity" data-testid="membership-detail">
+          <dt>Raison sociale</dt><dd>{detail.legal_name}</dd>
+          <dt>Contact</dt><dd>{detail.contact_email}</dd>
+          <dt>Point d'échange</dt><dd>{detail.exchange_endpoint}</dd>
+          <dt>Compte de publication</dt><dd><code>{detail.publisher_account}</code></dd>
+          <dt>Clé de chiffrement</dt><dd><code>{detail.encryption_key.kid}</code> <code>{detail.encryption_key.fingerprint_sha256.slice(0, 18)}…</code></dd>
+          <dt>Clé de signature</dt><dd><code>{detail.request_signing_key.kid}</code></dd>
+          <dt>Statut</dt><dd>{STATUS_LABELS[detail.status]}</dd>
+        </dl>
+      )}
+    </section>
+  );
+}
+
 function App() {
   const org = hostOrg();
   const [session, setSession] = useState(undefined); // undefined : vérification en cours
@@ -237,7 +430,10 @@ function App() {
       {!org && <OrgChooser />}
       {org && session === undefined && <p>Vérification de la session…</p>}
       {org && session === null && <LoginForm org={org} onLoggedIn={reload} />}
+      {org === COORDINATOR_ORG && session === null && <MembershipRequestForm />}
+      {org === COORDINATOR_ORG && session === null && <MembershipTracking />}
       {org && session && <UserSpace session={session} onLoggedOut={() => setSession(null)} />}
+      {org && session && can(session.role, 'listMembershipRequests') && <MembershipQueue />}
       <StatusPanel />
     </main>
   );

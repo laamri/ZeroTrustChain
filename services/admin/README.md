@@ -2,6 +2,20 @@
 
 Backend du coordinateur, traçabilité US-020. Il implémente uniquement la déclaration initiale et la lecture par `kid`. L'admission, l'écran, les anciennes routes de gestion du consortium et la rotation restent dans leurs périmètres respectifs.
 
+## Demandes d'adhésion (US-014)
+
+Module séparé `app/membership/`, servi par la même application et le même transport HTTPS. Base SQLite propre : `membership.sqlite3` dans `DATA_DIR`. Routes du [contrat admin v1](../../Docs/contracts/v1/openapi/admin.openapi.yaml) :
+
+| Route | Accès |
+|---|---|
+| `POST /api/v1/admin/membership-requests` | anonyme ; renvoie l'identifiant, le statut `pending` et le jeton de suivi (affiché une seule fois) |
+| `GET /api/v1/admin/membership-requests/{request_id}/status` | `Authorization: Bearer <jeton de suivi>` ; statut et dates seulement |
+| `GET /api/v1/admin/membership-requests` et `/{request_id}` | coordinateur, via le jeton de service de `gateway-org-d` (`aud=ztc:admin`) |
+
+Variables : `GATEWAY_PUBLIC_KEY_FILE` (clé publique des jetons de `gateway-org-d`, défaut `/run/ztc/gateway-pub/service-token-ed25519.pub`), `COORDINATOR_ORG_SLUG` (défaut `org-d`). Le jeton de suivi est valable 90 jours ; seules son empreinte SHA-256 et sa date d'expiration sont stockées. Limites par adresse cliente : 5 dépôts par heure, 30 lectures de suivi par minute. Une demande en attente ne crée aucune admission, entrée d'annuaire ni droit. Preuves : [US-014](../../Docs/evidence/US-014/README.md).
+
+Dans la pile `compose.yaml`, le service `admin-org-d` écoute en HTTPS sur le port 8444 du seul réseau `org-d`. Son certificat de développement est créé par `admin-tls-init` (`scripts/dev_admin_tls.py`), et `gateway-org-d` le vérifie avec l'autorité `ca.pem`. Hors développement, fournir les certificats de l'opérateur. Parcours de bout en bout : `python scripts/e2e_membership.py --coordinator <compte coordinator>`.
+
 ## Composants réutilisés
 
 - `ztc_auth` : erreurs RFC 9457 et vérification des jetons de service de la passerelle.

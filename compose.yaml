@@ -139,14 +139,57 @@ services:
   gateway-org-d:
     <<: [*service, *org-d-env]
     build: {context: ./services/gateway, additional_contexts: *auth-contexts}
-    volumes: [gateway-org-d-data:/data, gateway-org-d-pub:/run/ztc/gateway-pub]
+    volumes: [gateway-org-d-data:/data, gateway-org-d-pub:/run/ztc/gateway-pub, admin-org-d-ca:/run/ztc/admin-ca:ro]
     environment:
       DATA_DIR: /data
       SERVICE_TOKEN_PUBLIC_DIR: /run/ztc/gateway-pub
+      ADMIN_URL: https://admin-org-d:8444
+      ADMIN_CA_FILE: /run/ztc/admin-ca/ca.pem
+    depends_on:
+      admin-tls-init: {condition: service_completed_successfully}
     networks: [org-d]
     healthcheck:
       <<: *health
       test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8000/internal/gateway/health', timeout=2)"]
+
+  # Service admin du coordinateur (US-014 demandes d'adhésion, US-020 annuaire), HTTPS uniquement.
+  # Certificat de développement créé par admin-tls-init ; la passerelle D le vérifie avec ca.pem.
+  admin-tls-init:
+    build: &admin-build
+      context: ./services/admin
+      target: runtime
+      additional_contexts:
+        ztc_auth: ./libs/ztc_auth
+        ztc_chain: ./libs/ztc_chain
+        crypto: ./tools/contracts
+        contracts: ./Docs/contracts
+    user: "0"
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    entrypoint: [python, /opt/dev/dev_admin_tls.py, --tls-dir, /run/ztc/tls, --ca-dir, /run/ztc/admin-ca]
+    volumes:
+      - ./scripts/dev_admin_tls.py:/opt/dev/dev_admin_tls.py:ro
+      - admin-org-d-tls:/run/ztc/tls
+      - admin-org-d-ca:/run/ztc/admin-ca
+    network_mode: none
+
+  admin-org-d:
+    <<: [*service, *org-d-env]
+    build: *admin-build
+    depends_on:
+      admin-tls-init: {condition: service_completed_successfully}
+    # L'identifiant du coordinateur vient de config/org-d.env(.example), sans le recopier ici.
+    entrypoint: [sh, -c, 'DIRECTORY_COORDINATOR_ORG_ID="$$ORG_ID" exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8444 --ssl-certfile /run/ztc/tls/server.pem --ssl-keyfile /run/ztc/tls/server.key --no-proxy-headers --no-access-log']
+    volumes:
+      - admin-org-d-data:/data
+      - admin-org-d-tls:/run/ztc/tls:ro
+      - gateway-org-d-pub:/run/ztc/gateway-pub:ro
+    networks: [org-d]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import ssl, urllib.request as u; u.urlopen('https://localhost:8444/internal/admin/health', timeout=2, context=ssl._create_unverified_context())"]
 
   # ---------------------------------------------------------------- communs (développement)
   gateway:
@@ -189,3 +232,8 @@ volumes:
   gateway-org-a-pub: {}
   gateway-org-b-pub: {}
   gateway-org-d-pub: {}
+  # Service admin du coordinateur : données (demandes, annuaire), certificat TLS de développement
+  # (lu par admin-org-d) et autorité publique de ce certificat (lue par gateway-org-d).
+  admin-org-d-data: {}
+  admin-org-d-tls: {}
+  admin-org-d-ca: {}

@@ -6,9 +6,11 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 
 | Service | Méthode | Route | coordinateur | admin-org | analyste (contributor) | lecteur | Autres principaux |
 |---|---|---|---|---|---|---|---|
+| admin | GET | `/api/v1/admin/membership-requests` | ✅ | — | — | — |  |
 | admin | POST | `/api/v1/admin/membership-requests` | — | — | — | — | anonymous |
 | admin | GET | `/api/v1/admin/membership-requests/{request_id}` | ✅ | — | — | — |  |
 | admin | PATCH | `/api/v1/admin/membership-requests/{request_id}` | ✅ | — | — | — |  |
+| admin | GET | `/api/v1/admin/membership-requests/{request_id}/status` | — | — | — | — | anonymous |
 | admin | PATCH | `/api/v1/admin/organizations/{org_id}/status` | ✅ | — | — | — |  |
 | admin | GET | `/api/v1/directory/organizations` | — | — | — | — | org:member |
 | admin | GET | `/api/v1/directory/organizations/{org_id}` | — | — | — | — | org:member |

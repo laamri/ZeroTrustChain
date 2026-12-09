@@ -13,6 +13,9 @@ COPY --chown=node:node tests ./tests
 # Matrice des rôles versionnée (contexte additionnel Compose) : lue telle quelle, sans copie dans src/.
 COPY --chown=node:node --from=contracts role-matrix.v1.json ./contracts/role-matrix.v1.json
 ENV ROLE_MATRIX_FILE=/app/contracts/role-matrix.v1.json
+# Exemple public du contrat (clé de test A et son empreinte) : tests des demandes d'adhésion (US-014).
+COPY --chown=node:node --from=contracts examples/valid/organization.json ./contracts/organization.json
+ENV ORGANIZATION_EXAMPLE_FILE=/app/contracts/organization.json
 
 EXPOSE 5173
 CMD ["npm", "run", "dev"]
