@@ -26,6 +26,10 @@ paths:
     get:
       operationId: listEvents
       summary: Lister les événements du MISP local
+      description: 'US-018. Interroge uniquement le MISP configuré pour l''instance CTI de l''organisation de la session
+        (jamais un paramètre de la requête). Métadonnées seules : les attributs ne sont chargés qu''au détail. Le curseur
+        est opaque et n''est valable qu''avec les filtres et la taille de page qui l''ont produit (sinon 422). Une liste
+        vide renvoie 200 avec items vide.'
       x-roles:
       - reader
       - contributor
@@ -59,11 +63,29 @@ paths:
                           type: string
                           format: date
                         tlp:
-                          $ref: ../schemas/common.schema.json#/$defs/Tlp
+                          description: TLP le plus restrictif des étiquettes de l'événement ; null si absent.
+                          oneOf:
+                          - $ref: ../schemas/common.schema.json#/$defs/Tlp
+                          - type: 'null'
                         distribution:
-                          $ref: ../schemas/common.schema.json#/$defs/MispDistribution
+                          oneOf:
+                          - $ref: ../schemas/common.schema.json#/$defs/MispDistribution
+                          - type: 'null'
                         shareable:
                           type: boolean
+                          description: Distribution 1 à 4 et TLP clear/green/amber/amber+strict (mêmes règles que la
+                            préparation filtrée).
+                        published:
+                          type: boolean
+                        source:
+                          type:
+                          - string
+                          - 'null'
+                          description: Organisation MISP créatrice (Orgc).
+                        attribute_count:
+                          type:
+                          - integer
+                          - 'null'
                   next_cursor:
                     type:
                     - string
@@ -80,6 +102,24 @@ paths:
             application/problem+json:
               schema:
                 $ref: ../schemas/error.schema.json
+        '409':
+          description: Configuration MISP non définie (CONFLICT)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Filtre, taille de page ou curseur invalide ; secret MISP local indisponible
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '502':
+          description: Authentification MISP refusée ou réponse MISP invalide
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
         '503':
           description: Erreur (RFC 9457)
           content:
@@ -92,6 +132,7 @@ paths:
         required: false
         schema:
           type: string
+          maxLength: 256
       - name: limit
         in: query
         required: false
@@ -100,6 +141,45 @@ paths:
           minimum: 1
           maximum: 100
           default: 25
+      - name: q
+        in: query
+        required: false
+        description: Un UUID d'événement filtre exactement ; tout autre texte cherche dans le titre (info).
+        schema:
+          type: string
+          maxLength: 128
+      - name: date_from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: date_to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: ioc_type
+        in: query
+        required: false
+        description: Événements contenant au moins un attribut de ce type.
+        schema:
+          enum:
+          - ip-src
+          - ip-dst
+          - domain
+          - hostname
+          - url
+          - md5
+          - sha1
+          - sha256
+          - sha512
+          - email-src
+          - filename
+          - user-agent
+          - AS
+          - text
     post:
       operationId: createEvent
       summary: Créer un événement local
@@ -160,17 +240,97 @@ paths:
     get:
       operationId: getEvent
       summary: Consulter un événement local (vue complète, non partageable)
+      description: US-018. Un événement absent du MISP de l'organisation de la session renvoie 404, y compris s'il existe
+        chez une autre organisation.
       x-roles:
       - reader
       - contributor
       - org_admin
       responses:
         '200':
-          description: Événement MISP
+          description: Événement MISP (contexte, source, restrictions et attributs)
           content:
             application/json:
               schema:
                 type: object
+                required: [uuid, info, date, source, restrictions, tags, attribute_count, attributes_truncated, attributes]
+                properties:
+                  uuid: {type: string, format: uuid}
+                  info: {type: string}
+                  date: {type: string, format: date}
+                  threat_level_id: {type: [string, 'null']}
+                  analysis: {type: [string, 'null']}
+                  published: {type: boolean}
+                  source:
+                    type: object
+                    required: [creator_org, owner_org]
+                    properties:
+                      creator_org: {type: [string, 'null']}
+                      owner_org: {type: [string, 'null']}
+                  restrictions:
+                    type: object
+                    required: [tlp, distribution, sharing_group, shareable]
+                    properties:
+                      tlp:
+                        oneOf:
+                        - $ref: ../schemas/common.schema.json#/$defs/Tlp
+                        - type: 'null'
+                      distribution:
+                        oneOf:
+                        - $ref: ../schemas/common.schema.json#/$defs/MispDistribution
+                        - type: 'null'
+                      sharing_group: {type: [string, 'null']}
+                      shareable: {type: boolean}
+                  tags:
+                    type: array
+                    items: {type: string}
+                  attribute_count: {type: integer, minimum: 0}
+                  attributes_truncated:
+                    type: boolean
+                    description: Vrai si l'événement dépasse 5000 attributs (seuls les 5000 premiers sont renvoyés).
+                  attributes:
+                    type: array
+                    maxItems: 5000
+                    items:
+                      type: object
+                      required: [uuid, type, category, value, to_ids, distribution, object]
+                      properties:
+                        uuid: {type: string, format: uuid}
+                        type: {type: string}
+                        category: {type: [string, 'null']}
+                        value: {type: string}
+                        to_ids: {type: boolean}
+                        comment: {type: [string, 'null']}
+                        distribution:
+                          oneOf:
+                          - $ref: ../schemas/common.schema.json#/$defs/MispDistribution
+                          - type: 'null'
+                        first_seen: {type: [string, 'null']}
+                        last_seen: {type: [string, 'null']}
+                        object:
+                          type: [string, 'null']
+                          description: Nom de l'objet MISP porteur, null pour un attribut direct.
+                        tags:
+                          type: array
+                          items: {type: string}
+        '409':
+          description: Configuration MISP non définie (CONFLICT)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Identifiant invalide ou secret MISP local indisponible
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '502':
+          description: Authentification MISP refusée ou réponse MISP invalide
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
         '401':
           description: Erreur (RFC 9457)
           content:

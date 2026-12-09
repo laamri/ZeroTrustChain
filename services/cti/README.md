@@ -41,6 +41,15 @@ Le diagnostic utilise PyMISP pour initialiser une session authentifiée. Les ré
 
 Le niveau DEBUG de PyMISP est désactivé explicitement : PyMISP peut journaliser les en-têtes HTTP, qui contiennent la clé API.
 
+## Consultation des événements (US-018)
+
+Rôles `reader`, `contributor`, `org_admin`. Le MISP interrogé est toujours celui configuré pour cette instance ; aucun paramètre de requête ne le change.
+
+- `GET /api/v1/cti/events?q=&date_from=&date_to=&ioc_type=&limit=&cursor=` : page de métadonnées (sans attributs). `q` est un UUID d'événement (filtre exact) ou un texte cherché dans le titre. `next_cursor` est opaque et lié aux filtres et à la taille de page.
+- `GET /api/v1/cti/events/{event_uuid}` : contexte, source, restrictions (TLP, distribution, groupe de partage, partageable) et attributs (5000 au plus). Un événement absent du MISP local renvoie 404.
+
+Mêmes erreurs assainies que le diagnostic, plus `CONFLICT` (409) si aucun MISP n'est configuré et `VALIDATION_FAILED` (422) pour un filtre ou un curseur invalide.
+
 ## Tests sans Docker ni MISP
 
 Depuis `services/cti` :
