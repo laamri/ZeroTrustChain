@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from ztc_auth import install_service_authz
 
 from app.config import SERVICE_NAME, load_settings
+from app.storage import PacketStore
 
 HEALTH_PATH = "/internal/sharing/health"
 
@@ -20,6 +21,10 @@ def create_app() -> FastAPI:
     # Middleware partagé (US-009) : jeton de service de la passerelle de l'organisation, rôles
     # de la matrice versionnée, refus par défaut. Lève AuthConfigError si ORG_ID est invalide.
     install_service_authz(app, service=SERVICE_NAME, org_slug=settings.org_slug, public_paths=(HEALTH_PATH,))
+    # Stockage privé des paquets (US-024) sur le volume du service ; aucune route ne le sert.
+    # Au démarrage, les écritures interrompues sont effacées : elles n'ont jamais été disponibles.
+    app.state.packet_store = PacketStore(settings.data_dir)
+    app.state.packet_store.recover()
 
     @app.get(HEALTH_PATH)
     def health() -> dict[str, str]:

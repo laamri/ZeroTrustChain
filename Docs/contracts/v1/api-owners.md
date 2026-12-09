@@ -14,13 +14,30 @@ Règle : chaque route appartient à **un seul** service ; chaque préfixe (`/api
 
 Un service ne lit jamais la base d'un autre : il passe par son API.
 
+## Préfixes
+
+| Préfixe | Propriétaire | Contrat |
+|---|---|---|
+| `/api/v1/admin`, `/api/v1/directory` | **admin** | admin.openapi.yaml |
+| `/api/v1/chain`, `/internal/chain` | **blockchain** | blockchain.openapi.yaml |
+| `/api/v1/cti`, `/internal/cti` | **cti** | cti.openapi.yaml |
+| `/api/v1/sharing`, `/internal/sharing` | **sharing** | sharing.openapi.yaml |
+| `/exchange/v1` | **sharing** | exchange.openapi.yaml |
+| `/api/v1/auth`, `/internal/gateway` | **gateway** | gateway.openapi.yaml |
+
+Routes de santé : `GET /internal/{gateway,cti,sharing,chain}/health` renvoient toutes le corps commun `ServiceHealth` (`{service, status, organization}`, [common.schema.json](schemas/common.schema.json)). Elles sont servies sans jeton (`security: []`) aux contrôles de santé Docker et aux routes d'état de la passerelle, sur le réseau privé de l'organisation uniquement.
+
 ## Routes
 
 | Route | Propriétaire | Contrat | Rôles (`x-roles`) | Exposition |
 |---|---|---|---|---|
 | `POST /api/v1/admin/membership-requests` | **admin** | admin.openapi.yaml | anonymous | coordinateur |
+| `GET /api/v1/admin/membership-requests` | **admin** | admin.openapi.yaml | coordinator | coordinateur |
 | `GET /api/v1/admin/membership-requests/{request_id}` | **admin** | admin.openapi.yaml | coordinator | coordinateur |
 | `PATCH /api/v1/admin/membership-requests/{request_id}` | **admin** | admin.openapi.yaml | coordinator | coordinateur |
+| `GET /api/v1/admin/membership-requests/{request_id}/status` | **admin** | admin.openapi.yaml | anonymous | coordinateur |
+| `POST /api/v1/admin/membership-requests/{request_id}/account-challenge` | **admin** | admin.openapi.yaml | anonymous | coordinateur (jeton de suivi) |
+| `POST /api/v1/admin/membership-requests/{request_id}/account-proof` | **admin** | admin.openapi.yaml | anonymous | coordinateur (jeton de suivi) |
 | `PATCH /api/v1/admin/organizations/{org_id}/status` | **admin** | admin.openapi.yaml | coordinator | coordinateur |
 | `GET /api/v1/directory/organizations` | **admin** | admin.openapi.yaml | org:member | coordinateur |
 | `GET /api/v1/directory/organizations/{org_id}` | **admin** | admin.openapi.yaml | org:member | coordinateur |
@@ -29,6 +46,7 @@ Un service ne lit jamais la base d'un autre : il passe par son API.
 | `GET /api/v1/chain/organizations/{org_id}` | **blockchain** | blockchain.openapi.yaml | reader, contributor, org_admin, service:* | navigateur via passerelle |
 | `POST /internal/chain/transactions` | **blockchain** | blockchain.openapi.yaml | service:sharing, service:admin | interne |
 | `GET /internal/chain/transactions/{operation_id}` | **blockchain** | blockchain.openapi.yaml | service:sharing, service:admin | interne |
+| `GET /internal/chain/health` | **blockchain** | blockchain.openapi.yaml | service:* | interne |
 | `GET /api/v1/cti/events` | **cti** | cti.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `POST /api/v1/cti/events` | **cti** | cti.openapi.yaml | contributor, org_admin | navigateur via passerelle |
 | `GET /api/v1/cti/events/{event_uuid}` | **cti** | cti.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
@@ -55,6 +73,7 @@ Un service ne lit jamais la base d'un autre : il passe par son API.
 | `GET /api/v1/sharing/receptions/{import_id}` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `POST /api/v1/sharing/receptions/{import_id}/import` | **sharing** | sharing.openapi.yaml | contributor, org_admin | navigateur via passerelle |
 | `POST /api/v1/sharing/assessments` | **sharing** | sharing.openapi.yaml | contributor, org_admin | navigateur via passerelle |
+| `GET /internal/sharing/health` | **sharing** | sharing.openapi.yaml | service:* | interne |
 
 La même information est générée en [role-matrix.v1.json](role-matrix.v1.json) (lue par le code) et [role-matrix.md](role-matrix.md) ; `make contracts-check` refuse tout écart avec les contrats OpenAPI.
 

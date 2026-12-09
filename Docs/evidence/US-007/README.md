@@ -1,5 +1,7 @@
 # Validation locale du registre US 007
 
+**Actualisation du 5 décembre 2026 :** le [rapport US-012](../US-012/README.md) apporte désormais une preuve de déploiement d'OrganizationRegistry sur Besu. Le contrat PublicationRegistry de ce scénario reste un substitut de test. Les résultats ci-dessous conservent la validation locale du 3 décembre. Le contrôle d'ABI compare maintenant le contenu JSON et accepte les fins de ligne Windows ; la relecture par un autre membre reste à enregistrer.
+
 Date : **3 décembre 2026**. Ticket : SCRUM-14. Branche : `SCRUM-14-us-007-organization-registry`. Base : `052bea342073d2237c5e8d1fae9d955ea88c8aa4`. L'implémentation est maintenant enregistrée dans le commit `4f8717cdb4535384de58eae588976b7cfcb13753`.
 
 Le registre est implémenté, son ABI est exportée et **30 tests passent** dans une EVM London simulée. La démonstration locale confirme le cycle admission, suspension et réactivation. La relecture par un autre membre reste à enregistrer. Le déploiement sur Besu est une vérification d'intégration séparée encore à réaliser ; cette preuve ne revendique pas un déploiement réel et ne marque pas la story Done.

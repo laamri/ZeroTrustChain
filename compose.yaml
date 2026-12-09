@@ -1,7 +1,8 @@
 # Environnement de développement : 3 services x 2 organisations (US-002), une passerelle
 # d'authentification par organisation (US-008, gateway-org-<x>), le point d'entrée Nginx et un front.
 # Chaque organisation a son réseau, ses volumes et ses paramètres. MISP et Besu sont hors périmètre
-# (infra/misp, US-003). L'instance D (coordinateur) n'a que sa passerelle.
+# (infra/misp, US-003). L'instance D (coordinateur) a sa passerelle, son service admin et son service
+# blockchain (compte de gouvernance, US-015).
 name: zerotrustchain-dev
 
 x-service: &service
@@ -139,14 +140,83 @@ services:
   gateway-org-d:
     <<: [*service, *org-d-env]
     build: {context: ./services/gateway, additional_contexts: *auth-contexts}
-    volumes: [gateway-org-d-data:/data, gateway-org-d-pub:/run/ztc/gateway-pub]
+    volumes: [gateway-org-d-data:/data, gateway-org-d-pub:/run/ztc/gateway-pub, admin-org-d-ca:/run/ztc/admin-ca:ro]
     environment:
       DATA_DIR: /data
       SERVICE_TOKEN_PUBLIC_DIR: /run/ztc/gateway-pub
+      ADMIN_URL: https://admin-org-d:8444
+      ADMIN_CA_FILE: /run/ztc/admin-ca/ca.pem
+    depends_on:
+      admin-tls-init: {condition: service_completed_successfully}
     networks: [org-d]
     healthcheck:
       <<: *health
       test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8000/internal/gateway/health', timeout=2)"]
+
+  # Service admin du coordinateur (US-014 demandes d'adhésion, US-020 annuaire), HTTPS uniquement.
+  # Certificat de développement créé par admin-tls-init ; la passerelle D le vérifie avec ca.pem.
+  admin-tls-init:
+    build: &admin-build
+      context: ./services/admin
+      target: runtime
+      additional_contexts:
+        ztc_auth: ./libs/ztc_auth
+        ztc_chain: ./libs/ztc_chain
+        crypto: ./tools/contracts
+        contracts: ./Docs/contracts
+    user: "0"
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    entrypoint: [python, /opt/dev/dev_admin_tls.py, --tls-dir, /run/ztc/tls, --ca-dir, /run/ztc/admin-ca]
+    volumes:
+      - ./scripts/dev_admin_tls.py:/opt/dev/dev_admin_tls.py:ro
+      - admin-org-d-tls:/run/ztc/tls
+      - admin-org-d-ca:/run/ztc/admin-ca
+    network_mode: none
+
+  admin-org-d:
+    <<: [*service, *org-d-env]
+    build: *admin-build
+    depends_on:
+      admin-tls-init: {condition: service_completed_successfully}
+    # L'identifiant du coordinateur vient de config/org-d.env(.example), sans le recopier ici.
+    entrypoint: [sh, -c, 'DIRECTORY_COORDINATOR_ORG_ID="$$ORG_ID" exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8444 --ssl-certfile /run/ztc/tls/server.pem --ssl-keyfile /run/ztc/tls/server.key --no-proxy-headers --no-access-log']
+    environment:
+      DATA_DIR: /data
+      # US-015 : register_org est soumis au service blockchain de D, qui détient le compte de gouvernance.
+      BLOCKCHAIN_URL: http://blockchain-org-d:8003
+      ADMIN_CALLER_PUBLIC_DIR: /run/ztc/admin-caller-pub
+    volumes:
+      - admin-org-d-data:/data
+      - admin-org-d-tls:/run/ztc/tls:ro
+      - gateway-org-d-pub:/run/ztc/gateway-pub:ro
+      - admin-org-d-caller-pub:/run/ztc/admin-caller-pub
+    networks: [org-d]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import ssl, urllib.request as u; u.urlopen('https://localhost:8444/internal/admin/health', timeout=2, context=ssl._create_unverified_context())"]
+
+  # Service blockchain du coordinateur (US-015), même image que A et B. Seul appelant admis : le service
+  # admin de D (clé publique admin.pub). Le registre (CHAIN_RPC_URL, CHAIN_MANIFEST_FILE) et le compte de
+  # gouvernance (GOVERNANCE_KEY_FILE, fichier monté en lecture seule) se configurent dans config/org-d.env,
+  # comme pour A et B ; sans eux, les transactions répondent 503 CHAIN_UNREACHABLE.
+  blockchain-org-d:
+    <<: [*service, *org-d-env]
+    build: {context: ./services/blockchain, additional_contexts: *chain-contexts}
+    environment:
+      DATA_DIR: /data
+      ALLOWED_CALLERS: admin
+      CALLER_PUBLIC_KEY_DIR: /run/ztc/callers
+    volumes:
+      - blockchain-org-d-data:/data
+      - gateway-org-d-pub:/run/ztc/gateway-pub:ro
+      - admin-org-d-caller-pub:/run/ztc/callers:ro
+    networks: [org-d]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8003/internal/chain/health', timeout=2)"]
 
   # ---------------------------------------------------------------- communs (développement)
   gateway:
@@ -189,3 +259,11 @@ volumes:
   gateway-org-a-pub: {}
   gateway-org-b-pub: {}
   gateway-org-d-pub: {}
+  # Service admin du coordinateur : données (demandes, annuaire), certificat TLS de développement
+  # (lu par admin-org-d) et autorité publique de ce certificat (lue par gateway-org-d).
+  admin-org-d-data: {}
+  admin-org-d-tls: {}
+  admin-org-d-ca: {}
+  # Clé publique d'appelant du service admin de D (écrite par admin-org-d, lue par blockchain-org-d).
+  admin-org-d-caller-pub: {}
+  blockchain-org-d-data: {}

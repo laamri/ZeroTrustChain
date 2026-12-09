@@ -1,0 +1,27 @@
+name: zerotrustchain-directory
+services:
+  admin:
+    build:
+      context: ./services/admin
+      additional_contexts:
+        ztc_auth: ./libs/ztc_auth
+        ztc_chain: ./libs/ztc_chain
+        crypto: ./tools/contracts
+        contracts: ./Docs/contracts
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    env_file: ./config/directory.env
+    environment:
+      DATA_DIR: /data
+    ports:
+      - "127.0.0.1:${DIRECTORY_PORT:-8444}:8444"
+    volumes:
+      - directory-data:/data
+      - "${DIRECTORY_TLS_DIR:?TLS directory required}:/run/ztc/tls:ro"
+      - "${DIRECTORY_ADMISSION_TLS_DIR:?Admission mTLS directory required}:/run/ztc/admission:ro"
+      - "${DIRECTORY_CHAIN_DIR:?Deployment manifest directory required}:/run/ztc/chain:ro"
+volumes:
+  directory-data:

@@ -29,6 +29,10 @@ STATUS = {
     "MISP_AUTHENTICATION_FAILED": 502,
     "MISP_INVALID_RESPONSE": 502,
     "INTERNAL": 500,
+    "SIGNATURE_INVALID": 401,
+    "CLOCK_SKEW": 401,
+    "REPLAY_DETECTED": 401,
+    "PAYLOAD_TOO_LARGE": 413,
 }
 
 TITLES = {
@@ -47,6 +51,10 @@ TITLES = {
     "MISP_AUTHENTICATION_FAILED": "Authentification MISP refusée",
     "MISP_INVALID_RESPONSE": "Réponse MISP invalide",
     "INTERNAL": "Erreur interne",
+    "SIGNATURE_INVALID": "Signature invalide",
+    "CLOCK_SKEW": "Horloge hors fenetre",
+    "REPLAY_DETECTED": "Requete deja utilisee",
+    "PAYLOAD_TOO_LARGE": "Requete trop volumineuse",
 }
 
 

@@ -535,3 +535,23 @@ paths:
                   type: string
                   minLength: 10
                   maxLength: 4000
+  /internal/sharing/health:
+    get:
+      operationId: sharingHealth
+      summary: Santé de l'instance de partage
+      description: Route publique sur le réseau privé de l'organisation (contrôle de santé Docker, route d'état de la
+        passerelle) ; servie sans jeton de service, avant la matrice des rôles.
+      x-roles:
+      - service:*
+      security: []
+      responses:
+        '200':
+          description: Instance prête
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../schemas/common.schema.json#/$defs/ServiceHealth
+                - properties:
+                    service:
+                      const: sharing

@@ -1,0 +1,96 @@
+{
+  "story": "SCRUM-19 / US-017",
+  "related_stories": [
+    "US-004",
+    "US-006",
+    "US-007"
+  ],
+  "validated_at": "2026-12-05T17:16:42.159928+00:00",
+  "branch": "fix/sprint-1-review",
+  "base_commit": "38fecb840a51228b106bd2074c7d2624e500b8e2",
+  "working_tree_changes": true,
+  "ci": {
+    "command": "python scripts/ci.py",
+    "exit_code": 0,
+    "stages_passed": 18,
+    "stages_total": 18,
+    "report": "reports/ci-summary.md",
+    "execution": "local; GitHub workflow updated but not pushed"
+  },
+  "environment": {
+    "python": "Python 3.14.2",
+    "node": "v24.15.0",
+    "docker": "29.2.1",
+    "compose": "5.0.2"
+  },
+  "test_results": {
+    "secret_provisioner": 7,
+    "secret_scan_scope": 2,
+    "corpus_loader": 17,
+    "besu_and_misp_configuration": 12,
+    "cti": 44,
+    "sharing": 70,
+    "blockchain_and_ztc_chain": 93,
+    "gateway_and_ztc_auth": 124,
+    "frontend": 6,
+    "solidity": 32,
+    "interface_checks": 102,
+    "frontend_build": "passed"
+  },
+  "abi_controls": [
+    {
+      "case": "CRLF formatting",
+      "expected_exit": 0,
+      "actual_exit": 0
+    },
+    {
+      "case": "compact JSON",
+      "expected_exit": 0,
+      "actual_exit": 0
+    },
+    {
+      "case": "changed ABI",
+      "expected_exit": 1,
+      "actual_exit": 1
+    },
+    {
+      "case": "invalid JSON",
+      "expected_exit": 1,
+      "actual_exit": 1
+    },
+    {
+      "case": "missing ABI",
+      "expected_exit": 1,
+      "actual_exit": 1
+    }
+  ],
+  "secret_scan_controls": [
+    {
+      "check": "Ignored dependency is excluded; valid sources pass",
+      "expected_exit": 0,
+      "actual_exit": 0
+    },
+    {
+      "check": "New source containing a synthetic API secret fails",
+      "expected_exit": 1,
+      "actual_exit": 1
+    },
+    {
+      "check": "Force-added ignored file containing a synthetic private-key marker fails",
+      "expected_exit": 1,
+      "actual_exit": 1
+    }
+  ],
+  "misp": {
+    "configuration_checks": "passed for both rendered stacks; no B containers started",
+    "image_indexes": "all seven public digests resolved and architectures checked",
+    "fresh_image_pull": "core digest pull exceeded 240 seconds; download verification incomplete",
+    "existing_a": "six containers healthy; storage and existing environment files not changed; no containers recreated"
+  },
+  "remaining": [
+    "Remote MISP B deployment, isolation and persistence proof (deferred by user)",
+    "Peer review by another team member",
+    "Unauthorized-process read denial proof for Windows NTFS permissions",
+    "US-004 distribution=0 conflicts with eleven B-authorized manifest cases; separate corpus policy and existing-event migration work"
+  ]
+}

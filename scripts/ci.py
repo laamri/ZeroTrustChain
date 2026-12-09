@@ -1,6 +1,6 @@
 """Orchestre les mêmes contrôles que le pipeline GitHub Actions.
 
-Prérequis : Python 3.12+, dépendances de requirements-ci.txt et Docker Compose v2.
+Prérequis : Python 3.12+, Node 24+, dépendances de requirements-ci.txt et Docker Compose v2.
 Exécution : python scripts/ci.py
 """
 from __future__ import annotations
@@ -65,8 +65,9 @@ def run_secret_tests(python: str) -> bool:
 
 
 def main() -> int:
-    if shutil.which("docker") is None:
-        print("[CI] Docker est requis pour exécuter les tests des services et du frontend.",
+    node, npm = shutil.which("node"), shutil.which("npm")
+    if shutil.which("docker") is None or node is None or npm is None:
+        print("[CI] Python 3.12+, Node 24+ avec npm et Docker Compose sont requis.",
               file=sys.stderr)
         return 2
 
@@ -80,6 +81,18 @@ def main() -> int:
     steps = [
         ("Validation des contrats, vecteurs cryptographiques et scan de secrets",
          [python, "tools/contracts/validate.py"]),
+        ("Tests du périmètre du scan de secrets",
+         [python, "-m", "unittest", "discover", "-s", "tests/contracts", "-v"]),
+        ("Tests du corpus synthétique et du chargement MISP",
+         [python, "-m", "unittest", "discover", "-s", "tests/cti", "-v"]),
+        ("Tests des configurations Besu et MISP",
+         [python, "-m", "unittest", "discover", "-s", "tests/infra", "-v"]),
+        ("Installation reproductible des outils Solidity",
+         [npm, "--prefix", "contracts", "ci", "--no-audit", "--no-fund"]),
+        ("Compilation Solidity sans modifier l'ABI publiée",
+         [node, "contracts/scripts/run.mjs", "build"]),
+        ("Tests Solidity et vérification de l'ABI publiée",
+         [node, "contracts/scripts/run.mjs", "test"]),
         ("Validation de la configuration Docker Compose",
          ["docker", "compose", "config", "--quiet"]),
         ("Construction des images des services, de la passerelle et du frontend",

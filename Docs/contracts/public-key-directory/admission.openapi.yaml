@@ -1,0 +1,35 @@
+openapi: 3.1.0
+info:
+  title: Approved admission read port (provider contract; server not implemented here)
+  version: 0.1.0
+  x-owner-service: admin
+security:
+- admissionMutualTls: []
+components:
+  securitySchemes:
+    admissionMutualTls:
+      type: mutualTLS
+      description: Directory client certificate issued by the admission authority;
+        no bearer or local-file fallback.
+paths:
+  /internal/admin/admissions/{org_id}/approved-key:
+    get:
+      operationId: getApprovedAdmissionKey
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^0x[0-9a-f]{64}$
+      responses:
+        '200':
+          description: Approved public identity snapshot; no PII or private material
+          content:
+            application/json:
+              schema:
+                $ref: admission.schema.json
+        '404':
+          description: No approved admission
+        '503':
+          description: Authority unavailable

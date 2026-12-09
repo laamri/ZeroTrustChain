@@ -15,6 +15,15 @@
   },
   "operations": [
     {
+      "operation_id": "listMembershipRequests",
+      "service": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/membership-requests",
+      "roles": [
+        "coordinator"
+      ]
+    },
+    {
       "operation_id": "requestMembership",
       "service": "admin",
       "method": "POST",
@@ -39,6 +48,33 @@
       "path": "/api/v1/admin/membership-requests/{request_id}",
       "roles": [
         "coordinator"
+      ]
+    },
+    {
+      "operation_id": "requestAccountChallenge",
+      "service": "admin",
+      "method": "POST",
+      "path": "/api/v1/admin/membership-requests/{request_id}/account-challenge",
+      "roles": [
+        "anonymous"
+      ]
+    },
+    {
+      "operation_id": "submitAccountProof",
+      "service": "admin",
+      "method": "POST",
+      "path": "/api/v1/admin/membership-requests/{request_id}/account-proof",
+      "roles": [
+        "anonymous"
+      ]
+    },
+    {
+      "operation_id": "getMembershipRequestStatus",
+      "service": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/membership-requests/{request_id}/status",
+      "roles": [
+        "anonymous"
       ]
     },
     {
@@ -101,6 +137,15 @@
         "contributor",
         "org_admin",
         "service:sharing"
+      ]
+    },
+    {
+      "operation_id": "chainHealth",
+      "service": "blockchain",
+      "method": "GET",
+      "path": "/internal/chain/health",
+      "roles": [
+        "service:*"
       ]
     },
     {
@@ -378,6 +423,15 @@
       "path": "/exchange/v1/publications/{publication_id}/versions/{version}/package",
       "roles": [
         "org:recipient"
+      ]
+    },
+    {
+      "operation_id": "sharingHealth",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/internal/sharing/health",
+      "roles": [
+        "service:*"
       ]
     }
   ]

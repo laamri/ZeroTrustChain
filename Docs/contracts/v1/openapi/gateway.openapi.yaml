@@ -261,17 +261,8 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: false
-                required:
-                - service
-                - status
-                - organization
-                properties:
-                  service:
-                    const: gateway
-                  status:
-                    const: ok
-                  organization:
-                    type: string
-                    pattern: ^org-[a-z0-9]+(-[a-z0-9]+)*$
+                allOf:
+                - $ref: ../schemas/common.schema.json#/$defs/ServiceHealth
+                - properties:
+                    service:
+                      const: gateway

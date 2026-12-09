@@ -41,6 +41,8 @@ class Settings:
     public_key_dir: Path | None = None
     # Services de la même organisation vers lesquels la passerelle relaie /api/v1/<préfixe>/.
     upstreams: dict[str, str] = field(default_factory=dict)
+    # Autorité du certificat TLS du service admin du coordinateur (HTTPS obligatoire, US-014).
+    admin_ca_file: Path | None = None
 
 
 def _int_env(name: str, default: int, minimum: int, maximum: int) -> int:
@@ -56,7 +58,7 @@ def _int_env(name: str, default: int, minimum: int, maximum: int) -> int:
     return value
 
 
-UPSTREAM_ENV = {"cti": "CTI_URL", "sharing": "SHARING_URL", "blockchain": "CHAIN_URL"}
+UPSTREAM_ENV = {"cti": "CTI_URL", "sharing": "SHARING_URL", "blockchain": "CHAIN_URL", "admin": "ADMIN_URL"}
 
 
 def _upstreams() -> dict[str, str]:
@@ -98,4 +100,5 @@ def load_settings() -> Settings:
         login_window_seconds=_int_env("LOGIN_WINDOW_SECONDS", 900, 60, 86_400),
         public_key_dir=Path(os.environ["SERVICE_TOKEN_PUBLIC_DIR"]) if os.environ.get("SERVICE_TOKEN_PUBLIC_DIR") else None,
         upstreams=_upstreams(),
+        admin_ca_file=Path(os.environ["ADMIN_CA_FILE"]) if os.environ.get("ADMIN_CA_FILE") else None,
     )

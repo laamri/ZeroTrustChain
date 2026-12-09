@@ -1,0 +1,242 @@
+openapi: 3.1.0
+info:
+  title: Authenticated public key directory
+  version: 0.2.0
+  x-owner-service: admin
+servers:
+- url: https://consortium.lab.local
+security:
+- ctiShareSignature: []
+components:
+  securitySchemes:
+    ctiShareSignature:
+      type: apiKey
+      in: header
+      name: CTI-Share-Signature
+      description: Ed25519 ADR-001 signature; companion headers, current membership
+        and nonce checks required.
+    gatewayAdminDelegation:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 'Existing gateway EdDSA service token: aud=ztc:admin, typ=service,
+        role=org_admin, org_id equal to the signed organization. Gateway public key
+        comes from the approved admission source, never the request.'
+paths:
+  /api/v1/directory/organizations/{org_id}/encryption-keys:
+    parameters:
+    - name: org_id
+      in: path
+      required: true
+      schema:
+        $ref: ../v1/schemas/common.schema.json#/$defs/OrgId
+    post:
+      operationId: declareInitialEncryptionKey
+      summary: Publish the approved initial encryption key
+      description: Initial publication only. Requires both ADR-001 organization signature
+        and existing gateway org_admin service token. The approved RSA candidate and
+        current registry account must match. See README for durable idempotency and
+        replay rules.
+      x-roles:
+      - org:member
+      x-local-role: org_admin
+      parameters:
+      - name: CTI-Share-Org
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: CTI-Share-Kid
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: CTI-Share-Date
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: CTI-Share-Nonce
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: CTI-Share-Content-SHA256
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: CTI-Share-Signature
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: directory.schema.json#/$defs/declaration
+      responses:
+        '201':
+          description: Immutable public key entry
+          content:
+            application/json:
+              schema:
+                $ref: directory.schema.json#/$defs/entry
+          headers:
+            Location:
+              description: Version-specific GET URL, also returned on idempotent retry
+              schema:
+                type: string
+        '401':
+          description: Authentication, clock or replay rejected
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../v1/schemas/error.schema.json
+        '403':
+          description: Role, ownership or active status rejected
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../v1/schemas/error.schema.json
+        '409':
+          description: Immutable key or idempotency conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../v1/schemas/error.schema.json
+        '422':
+          description: Invalid path, body, key or operation binding
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../v1/schemas/error.schema.json
+        '500':
+          description: Storage or admission unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../v1/schemas/error.schema.json
+        '503':
+          description: Chain unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../v1/schemas/error.schema.json
+        '413':
+          description: Request exceeds 16384 bytes
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../v1/schemas/error.schema.json
+      security:
+      - ctiShareSignature: []
+        gatewayAdminDelegation: []
+  /api/v1/directory/organizations/{org_id}/encryption-keys/{kid}:
+    parameters:
+    - name: org_id
+      in: path
+      required: true
+      schema:
+        $ref: ../v1/schemas/common.schema.json#/$defs/OrgId
+    - name: kid
+      in: path
+      required: true
+      schema:
+        $ref: ../v1/schemas/common.schema.json#/$defs/Kid
+    get:
+      operationId: getImmutableEncryptionKey
+      summary: Read a public key by immutable kid
+      description: Authenticated active caller; target must exist and be active. Recheck
+        current admission before each read. No personal or private data.
+      x-roles:
+      - org:member
+      parameters:
+      - name: CTI-Share-Org
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: CTI-Share-Kid
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: CTI-Share-Date
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: CTI-Share-Nonce
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: CTI-Share-Content-SHA256
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: CTI-Share-Signature
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Immutable public key entry
+          content:
+            application/json:
+              schema:
+                $ref: directory.schema.json#/$defs/entry
+        '401':
+          description: Authentication, clock or replay rejected
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../v1/schemas/error.schema.json
+        '403':
+          description: Role, ownership or active status rejected
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../v1/schemas/error.schema.json
+        '404':
+          description: Unknown target or key
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../v1/schemas/error.schema.json
+        '500':
+          description: Storage or admission unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../v1/schemas/error.schema.json
+        '503':
+          description: Chain unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../v1/schemas/error.schema.json
+        '413':
+          description: Request exceeds 16384 bytes
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../v1/schemas/error.schema.json
+        '422':
+          description: Invalid path, body, key or operation binding
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../v1/schemas/error.schema.json
