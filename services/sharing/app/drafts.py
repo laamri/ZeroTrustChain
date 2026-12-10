@@ -28,6 +28,14 @@ MAX_SELECTION = 5000
 MAX_VERSION = 65535
 
 
+class StateConflict(Exception):
+    """Transition refusée : l'état enregistré n'est pas celui attendu (tâche déjà avancée ailleurs)."""
+
+    def __init__(self, current: str | None):
+        super().__init__(current or "introuvable")
+        self.current = current
+
+
 class DraftInvalid(ValueError):
     def __init__(self, errors: list[dict[str, str]]):
         super().__init__("; ".join(f"{e['pointer']}: {e['message']}" for e in errors))
@@ -132,6 +140,12 @@ class DraftStore:
                 " recipient_keys TEXT NOT NULL, created_by TEXT NOT NULL, created_at TEXT NOT NULL,"
                 " UNIQUE (publication_id, version))"
             )
+            # US-026 : clé d'idempotence de la publication et operation_id de la transaction du registre.
+            columns = {row[1] for row in db.execute("PRAGMA table_info(drafts)")}
+            for name in ("publish_operation_id", "ledger_operation_id"):
+                if name not in columns:
+                    db.execute(f"ALTER TABLE drafts ADD COLUMN {name} TEXT")
+            db.execute("CREATE UNIQUE INDEX IF NOT EXISTS drafts_publish_operation ON drafts (publish_operation_id)")
 
     def _db(self) -> sqlite3.Connection:
         return sqlite3.connect(self.path, timeout=5, isolation_level=None)
@@ -191,4 +205,64 @@ class DraftStore:
                 (draft_id, operation_id, request.fingerprint(), publication_id, version, json.dumps(document),
                  snapshot_bytes.decode("utf-8"), hashlib.sha256(snapshot_bytes).hexdigest(),
                  json.dumps(recipient_keys), user_id, stamp))
+        return document
+
+    # ------------------------------------------------------------------ publication (US-026)
+    def claim_publication(self, draft_id: str, operation_id: str) -> tuple[dict, bool] | None:
+        """Réserve le brouillon pour une publication.
+
+        Renvoie (document, True) au premier appel, (document, False) si une publication du brouillon a
+        déjà été demandée (même clé ou non : une seule publication logique par brouillon), None si le
+        brouillon n'existe pas. Une clé déjà utilisée pour un autre brouillon lève LookupError.
+        """
+        with self.lock, self._db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                other = db.execute("SELECT draft_id FROM drafts WHERE publish_operation_id = ?", (operation_id,)).fetchone()
+                if other is not None and other[0] != draft_id:
+                    raise LookupError("clé d'idempotence déjà utilisée pour un autre brouillon")
+                row = db.execute("SELECT document, publish_operation_id FROM drafts WHERE draft_id = ?",
+                                 (draft_id,)).fetchone()
+                if row is None:
+                    return None
+                if row[1] is not None:
+                    return json.loads(row[0]), False
+                db.execute("UPDATE drafts SET publish_operation_id = ? WHERE draft_id = ?", (operation_id, draft_id))
+                db.execute("COMMIT")
+                return json.loads(row[0]), True
+            finally:
+                if db.in_transaction:
+                    db.execute("ROLLBACK")
+
+    def publish_operation(self, draft_id: str) -> str | None:
+        with self._db() as db:
+            row = db.execute("SELECT publish_operation_id FROM drafts WHERE draft_id = ?", (draft_id,)).fetchone()
+        return row[0] if row else None
+
+    def ledger_operation(self, draft_id: str) -> str | None:
+        with self._db() as db:
+            row = db.execute("SELECT ledger_operation_id FROM drafts WHERE draft_id = ?", (draft_id,)).fetchone()
+        return row[0] if row else None
+
+    def advance(self, draft_id: str, state: str, *, expect: tuple[str, ...], ledger_operation_id: str | None = None,
+                **fields) -> dict:
+        """Transition atomique de la tâche : n'écrit que si l'état enregistré est dans `expect`."""
+        with self._db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                row = db.execute("SELECT state, document FROM drafts WHERE draft_id = ?", (draft_id,)).fetchone()
+                if row is None or row[0] not in expect:
+                    raise StateConflict(row[0] if row else None)
+                document = json.loads(row[1])
+                document.update(fields)
+                document["state"] = state
+                document["updated_at"] = now_iso()
+                if state != "failed":
+                    document.pop("failure", None)
+                db.execute("UPDATE drafts SET state = ?, document = ?, ledger_operation_id = COALESCE(?, ledger_operation_id)"
+                           " WHERE draft_id = ?", (state, json.dumps(document), ledger_operation_id, draft_id))
+                db.execute("COMMIT")
+            finally:
+                if db.in_transaction:
+                    db.execute("ROLLBACK")
         return document

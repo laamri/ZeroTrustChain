@@ -258,6 +258,10 @@ paths:
     post:
       operationId: publishDraft
       summary: Préparer, chiffrer, signer et soumettre
+      description: 'US-026 : une seule publication logique par brouillon. Une seconde validation, avec la même
+        clé ou une autre, renvoie la même tâche (Idempotency-Replayed: true) ; une clé déjà utilisée pour un autre
+        brouillon → 409 IDEMPOTENCY_CONFLICT. L''état (draft → prepared → submitted → confirmed → available, ou
+        failed / unavailable) se suit via getDraft ; available exige le reçu confirmé et le paquet présent.'
       x-roles:
       - contributor
       - org_admin

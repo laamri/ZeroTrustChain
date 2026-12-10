@@ -18,6 +18,23 @@ FORWARDED_CODES = {"VALIDATION_FAILED", "DISTRIBUTION_VIOLATION", "NOT_FOUND", "
                    "MISP_AUTHENTICATION_FAILED", "MISP_INVALID_RESPONSE"}
 
 
+def sharing_caller_issuer(org_slug: str, data_dir: Path) -> CallerTokenIssuer:
+    """Jeton d'appelant `service:sharing` (US-013), le même pour CTI et pour le service blockchain.
+
+    La clé privée reste dans le volume du service ; la clé publique est déposée (remplacement atomique)
+    dans le répertoire partagé lu par les services appelés (leur CALLER_PUBLIC_KEY_DIR).
+    """
+    key = load_or_create_signing_key(data_dir / "caller-sharing.key")
+    public_dir = Path(os.environ.get("SHARING_CALLER_PUBLIC_DIR", "/run/ztc/sharing-caller-pub"))
+    public_dir.mkdir(parents=True, exist_ok=True)
+    target, pem = public_dir / "sharing.pub", public_pem(key)
+    if not target.exists() or target.read_bytes() != pem:
+        tmp = public_dir / f".sharing.pub.{secrets.token_hex(4)}"
+        tmp.write_bytes(pem)
+        os.replace(tmp, target)
+    return CallerTokenIssuer(key, org_slug=org_slug, caller="sharing")
+
+
 class CtiClient:
     def __init__(self, base_url: str, issuer: CallerTokenIssuer, *, timeout: float = 8.0, transport=None):
         self.base_url, self.issuer = base_url.rstrip("/"), issuer
@@ -29,15 +46,7 @@ class CtiClient:
         url = os.environ.get("CTI_URL", "").strip()
         if not url:
             return None
-        key = load_or_create_signing_key(data_dir / "caller-sharing.key")
-        public_dir = Path(os.environ.get("SHARING_CALLER_PUBLIC_DIR", "/run/ztc/sharing-caller-pub"))
-        public_dir.mkdir(parents=True, exist_ok=True)
-        target, pem = public_dir / "sharing.pub", public_pem(key)
-        if not target.exists() or target.read_bytes() != pem:
-            tmp = public_dir / f".sharing.pub.{secrets.token_hex(4)}"
-            tmp.write_bytes(pem)
-            os.replace(tmp, target)
-        return cls(url, CallerTokenIssuer(key, org_slug=org_slug, caller="sharing"))
+        return cls(url, sharing_caller_issuer(org_slug, data_dir))
 
     def filtered_event(self, request: dict) -> dict:
         try:
