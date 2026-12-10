@@ -22,6 +22,7 @@ from app.cti_client import CtiClient, sharing_caller_issuer
 from app.directory import DirectoryRefused, DirectoryUnavailable, RecipientRejected, directory_from_env
 from app import exchange as exchange_api
 from app.exchange import ChainReader, DirectorySigningKeys, ExchangeService, UnconfiguredChain
+from app.catalog import Catalog, parse_query
 from app.drafts import UUID4, DraftInvalid, DraftStore, parse_draft_request
 from app.publications import HttpLedger, Publisher, UnconfiguredLedger
 from app.storage import PacketStore
@@ -34,6 +35,8 @@ PREVIEW_PATH = DRAFT_PATH + "/preview"
 PUBLISH_PATH = DRAFT_PATH + "/publish"
 DIRECTORY_PATH = "/api/v1/sharing/directory"
 KEY_PATH = "/api/v1/sharing/encryption-key"
+CATALOG_PATH = "/api/v1/sharing/catalog"
+CATALOG_ENTRY_PATH = CATALOG_PATH + "/{publication_id}/versions/{version}"
 # Jeton aud=ztc:admin émis par la passerelle pour declareOwnEncryptionKey uniquement (US-020).
 DELEGATION_HEADER = "X-ZTC-Admin-Delegation"
 
@@ -95,6 +98,7 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
     # US-029 : API d'échange producteur. Signature, nonce et statut du demandeur (US-028), puis droits
     # de la version relus dans le registre avant toute transmission.
     app.state.chain = chain if chain is not None else chain_from_env(settings.org_slug, settings.data_dir)
+    app.state.catalog = Catalog(org_id=settings.org_id, chain=_Late(app, "chain"), directory=_Late(app, "directory"))
     app.state.exchange = ExchangeService(org_id=settings.org_id, store=app.state.packet_store,
                                          chain=_Late(app, "chain"))
     install_exchange_auth(app, ExchangeAuthenticator(
@@ -300,6 +304,22 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         response.headers["Idempotency-Replayed"] = str(replayed).lower()
         response.headers["Cache-Control"] = "no-store"
         return entry
+
+    # ------------------------------------------------------------ catalogue (US-030)
+    @app.get(CATALOG_PATH)
+    def list_catalog(response: Response, principal: Principal = Depends(current_principal),
+                     producer: str | None = None, status: str | None = None, limit: str | None = None,
+                     cursor: str | None = None) -> dict:
+        # Organisation du jeton uniquement (Catalog.org_id = ORG_ID du service, égal à celui du jeton vérifié).
+        query = parse_query(producer, status, limit, cursor)
+        response.headers["Cache-Control"] = "no-store"
+        return app.state.catalog.list(**query)
+
+    @app.get(CATALOG_ENTRY_PATH)
+    def get_catalog_entry(publication_id: str, version: str, response: Response,
+                          principal: Principal = Depends(current_principal)) -> dict:
+        response.headers["Cache-Control"] = "no-store"
+        return app.state.catalog.entry(publication_id, version)
 
     # ------------------------------------------------------------ échange producteur (US-029)
     @app.get(exchange_api.PACKAGE_PATH)

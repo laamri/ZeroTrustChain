@@ -203,6 +203,32 @@ class EventIndexer:
             rows = db.execute("SELECT * FROM chain_events ORDER BY block_number, log_index").fetchall()
         return [dict(r, args=json.loads(r["args_json"])) for r in rows]
 
+    def candidates(self, recipient: str, *, limit: int = 2000) -> list[dict]:
+        """US-030 : versions où `recipient` figure dans la liste publiée ou dans une mise à jour de destinataires.
+
+        Références candidates seulement, plus récentes d'abord : les droits courants se relisent dans le
+        registre (getProof). Un retrait ou un destinataire retiré n'efface pas la candidature ici.
+        """
+        recipient = recipient.lower()
+        versions: dict[tuple[str, int], dict] = {}
+        named: set[tuple[str, int]] = set()
+        for event in self.events():
+            args = event["args"]
+            if event["event"] == "PublicationVersionPublished":
+                key = (str(args.get("publicationId", "")).lower(), int(args.get("version", 0)))
+                versions[key] = {"publication_id": key[0], "version": key[1],
+                                 "author_org_id": str(args.get("authorOrgId", "")).lower(),
+                                 "block_number": int(event["block_number"])}
+                if recipient in [str(r).lower() for r in args.get("recipients") or []]:
+                    named.add(key)
+            elif event["event"] == "PublicationRecipientsUpdated":
+                key = (str(args.get("publicationId", "")).lower(), int(args.get("version", 0)))
+                if recipient in [str(r).lower() for r in args.get("newRecipients") or []]:
+                    named.add(key)
+        found = [versions[k] for k in named if k in versions]
+        found.sort(key=lambda v: (v["block_number"], v["version"]), reverse=True)
+        return found[:limit]
+
     def pending_notifications(self) -> list[dict]:
         with self._db() as db:
             rows = db.execute("SELECT tx_hash, log_index, publication_id, version, block_number FROM proof_notifications "

@@ -46,6 +46,7 @@ Routes de santé : `GET /internal/{gateway,cti,sharing,chain}/health` renvoient 
 | `GET /api/v1/chain/organizations/{org_id}` | **blockchain** | blockchain.openapi.yaml | reader, contributor, org_admin, service:* | navigateur via passerelle |
 | `POST /internal/chain/transactions` | **blockchain** | blockchain.openapi.yaml | service:sharing, service:admin | interne |
 | `GET /internal/chain/transactions/{operation_id}` | **blockchain** | blockchain.openapi.yaml | service:sharing, service:admin | interne |
+| `GET /internal/chain/index/publications` | **blockchain** | blockchain.openapi.yaml | service:sharing | interne (US-030) |
 | `GET /internal/chain/health` | **blockchain** | blockchain.openapi.yaml | service:* | interne |
 | `GET /api/v1/cti/events` | **cti** | cti.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `POST /api/v1/cti/events` | **cti** | cti.openapi.yaml | contributor, org_admin | navigateur via passerelle |
@@ -75,6 +76,7 @@ Routes de santé : `GET /internal/{gateway,cti,sharing,chain}/health` renvoient 
 | `POST /api/v1/sharing/drafts/{draft_id}/publish` | **sharing** | sharing.openapi.yaml | contributor, org_admin | navigateur via passerelle |
 | `POST /api/v1/sharing/publications/{publication_id}/versions/{version}/withdraw` | **sharing** | sharing.openapi.yaml | contributor, org_admin | navigateur via passerelle |
 | `GET /api/v1/sharing/catalog` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
+| `GET /api/v1/sharing/catalog/{publication_id}/versions/{version}` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `POST /api/v1/sharing/receptions` | **sharing** | sharing.openapi.yaml | contributor, org_admin | navigateur via passerelle |
 | `GET /api/v1/sharing/receptions/{import_id}` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `POST /api/v1/sharing/receptions/{import_id}/import` | **sharing** | sharing.openapi.yaml | contributor, org_admin | navigateur via passerelle |

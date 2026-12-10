@@ -28,6 +28,7 @@ TX_PATH = "/internal/chain/transactions"
 PROOF_PATH = "/api/v1/chain/proofs/{publication_id}/versions/{version}"
 HISTORY_PATH = "/api/v1/chain/proofs/{publication_id}/history"
 ORG_STATUS_PATH = "/api/v1/chain/organizations/{org_id}"
+INDEX_PATH = "/internal/chain/index/publications"
 OPERATION_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 log = logging.getLogger("ztc.blockchain")
 
@@ -122,6 +123,24 @@ def create_app() -> FastAPI:
         current_principal(request)
         _bytes32(org_id, "/org_id")
         return RegistryReader(require_ledger()).org_status(org_id)
+
+    # ------------------------------------------------------------------ index (US-027 → US-030)
+    @app.get(INDEX_PATH)
+    def list_indexed_publications(request: Request, recipient: str | None = None):
+        current_principal(request)
+        if recipient is None:
+            raise ProblemError("VALIDATION_FAILED", "Paramètre recipient obligatoire.",
+                               errors=[{"pointer": "/recipient", "message": "org_id attendu"}])
+        _bytes32(recipient, "/recipient")
+        current = app.state.indexer
+        if current is None:
+            raise ProblemError("CHAIN_UNREACHABLE", "Index des événements non configuré sur cette instance.")
+        try:
+            items = current.candidates(recipient)
+            state = current.status()
+        except Exception:  # noqa: BLE001 - index illisible : refus, jamais une liste vide trompeuse
+            raise ProblemError("CHAIN_UNREACHABLE", "Index des événements illisible.") from None
+        return {"items": items, "index": {"degraded": bool(state["degraded"]), "checkpoint": state["checkpoint"]}}
 
     return app
 

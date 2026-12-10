@@ -268,3 +268,37 @@ def test_configuration_invalide(monkeypatch):
     monkeypatch.setenv("INDEX_START_BLOCK", "-3")
     with pytest.raises(config.ConfigError):
         config.load_settings()
+
+
+# ------------------------------------------------------------------ US-030 : candidats du catalogue
+ORG_C = bytes.fromhex("cc" * 32)
+PUB2 = bytes.fromhex("b2" * 32)
+
+
+def with_recipient_updates(chain):
+    ledger = FakeLedger(chain)
+    ledger.manifest["contracts"]["PublicationRegistry"]["abi"] = ABI_PUB + [
+        {"type": "event", "name": "PublicationRecipientsUpdated"}]
+    return ledger
+
+
+def test_candidats_pour_un_destinataire(tmp_path, chain):
+    chain.add("PublicationRegistry", "PublicationVersionPublished", 21, 0,
+              {"publicationId": PUB2, "version": 1, "authorOrgId": ORG_A, "ciphertextHash": b"\x09" * 32,
+               "recipients": [ORG_C]})
+    chain.add("PublicationRegistry", "PublicationRecipientsUpdated", 22, 0,
+              {"publicationId": PUB2, "version": 1, "actor": "0x" + "ab" * 20, "previousRecipients": [ORG_C],
+               "newRecipients": [ORG_C, ORG_B]})
+    idx = EventIndexer(with_recipient_updates(chain), tmp_path / "index.sqlite3", clock=lambda: 1000.0)
+    idx.catch_up()
+    b = "0x" + ORG_B.hex()
+    found = idx.candidates(b)
+    # PUB2 v1 (B ajoutée par mise à jour des destinataires), puis PUB v2 et v1 : plus récentes d'abord.
+    # PUB a été retirée : elle reste candidate, le statut courant se relit dans le registre.
+    assert [(f["publication_id"], f["version"]) for f in found] == [
+        ("0x" + PUB2.hex(), 1), ("0x" + PUB.hex(), 2), ("0x" + PUB.hex(), 1)]
+    assert idx.candidates("0x" + ORG_C.hex())[0]["publication_id"] == "0x" + PUB2.hex()
+    assert all(f["author_org_id"] == "0x" + ORG_A.hex() for f in found)
+    assert set(found[0]) == {"publication_id", "version", "author_org_id", "block_number"}
+    assert idx.candidates("0x" + "dd" * 32) == []
+    assert idx.candidates(b, limit=1) == found[:1]

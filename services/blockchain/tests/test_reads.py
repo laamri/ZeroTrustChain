@@ -428,3 +428,45 @@ def test_api_entree_invalide_422_meme_sans_registre(api):
 def test_api_sans_jeton_401(api):
     client, _, _, _ = api
     assert client.get(f"/api/v1/chain/proofs/{PUB}/versions/1").status_code == 401
+
+
+# ------------------------------------------------------------------ US-030 : index pour le catalogue
+class FakeIndex:
+    def __init__(self):
+        self.fail = False
+
+    def candidates(self, recipient):
+        if self.fail:
+            raise RuntimeError("sqlite")
+        return [{"publication_id": PUB, "version": 1, "author_org_id": ORG_A, "block_number": 40}] \
+            if recipient == ORG_B else []
+
+    def status(self):
+        return {"checkpoint": 41, "degraded": True}
+
+
+def test_api_index_reserve_au_service_de_partage(api, tmp_path, monkeypatch):
+    from ztc_auth.testing import FakeCaller
+
+    _, gw, _, _ = api
+    sharing = FakeCaller(tmp_path / "callers", "org-a", "sharing")
+    admin = FakeCaller(tmp_path / "callers", "org-a", "admin")
+    url = f"/internal/chain/index/publications?recipient={ORG_B}"
+    # Les routes service:* lisent les clés d'appelants au démarrage : on reconstruit l'application.
+    monkeypatch.setenv("CALLER_PUBLIC_KEY_DIR", str(tmp_path / "callers"))
+    fresh = main.create_app()
+    fresh.state.indexer = FakeIndex()
+    with TestClient(fresh) as c:
+        r = c.get(url, headers=sharing.headers("blockchain"))
+        assert r.status_code == 200, r.text
+        assert r.json() == {"items": [{"publication_id": PUB, "version": 1, "author_org_id": ORG_A, "block_number": 40}],
+                            "index": {"degraded": True, "checkpoint": 41}}
+        assert c.get(url, headers=admin.headers("blockchain")).status_code == 403
+        assert c.get(url, headers=gw.headers("org_admin", "blockchain")).status_code in (401, 403)
+        assert c.get("/internal/chain/index/publications?recipient=nope",
+                     headers=sharing.headers("blockchain")).status_code == 422
+        assert c.get("/internal/chain/index/publications", headers=sharing.headers("blockchain")).status_code == 422
+        fresh.state.indexer.fail = True
+        assert c.get(url, headers=sharing.headers("blockchain")).json()["code"] == "CHAIN_UNREACHABLE"
+        fresh.state.indexer = None
+        assert c.get(url, headers=sharing.headers("blockchain")).status_code == 503

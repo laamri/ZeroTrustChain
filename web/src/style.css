@@ -95,3 +95,13 @@ form.create-event label.inline input { padding: 0; }
 .step.failed { color: #cf222e; }
 .step.failed::marker { content: "✗ "; }
 .step.todo { color: #6e7781; }
+
+/* Catalogue (US-030) */
+div.filters { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: .75rem; }
+div.filters label { font-weight: 600; font-size: .9rem; }
+div.filters select { font: inherit; padding: .4rem .5rem; border: 1px solid #c9d1e1; border-radius: 8px; }
+.pager { display: flex; gap: .5rem; margin-top: .75rem; }
+p.warning { background: #fff6e0; border: 1px solid #f0c36d; border-radius: 8px; padding: .5rem .75rem; }
+dl.kv { display: grid; grid-template-columns: max-content 1fr; gap: .3rem .9rem; }
+dl.kv dt { font-weight: 600; }
+dl.kv dd { margin: 0; overflow-wrap: anywhere; }
