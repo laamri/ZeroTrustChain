@@ -698,8 +698,9 @@ paths:
             application/problem+json:
               schema:
                 $ref: ../schemas/error.schema.json
-      description: Idempotent sur (producer_org_id, publication_id, version). Une nouvelle version crée un événement lié au
-        précédent, sans écraser l'analyse locale.
+      description: Idempotent sur (producer_org_id, publication_id, version) — US-032 — UUID local déterminé par cette
+        référence, retrouvé après une panne. Une nouvelle version crée un événement lié au précédent, sans écraser
+        l'analyse locale. Provenance en étiquettes ztc:* ; diffusion organisation, non publié.
       requestBody:
         required: true
         content:
@@ -718,6 +719,8 @@ paths:
                   - string
                   - 'null'
                   format: uuid
+                ciphertext_sha256:
+                  $ref: ../schemas/common.schema.json#/$defs/Sha256
   /api/v1/cti/misp/config:
     get:
       operationId: getMispConfig

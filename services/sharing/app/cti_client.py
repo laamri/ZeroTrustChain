@@ -14,6 +14,7 @@ from ztc_auth import CallerTokenIssuer, ProblemError
 from ztc_auth.service_tokens import load_or_create_signing_key, public_pem
 
 FILTERED_EVENTS = "/internal/cti/filtered-events"
+MISP_IMPORTS = "/internal/cti/misp-imports"
 FORWARDED_CODES = {"VALIDATION_FAILED", "DISTRIBUTION_VIOLATION", "NOT_FOUND", "MISP_UNREACHABLE",
                    "MISP_AUTHENTICATION_FAILED", "MISP_INVALID_RESPONSE"}
 
@@ -49,11 +50,21 @@ class CtiClient:
         return cls(url, sharing_caller_issuer(org_slug, data_dir))
 
     def filtered_event(self, request: dict) -> dict:
+        return self._post(FILTERED_EVENTS, request, "Service CTI injoignable : aucun brouillon n'a été préparé.")
+
+    def write_import(self, request: dict) -> dict:
+        """US-032 : écriture MISP d'un clair vérifié ; idempotente côté CTI (UUID déterminé par la référence)."""
+        body = self._post(MISP_IMPORTS, request, "Service CTI injoignable : rien n'a été importé.")
+        if not isinstance(body.get("misp_event_uuid"), str) or not isinstance(body.get("already_imported"), bool):
+            raise ProblemError("INTERNAL", "Réponse inattendue du service CTI.")
+        return body
+
+    def _post(self, path: str, request: dict, unreachable: str) -> dict:
         try:
-            response = self.client.post(self.base_url + FILTERED_EVENTS, json=request, headers={
+            response = self.client.post(self.base_url + path, json=request, headers={
                 "Authorization": f"Bearer {self.issuer.issue('cti')}", "Accept": "application/json"})
         except httpx.HTTPError:
-            raise ProblemError("MISP_UNREACHABLE", "Service CTI injoignable : aucun brouillon n'a été préparé.") from None
+            raise ProblemError("MISP_UNREACHABLE", unreachable) from None
         try:
             body = response.json()
         except ValueError:

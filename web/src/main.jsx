@@ -34,7 +34,8 @@ import {
   STATUS_LABELS as CATALOG_STATUS, catalogUrl, confirmedAt, describeCatalogProblem, entryUrl, producersOf, shortRef,
 } from './catalog.js';
 import {
-  REJECTION_TEXT, RECEPTION_STATES, canPreview, describeReceptionProblem, previewUrl as receptionPreviewUrl, receptionRequest,
+  REJECTION_TEXT, RECEPTION_STATES, canImport, canPreview, describeImportProblem, describeReceptionProblem, importRequest,
+  importUrl, previewUrl as receptionPreviewUrl, receptionRequest,
 } from './reception.js';
 
 // ------------------------------------------------------------------ organisation courante
@@ -1517,6 +1518,21 @@ function ReceptionPanel({ publication }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [operation] = useState(() => crypto.randomUUID());
+  const [importOperation] = useState(() => crypto.randomUUID());
+
+  const confirmImport = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api(importUrl(task.import_id), importRequest(importOperation));
+      if (res.status !== 200) return setError(describeImportProblem(res.status, await problemCode(res)));
+      setTask(await res.json());
+    } catch {
+      setError('Passerelle injoignable.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const run = async () => {
     setBusy(true);
@@ -1567,6 +1583,12 @@ function ReceptionPanel({ publication }) {
             Niveau de menace {preview.announced.threat_level_id ?? '—'} · analyse {preview.announced.analysis ?? '—'}
             {preview.announced.attack_techniques.length > 0 && ` · ${preview.announced.attack_techniques.join(', ')}`}
           </p>
+          {canImport(task) && (
+            <button type="button" disabled={busy} onClick={confirmImport}>Importer dans mon MISP</button>
+          )}
+          {task.state === 'imported' && (
+            <p className="note small">Importé dans le MISP local (diffusion organisation) : événement <code>{task.misp_event_uuid}</code>.</p>
+          )}
           <h5>Contenu : {preview.content.info}</h5>
           <ul className="status users">
             {preview.content.attributes.map((a, i) => (

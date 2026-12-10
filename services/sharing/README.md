@@ -122,3 +122,7 @@ présente provenance, intégrité, restrictions, confiance annoncée et contenu 
 `ENCRYPTION_PRIVATE_KEY_DIR` (clés RSA privées `<kid>.pem`, lecture seule), `EXCHANGE_CA_FILE` (AC des points
 d'échange, facultatif). Seuls paquet chiffré et enveloppe sont conservés (`DATA_DIR/receptions/`).
 
+## US-032 — Import MISP d'une réception vérifiée
+`POST /api/v1/sharing/receptions/{import_id}/import` (contributor/org_admin, `Idempotency-Key`) transmet au service
+CTI le clair reproduit depuis la copie vérifiée ; la tâche passe `imported` avec `misp_event_uuid`. Panne : 503 et la
+tâche reste `verified` (nouvel essai sans doublon, UUID d'événement déterminé côté CTI).

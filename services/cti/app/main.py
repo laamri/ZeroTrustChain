@@ -1,6 +1,8 @@
 """Service CTI : contrôle d'accès commun et diagnostic de la liaison MISP."""
 from __future__ import annotations
 
+import threading
+
 from fastapi import Body, Depends, FastAPI, Header, Query, Response
 from pydantic import BaseModel, Field
 from ztc_auth import ProblemError, current_principal, install_service_authz, require_same_org
@@ -14,6 +16,8 @@ from app.events import (
 from app.creation import IDEMPOTENCY_KEY, CreationInvalid, event_uuid_for, parse_new_event, to_misp_event
 from app.creation_store import CreationStore
 from app.filtering import FilterRefused, build_filtered_event, parse_request
+from app.imports import ImportInvalid, parse_import, to_import_event
+from app.imports import ImportInvalid, parse_import, to_import_event
 from app.enrichment import (
     EnrichmentInvalid, assign_uuids, attack_set, context_of, editable, fingerprint, operation_id, parse_enrichment,
 )
@@ -28,6 +32,7 @@ EVENT_PATH = "/api/v1/cti/events/{event_uuid}"
 ENRICHMENTS_PATH = "/api/v1/cti/events/{event_uuid}/enrichments"
 ATTACK_PATH = "/api/v1/cti/attack-techniques"
 FILTERED_EVENTS_PATH = "/internal/cti/filtered-events"
+MISP_IMPORTS_PATH = "/internal/cti/misp-imports"
 
 
 class MispConfigUpdate(BaseModel):
@@ -152,6 +157,7 @@ def create_app() -> FastAPI:
         return call_misp(fetch)
 
     creations = CreationStore(settings.data_dir)
+    import_lock = threading.Lock()  # US-032 : une seule écriture d'import à la fois
 
     def created_view(raw: dict, event_uuid: str, replayed: bool) -> dict:
         view = summarize(raw)
@@ -218,6 +224,25 @@ def create_app() -> FastAPI:
                                                           include_attack=include_attack))
         except FilterRefused as exc:
             raise ProblemError(exc.code, exc.detail, errors=exc.errors) from None
+
+    @app.post(MISP_IMPORTS_PATH)
+    def write_misp_import(response: Response, payload: object = Body(default=None),
+                          principal: Principal = Depends(current_principal)) -> dict:
+        """US-032 : écrit dans MISP le clair d'une réception vérifiée (appelé par sharing uniquement)."""
+        _assert_org(principal, settings.org_id)
+        try:
+            request = parse_import(payload)
+        except ImportInvalid as exc:
+            raise ProblemError("VALIDATION_FAILED", "Import refusé : rien n'a été écrit.", errors=exc.errors) from None
+        event_uuid, event = to_import_event(request, settings.org_id)
+        url, api_key = misp_connection()
+        response.headers["Cache-Control"] = "no-store"
+        with import_lock:
+            # Reprise après panne ou seconde demande : l'UUID déterministe retrouve l'événement déjà écrit.
+            if call_misp(lambda: adapter.get_event(url=url, api_key=api_key, event_uuid=event_uuid)) is not None:
+                return {"misp_event_uuid": event_uuid, "already_imported": True}
+            call_misp(lambda: adapter.create_event(url=url, api_key=api_key, event=event))
+        return {"misp_event_uuid": event_uuid, "already_imported": False}
 
     @app.get(ATTACK_PATH)
     def list_attack_techniques(response: Response, principal: Principal = Depends(current_principal)) -> dict:

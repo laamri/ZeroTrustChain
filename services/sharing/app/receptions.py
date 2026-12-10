@@ -49,6 +49,7 @@ UUID4 = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 REJECTIONS = {"ACCESS_DENIED", "HASH_MISMATCH", "DECRYPT_FAILED", "FORMAT_INVALID", "ORG_NOT_ACTIVE",
               "PACKAGE_UNAVAILABLE"}
 MAX_ENVELOPE_BYTES = 4096
+UUID_ANY = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 log = logging.getLogger("ztc.sharing.receptions")
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS receptions (
@@ -57,6 +58,7 @@ CREATE TABLE IF NOT EXISTS receptions (
     state TEXT NOT NULL, verification TEXT, rejection TEXT, proof TEXT, requested_by TEXT,
     auto_import INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
 """
+IMPORT_COLUMNS = {"misp_event_uuid": "TEXT", "previous_import_id": "TEXT", "import_operation_id": "TEXT"}  # US-032
 
 
 def _now() -> str:
@@ -129,6 +131,10 @@ class ReceptionStore:
         self._lock = threading.Lock()
         with closing(self._db()) as db, db:
             db.executescript(SCHEMA)
+            present = {r["name"] for r in db.execute("PRAGMA table_info(receptions)")}
+            for name, kind in IMPORT_COLUMNS.items():
+                if name not in present:
+                    db.execute(f"ALTER TABLE receptions ADD COLUMN {name} {kind}")
 
     def _db(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=10, isolation_level=None)
@@ -161,6 +167,15 @@ class ReceptionStore:
         with closing(self._db()) as db:
             row = db.execute("SELECT * FROM receptions WHERE operation_id = ?", (operation_id,)).fetchone()
         return dict(row) if row else None
+
+    def previous_import(self, row: dict) -> dict | None:
+        """Dernière version antérieure déjà importée de la même publication du même producteur."""
+        with closing(self._db()) as db:
+            found = db.execute(
+                "SELECT * FROM receptions WHERE publication_id = ? AND producer_org_id = ? AND version < ? "
+                "AND state = 'imported' ORDER BY version DESC LIMIT 1",
+                (row["publication_id"], row["producer_org_id"], row["version"])).fetchone()
+        return dict(found) if found else None
 
     def get(self, import_id: str) -> dict | None:
         with closing(self._db()) as db:
@@ -214,15 +229,19 @@ def public(row: dict) -> dict:
         out["rejection"] = json.loads(row["rejection"])
     if row.get("requested_by"):
         out["requested_by"] = row["requested_by"]
+    if row.get("misp_event_uuid"):
+        out["misp_event_uuid"] = row["misp_event_uuid"]
+    if row.get("previous_import_id"):
+        out["previous_import_id"] = row["previous_import_id"]
     return out
 
 
 # ------------------------------------------------------------------ orchestration
 class Receiver:
     def __init__(self, *, org_id: str, store: ReceptionStore, chain, directory, client: ExchangeClient,
-                 keyring: Callable[[], envelopes.KeyRing]):
+                 keyring: Callable[[], envelopes.KeyRing], cti=None):
         self.org_id, self.store, self.chain, self.directory = org_id, store, chain, directory
-        self.client, self.keyring = client, keyring
+        self.client, self.keyring, self.cti = client, keyring, cti
 
     @staticmethod
     def parse(body: object) -> dict:
@@ -273,7 +292,49 @@ class Receiver:
             "proof": json.dumps(proof)})
         if row["state"] in ("discovered", "fetched"):
             row = self._run(row, proof)
+            if row["state"] == "verified" and row["auto_import"]:
+                try:  # import automatique : un échec laisse la tâche `verified`, reprise par confirmImport
+                    row = self._import(row, operation_id)
+                except ProblemError as exc:
+                    log.warning("import automatique differe import=%s code=%s", row["import_id"][:8], exc.code)
         return public(row), not created
+
+    # ------------------------------------------------------------ import MISP (US-032)
+    def confirm_import(self, principal, import_id: str, operation_id: str | None) -> tuple[dict, bool]:
+        if operation_id is None or not UUID4.fullmatch(operation_id):
+            raise ProblemError("VALIDATION_FAILED", "Idempotency-Key : UUID v4 attendu.",
+                               errors=[{"pointer": "/headers/Idempotency-Key", "message": "UUID v4"}])
+        row = self.get(import_id)
+        if row["state"] == "imported":
+            if row.get("import_operation_id") not in (None, operation_id):
+                log.info("import deja realise import=%s : meme evenement renvoye", import_id[:8])
+            return public(row), True  # même événement logique, aucune nouvelle écriture
+        if row["state"] != "verified":
+            raise ProblemError("CONFLICT", "Seule une réception vérifiée peut être importée.")
+        return public(self._import(row, operation_id)), False
+
+    def _import(self, row: dict, operation_id: str) -> dict:
+        import_id = row["import_id"]
+        cti = self.cti() if callable(self.cti) else self.cti
+        if cti is None:
+            raise ProblemError("MISP_UNREACHABLE", "Service CTI non configuré : rien n'a été importé.")
+        proof = json.loads(row["proof"])
+        try:  # le clair n'est jamais conservé : il est reproduit à partir de la copie vérifiée
+            blob, envelope = self.store.load_material(import_id)
+            verification = self._verify(blob, envelope, proof)
+            clear = self._open(blob, envelope, proof)
+        except (Rejected, OSError, ValueError):
+            raise ProblemError("CONFLICT", "Copie locale absente ou altérée : relancez la réception.") from None
+        previous = self.store.previous_import(row)
+        result = cti.write_import({
+            "plaintext": clear, "previous_misp_event_uuid": previous["misp_event_uuid"] if previous else None,
+            "ciphertext_sha256": verification["computed_sha256"]})
+        if not UUID_ANY.fullmatch(str(result.get("misp_event_uuid", ""))):
+            raise ProblemError("INTERNAL", "Réponse inattendue du service CTI.")
+        log.info("import misp import=%s deja=%s", import_id[:8], result["already_imported"])
+        return self.store.update(import_id, state="imported", misp_event_uuid=result["misp_event_uuid"],
+                                 previous_import_id=previous["import_id"] if previous else None,
+                                 import_operation_id=operation_id)
 
     def _run(self, row: dict, proof: dict) -> dict:
         import_id = row["import_id"]

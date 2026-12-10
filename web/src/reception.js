@@ -42,3 +42,23 @@ export function describeReceptionProblem(status, code) {
   if (status === 409) return 'Réception en conflit ou copie locale altérée : relancez la réception.';
   return 'Réception impossible.';
 }
+
+// Import MISP (US-032) : seulement après une vérification réussie, jamais pour une réception refusée.
+export const canImport = (task) => Boolean(task && task.state === 'verified' && task.verification?.match === true);
+
+export function importUrl(importId) {
+  if (!UUID4.test(importId)) throw new Error('Réception invalide');
+  return `${RECEPTIONS_PATH}/${importId}/import`;
+}
+
+export function importRequest(operationId) {
+  if (!UUID4.test(operationId)) throw new Error('Opération invalide');
+  return { method: 'POST', headers: { 'Idempotency-Key': operationId } };
+}
+
+export function describeImportProblem(status, code) {
+  if (status === 503 || code === 'MISP_UNREACHABLE') return 'MISP local indisponible : rien n’a été importé, réessayez.';
+  if (status === 409) return 'Import impossible : la réception n’est pas (ou plus) vérifiée.';
+  if (status === 403) return 'Votre rôle ne permet pas d’importer.';
+  return 'Import impossible.';
+}
