@@ -1,4 +1,4 @@
-"""Service blockchain : santé et soumission de transactions signées (US-013).
+"""Service blockchain : santé, soumission de transactions signées (US-013) et lectures du registre (US-025).
 
 Toutes les routes autres que la santé passent par le contrôle d'accès commun (libs/ztc_auth).
 Les routes /internal/chain/transactions n'acceptent que des **services appelants** de la même
@@ -21,9 +21,13 @@ from ztc_auth.fastapi_support import current_principal
 from app.config import SERVICE_NAME, load_settings
 from app.ledger import build_ledger
 from app.ledger.indexer import build_indexer
+from app.ledger.reads import RegistryReader, _bytes32, _version
 
 HEALTH_PATH = "/internal/chain/health"
 TX_PATH = "/internal/chain/transactions"
+PROOF_PATH = "/api/v1/chain/proofs/{publication_id}/versions/{version}"
+HISTORY_PATH = "/api/v1/chain/proofs/{publication_id}/history"
+ORG_STATUS_PATH = "/api/v1/chain/organizations/{org_id}"
 OPERATION_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 log = logging.getLogger("ztc.blockchain")
 
@@ -94,6 +98,30 @@ def create_app() -> FastAPI:
     def get_transaction(operation_id: str, request: Request):
         current_principal(request)
         return require_ledger().get(_operation_id(operation_id, "/operation_id")).public()
+
+    # ------------------------------------------------------------------ lectures (US-025)
+    # Rôles et isolation : matrice des rôles (getProof, getHistory, getOrgStatus). Toute erreur de
+    # lecture est un refus (NOT_FOUND / CHAIN_UNREACHABLE), jamais une réponse positive par défaut.
+    @app.get(PROOF_PATH)
+    def get_proof(publication_id: str, version: str, request: Request):
+        current_principal(request)
+        if not version.isdigit() or len(version) > 5:
+            raise ProblemError("VALIDATION_FAILED", "Version : entier de 1 à 65535.",
+                               errors=[{"pointer": "/version", "message": "1 à 65535"}])
+        _bytes32(publication_id, "/publication_id"), _version(int(version))  # 422 avant toute lecture
+        return RegistryReader(require_ledger()).proof(publication_id, int(version))
+
+    @app.get(HISTORY_PATH)
+    def get_history(publication_id: str, request: Request):
+        current_principal(request)
+        _bytes32(publication_id, "/publication_id")
+        return RegistryReader(require_ledger()).history(publication_id)
+
+    @app.get(ORG_STATUS_PATH)
+    def get_org_status(org_id: str, request: Request):
+        current_principal(request)
+        _bytes32(org_id, "/org_id")
+        return RegistryReader(require_ledger()).org_status(org_id)
 
     return app
 

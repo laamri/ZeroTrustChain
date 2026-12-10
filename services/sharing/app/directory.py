@@ -16,7 +16,7 @@ import hashlib
 import os
 import re
 import ssl
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Protocol
@@ -45,6 +45,8 @@ class VerifiedKey:
     display_name: str
     kid: str
     fingerprint_sha256: str
+    # Clé publique dont l'empreinte a été recoupée (US-023 : enveloppement) ; absente des comparaisons.
+    public_key: RSAPublicKey | None = field(default=None, repr=False, compare=False)
 
 
 class RecipientDirectory(Protocol):
@@ -85,12 +87,12 @@ def verify_entry(entry: object, org_id: str, now: datetime) -> VerifiedKey:
             continue
         if fingerprint(public) != key.get("fingerprint_sha256"):
             continue
-        candidates.append((not_before, key["kid"], key["fingerprint_sha256"]))
+        candidates.append((not_before, key["kid"], key["fingerprint_sha256"], public))
     if not candidates:
         raise RecipientRejected("aucune clé de chiffrement vérifiée")
-    _, kid, digest = max(candidates)  # la plus récente en vigueur
+    _, kid, digest, public = max(candidates, key=lambda c: (c[0], c[1]))  # la plus récente en vigueur
     name = entry.get("display_name") if isinstance(entry.get("display_name"), str) else org_id[:10]
-    return VerifiedKey(org_id=org_id, display_name=name, kid=kid, fingerprint_sha256=digest)
+    return VerifiedKey(org_id=org_id, display_name=name, kid=kid, fingerprint_sha256=digest, public_key=public)
 
 
 def signing_string(*, chain_id: int, org_id: str, kid: str, recipient_org_id: str, method: str, target: str,
