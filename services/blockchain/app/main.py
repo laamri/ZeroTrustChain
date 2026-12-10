@@ -20,6 +20,7 @@ from ztc_auth.fastapi_support import current_principal
 
 from app.config import SERVICE_NAME, load_settings
 from app.ledger import build_ledger
+from app.ledger.indexer import build_indexer
 
 HEALTH_PATH = "/internal/chain/health"
 TX_PATH = "/internal/chain/transactions"
@@ -37,6 +38,7 @@ def _operation_id(value: str | None, pointer: str) -> str:
 def create_app() -> FastAPI:
     settings = load_settings()  # lève ConfigError : le conteneur s'arrête au lieu de tourner mal configuré
     ledger = build_ledger(settings)  # None si RPC/manifeste non configurés ; ConfigError si clé invalide
+    indexer = build_indexer(settings, ledger)  # US-027 : index local des événements confirmés
     stop = threading.Event()
 
     def poll() -> None:  # suivi des reçus en arrière-plan : submitted → confirmed | reverted
@@ -45,6 +47,11 @@ def create_app() -> FastAPI:
                 app.state.ledger.poll_once()
             except Exception as exc:  # noqa: BLE001 - jamais de détail réseau dans les journaux
                 log.warning("suivi des reçus interrompu : %s", type(exc).__name__)
+            if indexer is not None:
+                try:
+                    indexer.catch_up(max_batches=20)
+                except Exception as exc:  # noqa: BLE001 - checkpoint conservé, état dégradé dans l'index
+                    log.warning("index des événements dégradé : %s", getattr(exc, "code", type(exc).__name__))
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -64,6 +71,7 @@ def create_app() -> FastAPI:
     install_service_authz(app, service=SERVICE_NAME, org_slug=settings.org_slug, public_paths=(HEALTH_PATH,),
                           allowed_callers=settings.allowed_callers)
     app.state.ledger = ledger
+    app.state.indexer = indexer
 
     def require_ledger():
         current = app.state.ledger
