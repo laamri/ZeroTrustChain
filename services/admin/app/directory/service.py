@@ -142,6 +142,38 @@ class DirectoryService:
             raise ProblemError("ACCESS_DENIED")
         return entry, replay
 
+    def entry(self, caller, org_id, profile=None):
+        """Entrée d'annuaire (getDirectoryEntry, US-021) : construite uniquement à partir d'une admission
+        approuvée, d'une organisation active on-chain avec le même compte, et de la clé déclarée."""
+        target = caller if caller.org_id == org_id else self.approved(org_id)
+        if target is None:
+            raise ProblemError("NOT_FOUND")
+        self.active(target)
+        key = self.store.current(org_id)
+        if key is None:
+            raise ProblemError("NOT_FOUND")
+        if key["publisher_account"].lower() != target.publisher_account.lower():
+            raise ProblemError("ACCESS_DENIED")
+        known = (profile(org_id) if profile else None) or {}
+        raw = lambda k: base64.urlsafe_b64encode(k.public_bytes_raw()).decode().rstrip("=")
+        stamp = lambda d: d.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        entry = {
+            "org_id": org_id,
+            "display_name": known.get("display_name") or target.org_slug,
+            "status": "active",
+            "publisher_account": target.publisher_account.lower(),
+            "encryption_keys": [{k: key[k] for k in ("kid", "alg", "modulus_bits", "public_key_pem",
+                                                     "fingerprint_sha256", "not_before")}],
+            "request_signing_keys": [dict({"kid": k.kid, "alg": "Ed25519", "public_key": raw(k.key),
+                                           "not_before": stamp(k.not_before)},
+                                          **({"revoked_at": stamp(k.revoked_at)} if k.revoked_at else {}))
+                                     for k in target.signing_keys],
+            "created_at": key["not_before"], "updated_at": key["not_before"],
+        }
+        if known.get("exchange_endpoint"):
+            entry["exchange_endpoint"] = known["exchange_endpoint"]
+        return entry
+
     def read(self, caller, org_id, kid):
         target = caller if caller.org_id == org_id else self.approved(org_id)
         if target is None:

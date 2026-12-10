@@ -1,3 +1,6 @@
 -r requirements.txt
 pytest==8.3.5
 httpx==0.28.1
+# US-021 : conformité de la vue filtrée au schéma du contrat (tests seulement).
+jsonschema==4.26.0
+referencing==0.37.0

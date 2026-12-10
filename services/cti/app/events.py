@@ -31,7 +31,8 @@ TLP_VALUES = {"clear", "green", "amber", "amber+strict", "red"}
 TLP_ALIASES = {"white": "clear"}
 DISTRIBUTIONS = {"0", "1", "2", "3", "4", "5"}
 # Mêmes règles que la préparation filtrée : distribution 0, TLP:RED ou TLP absent ne se partagent pas.
-SHAREABLE_DISTRIBUTIONS = {"1", "2", "3", "4"}
+# US-021 : le groupe de partage (4) n'est pas partageable, ses membres ne sont pas vérifiables ici.
+SHAREABLE_DISTRIBUTIONS = {"1", "2", "3"}
 SHAREABLE_TLP = {"clear", "green", "amber", "amber+strict"}
 
 

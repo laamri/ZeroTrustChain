@@ -34,6 +34,9 @@ class Settings:
     governance_key_file: Path | None = None   # compte de gouvernance : instance du coordinateur seulement
     allowed_callers: tuple[str, ...] = DEFAULT_CALLERS
     receipt_poll_seconds: float = 2.0
+    # Index des événements (US-027) : bloc de départ (défaut : bloc de déploiement du manifeste).
+    index_start_block: int | None = None
+    index_confirmations: int = 0
 
     @property
     def ledger_configured(self) -> bool:
@@ -55,6 +58,14 @@ def load_settings() -> Settings:
     rpc = os.environ.get("CHAIN_RPC_URL", "").strip() or None
     if rpc and not re.fullmatch(r"https?://[A-Za-z0-9.\-]+(:\d{1,5})?/?", rpc):
         raise ConfigError("CHAIN_RPC_URL invalide (http(s)://hôte:port attendu, sans identifiants)")
+    def _int_env(name: str, default: int | None) -> int | None:
+        raw = os.environ.get(name, "").strip()
+        if not raw:
+            return default
+        if not raw.isdigit():
+            raise ConfigError(f"{name} invalide (entier positif ou nul attendu)")
+        return int(raw)
+
     callers = tuple(c.strip() for c in os.environ.get("ALLOWED_CALLERS", ",".join(DEFAULT_CALLERS)).split(",")
                     if c.strip())
     return Settings(
@@ -67,4 +78,6 @@ def load_settings() -> Settings:
         tx_key_file=_optional_path("TX_KEY_FILE"),
         governance_key_file=_optional_path("GOVERNANCE_KEY_FILE"),
         allowed_callers=callers,
+        index_start_block=_int_env("INDEX_START_BLOCK", None),
+        index_confirmations=_int_env("INDEX_CONFIRMATIONS", 0),
     )

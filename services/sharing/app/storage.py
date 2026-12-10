@@ -38,6 +38,7 @@ FORMAT = "ztc-packet-store/1"
 BYTES32 = re.compile(r"^0x[0-9a-f]{64}$")
 SHA256_REF = re.compile(r"^0x[0-9a-f]{64}$")
 VERSION_DIR = re.compile(r"^[1-9][0-9]{0,4}$")
+KID = re.compile(r"^[a-z0-9-]{3,64}$")  # même forme que directory.KID (version de clé publique)
 MAX_ENVELOPES = 33           # 32 destinataires au plus (contrat) + le producteur
 MAX_ENVELOPE_BYTES = 4096    # une enveloppe RSA-3072 fait 384 octets
 PACKET_FILE, META_FILE = "packet.cti1", "meta.json"
@@ -126,7 +127,7 @@ class PacketStore:
 
     # ------------------------------------------------------------------ écriture
     def put(self, publication_id: str, version: int, blob: bytes, *, sha256: str,
-            envelopes: dict[str, bytes]) -> StoredPacket:
+            envelopes: dict[str, bytes], envelope_kids: dict[str, str] | None = None) -> StoredPacket:
         """Stocke un paquet de façon atomique. Reprise identique = même résultat ; contenu
         différent pour une version existante = CONFLICT, sans jamais écraser."""
         final = self._version_dir(publication_id, version)
@@ -142,17 +143,21 @@ class PacketStore:
         if not hmac.compare_digest(packets.fingerprint(blob), sha256):
             raise StorageError("HASH_MISMATCH", "empreinte différente des octets fournis")
         encoded = self._encode_envelopes(envelopes)
+        kids = self._encode_kids(envelope_kids, encoded)
 
         with self._lock:
             if final.exists():
                 existing = self._read(publication_id, version, final)
-                if existing.sha256 == sha256 and self._read_meta(final)["envelopes"] == encoded:
+                old = self._read_meta(final)
+                if existing.sha256 == sha256 and old["envelopes"] == encoded and old.get("envelope_kids") == kids:
                     return existing  # reprise identique
                 raise StorageError("CONFLICT", "version déjà stockée avec un autre contenu : rien n'est écrasé")
             staging = self.tmp / uuid.uuid4().hex
             meta = {"format": FORMAT, "publication_id": publication_id, "version": version, "sha256": sha256,
                     "size": len(blob), "state": "stored", "stored_at": _now(), "confirmed_at": None,
                     "envelopes": encoded}
+            if kids is not None:
+                meta["envelope_kids"] = kids  # US-023 : version de clé publique de chaque enveloppe
             try:
                 staging.mkdir(mode=0o700)
                 _write_file(staging / PACKET_FILE, blob)
@@ -183,6 +188,17 @@ class PacketStore:
                 raise StorageError("VALIDATION_FAILED", "enveloppe : 1 à 4096 octets attendus")
             out[org_id] = base64.b64encode(bytes(wrapped)).decode("ascii")
         return dict(sorted(out.items()))
+
+    @staticmethod
+    def _encode_kids(kids, encoded: dict[str, str]) -> dict[str, str] | None:
+        if kids is None:
+            return None
+        if not isinstance(kids, dict) or set(kids) != set(encoded):
+            raise StorageError("VALIDATION_FAILED", "une version de clé par enveloppe attendue")
+        for kid in kids.values():
+            if not isinstance(kid, str) or not KID.fullmatch(kid):
+                raise StorageError("VALIDATION_FAILED", "version de clé (kid) invalide")
+        return dict(sorted(kids.items()))
 
     # ------------------------------------------------------------------ lecture
     def _read_meta(self, directory: Path) -> dict:
@@ -222,6 +238,12 @@ class PacketStore:
         if _org(org_id) not in envelopes:
             raise StorageError("ACCESS_DENIED", "aucune enveloppe pour cette organisation")
         return base64.b64decode(envelopes[org_id])
+
+    def get_envelope_ref(self, publication_id: str, version: int, org_id: str) -> tuple[str | None, bytes]:
+        """Enveloppe de l'organisation demandée et sa version de clé (`None` si non enregistrée)."""
+        wrapped = self.get_envelope(publication_id, version, org_id)
+        kids = self._read_meta(self._version_dir(publication_id, version)).get("envelope_kids") or {}
+        return kids.get(org_id), wrapped
 
     def versions(self, publication_id: str) -> list[int]:
         directory = self.packets / _publication(publication_id)
