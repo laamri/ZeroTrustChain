@@ -29,6 +29,8 @@ from ztc_chain import compat  # noqa: E402
 from ztc_chain import manifest as mf  # noqa: E402
 
 DEPLOY = ROOT / "tools" / "chain" / "deploy_core.py"
+CONFIG = ROOT / "contracts" / "deploy" / "core.json"
+ARTIFACT = ROOT / "contracts" / "artifacts" / "src" / "PublicationRegistry.sol" / "PublicationRegistry.json"
 
 
 def main() -> int:
@@ -76,12 +78,12 @@ def main() -> int:
     try:
         # CA1 / CA2 : déploiement sur chaîne propre (manifeste absent)
         n0 = nonce()
-        code = deploy("--allow-mock", "--governance", governance)
+        code = deploy("--governance", governance)
         m = mf.load(manifest) if manifest.exists() else {}
         regs = m.get("contracts", {})
         record("CA1", "déploiement : manifeste complet et conforme au schéma", code == 0 and m.get("status") == "complete",
                exit=code, chain_id=m.get("chain", {}).get("chain_id"), transactions=nonce() - n0,
-               contracts={k: {"address": v["address"], "mock": v["mock"]} for k, v in regs.items()})
+               contracts={k: {"address": v["address"], "artifact": v["artifact"], "mock": v["mock"]} for k, v in regs.items()})
         if code != 0:
             raise SystemExit("déploiement initial impossible : scénario interrompu")
         org, pub = regs["OrganizationRegistry"], regs["PublicationRegistry"]
@@ -89,6 +91,16 @@ def main() -> int:
         pub_contract = w3.eth.contract(address=pub.get("address"), abi=pub.get("abi"))
         record("CA2", "code attendu aux deux adresses (hash du manifeste = code on-chain)",
                all(compat.code_hash(bytes(w3.eth.get_code(v["address"]))) == v["runtime_code_hash"] for v in regs.values()))
+        compiled = json.loads(ARTIFACT.read_text(encoding="utf-8"))
+        record("CA2", "vrai PublicationRegistry (US-011) : artefact du dépôt, code compilé présent à l'adresse, aucun substitut",
+               pub["artifact"] == "src/PublicationRegistry.sol:PublicationRegistry" and not any(v["mock"] for v in regs.values())
+               and compat.matches_artifact(w3.eth.get_code(pub["address"]), compiled),
+               artifact=pub["artifact"])
+        record("CA2", "lecture fonctionnelle du registre des publications (MAX_RECIPIENTS, publication inconnue)",
+               pub_contract.functions.MAX_RECIPIENTS().call() == 32
+               and pub_contract.functions.latestVersion(b"" * 32).call() == 0
+               and pub_contract.functions.publicationStatus(b"" * 32).call() == 0,
+               max_recipients=pub_contract.functions.MAX_RECIPIENTS().call())
         record("CA2", "PublicationRegistry référence OrganizationRegistry",
                pub_contract.functions.organizationRegistry().call() == org.get("address"),
                reference=pub_contract.functions.organizationRegistry().call())
@@ -98,7 +110,7 @@ def main() -> int:
 
         # CA4 : réexécution sur environnement compatible : aucune transaction
         before, n1 = manifest.read_bytes(), nonce()
-        code = deploy("--allow-mock", "--governance", governance)
+        code = deploy("--governance", governance)
         record("CA4", "réexécution compatible : réutilisation sans transaction ni nouvel environnement",
                code == 0 and nonce() == n1 and manifest.read_bytes() == before, exit=code, transactions=nonce() - n1)
 
@@ -112,21 +124,35 @@ def main() -> int:
         }
         for name, path in cases.items():
             content, n2 = path.read_bytes(), nonce()
-            code = deploy("--allow-mock", manifest_path=path)
+            code = deploy(manifest_path=path)
             record("CA3", f"refus : {name}", code == 3 and nonce() == n2 and path.read_bytes() == content,
                    exit=code, transactions=nonce() - n2)
         record("CA3", "refus : check sur un chain_id différent", check_cmd(cases["chain_id différent dans le manifeste"]) == 3)
         n3 = nonce()
-        code = deploy("--allow-mock", "--expected-chain-id", "20262", manifest_path=work / "absent.json")
+        code = deploy("--expected-chain-id", "20262", manifest_path=work / "absent.json")
         record("CA3", "refus : nœud dont le chain_id n'est pas celui attendu", code == 3 and nonce() == n3, exit=code)
+        mock_config = work / "core-mock.json"
+        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+        cfg["contracts"][1]["mock"] = True
+        mock_config.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
         n4 = nonce()
-        code = deploy(manifest_path=work / "sans-mock.json")
-        record("CA3", "refus : substitut de test sans --allow-mock explicite", code == 2 and nonce() == n4, exit=code)
+        code = deploy("--config", str(mock_config), manifest_path=work / "sans-mock.json")
+        record("CA3", "refus : core.json qui déclare un substitut de test (aucune option ne l'autorise)",
+               code == 2 and nonce() == n4 and not (work / "sans-mock.json").exists(), exit=code, transactions=nonce() - n4)
+        old_env = variant("ancien-mock", lambda d: d["contracts"]["PublicationRegistry"].update(
+            artifact="src/test/PublicationRegistryDeployMock.sol:PublicationRegistryDeployMock", mock=True))
+        content, n4b = old_env.read_bytes(), nonce()
+        code = deploy(manifest_path=old_env)
+        record("CA3", "refus : manifeste d'un ancien environnement avec substitut (deploy et check)",
+               code == 3 and check_cmd(old_env) == 3 and nonce() == n4b and old_env.read_bytes() == content,
+               exit=code, transactions=nonce() - n4b)
+        code = deploy("--allow-mock", manifest_path=work / "option.json")
+        record("CA3", "refus : l'ancienne option --allow-mock n'existe plus", code == 2 and nonce() == n4b, exit=code)
         inside = ROOT / "deployments" / "_cle_interdite.hex"
         inside.parent.mkdir(exist_ok=True)
         shutil.copyfile(key_file, inside)
         try:
-            out = subprocess.run([sys.executable, str(DEPLOY), "deploy", "--rpc", args.rpc, "--allow-mock", "--skip-compile",
+            out = subprocess.run([sys.executable, str(DEPLOY), "deploy", "--rpc", args.rpc, "--skip-compile",
                                   "--manifest", str(work / "cle.json"), "--deployer-key-file", str(inside)],
                                  capture_output=True, text=True)
         finally:
@@ -136,14 +162,14 @@ def main() -> int:
         # CA4 : reprise d'un manifeste partiel, puis réinitialisation explicite
         partial = variant("partial", lambda d: (d["contracts"].pop("PublicationRegistry"), d.update(status="partial")))
         n5 = nonce()
-        code = deploy("--allow-mock", manifest_path=partial)
+        code = deploy(manifest_path=partial)
         resumed = mf.load(partial)
         record("CA4", "reprise d'un déploiement interrompu : seul le contrat manquant est déployé",
                code == 0 and resumed["status"] == "complete" and nonce() - n5 == 1
                and resumed["contracts"]["OrganizationRegistry"]["address"] == org.get("address"),
                exit=code, transactions=nonce() - n5)
         n6 = nonce()
-        code = deploy("--allow-mock", "--reset")
+        code = deploy("--reset")
         new = mf.load(manifest)
         archived = sorted(work.glob("core-manifest.*.replaced.json"))
         record("CA4", "--reset explicite : ancien manifeste archivé, nouvel environnement",
@@ -159,7 +185,8 @@ def main() -> int:
         with open(args.report, "w", encoding="utf-8") as f:
             json.dump({"story": "US-012", "generated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
                        "rpc": args.rpc, "chain_id": final["chain"]["chain_id"],
-                       "note": "Aucune clé ni chemin de secret ; adresses publiques uniquement. PublicationRegistry = substitut de test (US-011 non livré).",
+                       "note": "Aucune clé ni chemin de secret ; adresses publiques uniquement. Socle réel : OrganizationRegistry (US-007) "
+                               "et PublicationRegistry (US-011), aucun substitut de test.",
                        "passed": sum(r["ok"] for r in results), "total": len(results), "results": results,
                        "manifest_example": {k: v for k, v in final.items() if k != "contracts"}
                        | {"contracts": {n: {k: v for k, v in c.items() if k != "abi"} for n, c in final["contracts"].items()}}},

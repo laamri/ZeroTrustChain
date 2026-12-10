@@ -1,0 +1,209 @@
+{
+  "story": "US-012",
+  "generated_at": "2026-12-09T18:42:17Z",
+  "rpc": "http://127.0.0.1:8545",
+  "chain_id": 20261,
+  "note": "Aucune clé ni chemin de secret ; adresses publiques uniquement. Socle réel : OrganizationRegistry (US-007) et PublicationRegistry (US-011), aucun substitut de test.",
+  "passed": 21,
+  "total": 21,
+  "results": [
+    {
+      "criterion": "CA1",
+      "check": "déploiement : manifeste complet et conforme au schéma",
+      "ok": true,
+      "exit": 0,
+      "chain_id": 20261,
+      "transactions": 2,
+      "contracts": {
+        "OrganizationRegistry": {
+          "address": "0x8bEC4320b3B681d5aBdfB5806a60ABCDb44DfA3b",
+          "artifact": "src/OrganizationRegistry.sol:OrganizationRegistry",
+          "mock": false
+        },
+        "PublicationRegistry": {
+          "address": "0xe672CaD6382127e289BF38302FDbeB0807CeFEdE",
+          "artifact": "src/PublicationRegistry.sol:PublicationRegistry",
+          "mock": false
+        }
+      }
+    },
+    {
+      "criterion": "CA2",
+      "check": "code attendu aux deux adresses (hash du manifeste = code on-chain)",
+      "ok": true
+    },
+    {
+      "criterion": "CA2",
+      "check": "vrai PublicationRegistry (US-011) : artefact du dépôt, code compilé présent à l'adresse, aucun substitut",
+      "ok": true,
+      "artifact": "src/PublicationRegistry.sol:PublicationRegistry"
+    },
+    {
+      "criterion": "CA2",
+      "check": "lecture fonctionnelle du registre des publications (MAX_RECIPIENTS, publication inconnue)",
+      "ok": true,
+      "max_recipients": 32
+    },
+    {
+      "criterion": "CA2",
+      "check": "PublicationRegistry référence OrganizationRegistry",
+      "ok": true,
+      "reference": "0x8bEC4320b3B681d5aBdfB5806a60ABCDb44DfA3b"
+    },
+    {
+      "criterion": "CA2",
+      "check": "gouvernance du registre = compte D (US-005)",
+      "ok": true
+    },
+    {
+      "criterion": "CA1",
+      "check": "smoke test de lecture (check)",
+      "ok": true
+    },
+    {
+      "criterion": "CA4",
+      "check": "réexécution compatible : réutilisation sans transaction ni nouvel environnement",
+      "ok": true,
+      "exit": 0,
+      "transactions": 0
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : chain_id différent dans le manifeste",
+      "ok": true,
+      "exit": 3,
+      "transactions": 0
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : genesis différent (chaîne réinitialisée)",
+      "ok": true,
+      "exit": 3,
+      "transactions": 0
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : adresse sans le code attendu",
+      "ok": true,
+      "exit": 3,
+      "transactions": 0
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : build compilé différent",
+      "ok": true,
+      "exit": 3,
+      "transactions": 0
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : manifeste non conforme (clé privée ajoutée)",
+      "ok": true,
+      "exit": 3,
+      "transactions": 0
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : check sur un chain_id différent",
+      "ok": true
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : nœud dont le chain_id n'est pas celui attendu",
+      "ok": true,
+      "exit": 3
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : core.json qui déclare un substitut de test (aucune option ne l'autorise)",
+      "ok": true,
+      "exit": 2,
+      "transactions": 0
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : manifeste d'un ancien environnement avec substitut (deploy et check)",
+      "ok": true,
+      "exit": 3,
+      "transactions": 0
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : l'ancienne option --allow-mock n'existe plus",
+      "ok": true,
+      "exit": 2
+    },
+    {
+      "criterion": "CA3",
+      "check": "refus : clé du déployeur placée dans le dépôt",
+      "ok": true,
+      "exit": 2
+    },
+    {
+      "criterion": "CA4",
+      "check": "reprise d'un déploiement interrompu : seul le contrat manquant est déployé",
+      "ok": true,
+      "exit": 0,
+      "transactions": 1
+    },
+    {
+      "criterion": "CA4",
+      "check": "--reset explicite : ancien manifeste archivé, nouvel environnement",
+      "ok": true,
+      "exit": 0,
+      "transactions": 2,
+      "archived": 1
+    }
+  ],
+  "manifest_example": {
+    "manifest_format": "ztc-core-deployment/1",
+    "environment": "besu-local",
+    "status": "complete",
+    "chain": {
+      "chain_id": 20261,
+      "genesis_hash": "0x9d083e6c2def5dde3285e23695d300aefdf166e201eb2c300f60dba0e02b4a38"
+    },
+    "code_version": {
+      "build_id": "solc-0_8_39-3564d442e95913b1df55d82b78582a4da15f0277",
+      "git_commit": "a898ea4277efc25343facca00997c9c71b00870f",
+      "git_dirty": true,
+      "config_sha256": "0xb721d81ea19db90fe4ecd9e87c2949f741ea6df508967c73a86e97e23bf89af3",
+      "compiler": {
+        "solc": "0.8.39",
+        "evm_version": "london",
+        "optimizer": {
+          "enabled": true,
+          "runs": 200
+        }
+      }
+    },
+    "deployer": "0x75487E1a22d00bebb9E3601bc08C3B826F4D2D18",
+    "governance": "0x75487E1a22d00bebb9E3601bc08C3B826F4D2D18",
+    "created_at": "2026-12-09T18:42:12Z",
+    "updated_at": "2026-12-09T18:42:16Z",
+    "contracts": {
+      "OrganizationRegistry": {
+        "artifact": "src/OrganizationRegistry.sol:OrganizationRegistry",
+        "address": "0x99a0BeFB01aA8396A932466e49AB2e6C1ac006F9",
+        "runtime_code_hash": "0xad70c89de3af7a2d114f7c30b1d9b0db19aa098e86f002b4e6b1382fd411726e",
+        "deploy_tx": "0x95e45d5a032bc7c115d5fa0b954ea07aee454a125fa25f82712ac30234e336e8",
+        "block_number": 288,
+        "constructor_args": [
+          "0x75487E1a22d00bebb9E3601bc08C3B826F4D2D18"
+        ],
+        "mock": false
+      },
+      "PublicationRegistry": {
+        "artifact": "src/PublicationRegistry.sol:PublicationRegistry",
+        "address": "0x119d38Cc855adcdd675C24a61Aa5ae085CA4c2Fe",
+        "runtime_code_hash": "0x013ac06c911adadb44b09661ea77ae66196f16fe871cd05500a43e750841239d",
+        "deploy_tx": "0xa69e1d7e976bd9fba7fb4f30643dc638159e361fb44d808df7b189314a3d5b6b",
+        "block_number": 289,
+        "constructor_args": [
+          "0x99a0BeFB01aA8396A932466e49AB2e6C1ac006F9"
+        ],
+        "mock": false
+      }
+    }
+  }
+}

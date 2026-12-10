@@ -21,10 +21,14 @@ Santé (US-002) et soumission de transactions signées localement vers le regist
 4. **Raisons assainies** (≤ 200 caractères) : nom de l'erreur du contrat lu dans l'ABI du manifeste, sinon libellé générique ; jamais le message brut du nœud, l'URL RPC ou des données signées.
 5. **Clés** : uniquement des chemins dans l'environnement ; fichier refusé s'il est lisible par le groupe ou les autres (POSIX) ; une clé configurée mais absente ou invalide empêche le démarrage ; ni représentation textuelle, ni sérialisation, ni journalisation de la clé.
 
-Limites tant que les prérequis manquent :
+Commandes de publication (vrai PublicationRegistry, SCRUM-21 / US-011), signées par le compte de publication de l'organisation (`TX_KEY_FILE`) :
 
-- **publications** (`publish`, `withdraw`, `assess`) : validées puis refusées en 503 `CHAIN_UNREACHABLE` — PublicationRegistry (SCRUM-21 / US-011) n'est pas livré, et le manifeste ne contient qu'un substitut de test ;
-- **OrganizationRegistry** (SCRUM-14 / US-007) est utilisé tel que fusionné, sans modification ; le ticket est encore en revue.
+- `publish` : version 1 → `publishV1` (`previous_version` absente) ; version n > 1 → `publishNextVersion` avec `previous_version = n - 1`. Toute autre combinaison est refusée en 422 avant envoi. Le contrat vérifie l'éditeur actif, l'auteur, les destinataires actifs et l'unicité de l'empreinte (refus à la simulation → `failed`, rien n'est envoyé) ;
+- `withdraw` → `withdrawPublication` : le registre retire la publication entière, donc `version` doit être la dernière version enregistrée (409 `CONFLICT` sinon) ;
+- `assess` : **non disponible**, US-011 n'a aucune fonction d'évaluation ; refus 503 `CHAIN_UNREACHABLE` avant tout envoi ;
+- un manifeste où `PublicationRegistry` est absent ou marqué `mock` (ancien environnement de préparation) est refusé (503).
+
+**OrganizationRegistry** (SCRUM-14 / US-007) et **PublicationRegistry** (SCRUM-21 / US-011) sont utilisés tels que fusionnés, sans modification. Preuves : [US-013](../../Docs/evidence/US-013/README.md).
 
 ## Tests
 

@@ -25,10 +25,10 @@ registry-test:
 registry-demo:
 	npm --prefix contracts run demo
 
-## Déploie les contrats du socle et écrit le manifeste (US-012, préparation : substitut de PublicationRegistry)
+## Déploie les contrats du socle (OrganizationRegistry puis PublicationRegistry) et écrit le manifeste (US-012)
 ## Exemple : make deploy-core DEPLOYER_KEY_FILE=$$ZTC_SECRETS_DIR/D/private/transaction_private.hex
 deploy-core:
-	python3 tools/chain/deploy_core.py deploy --deployer-key-file "$(DEPLOYER_KEY_FILE)" --allow-mock
+	python3 tools/chain/deploy_core.py deploy --deployer-key-file "$(DEPLOYER_KEY_FILE)"
 
 ## Smoke test de lecture du manifeste (aucune clé, aucune transaction)
 deploy-check:

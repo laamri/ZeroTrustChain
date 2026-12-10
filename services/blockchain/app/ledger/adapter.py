@@ -4,7 +4,13 @@ Cycle d'une commande :
 1. validation du corps et de l'appelant (service:admin pour la gouvernance, service:sharing pour
    les publications) ; reprise idempotente par operation_id ;
 2. contrôles avant tout envoi : clé du compte présente, manifeste compatible (chain_id, genesis,
-   code), chain_id du nœud, compte de gouvernance = governance() du registre ;
+   code), chain_id du nœud, compte de gouvernance = governance() du registre ; pour les
+   publications, cohérence version / version précédente et, pour un retrait, version = dernière
+   version enregistrée ;
+   - publish / withdraw : signées par le compte de publication de l'organisation (TX_KEY_FILE)
+     sur le vrai PublicationRegistry (US-011) ; le contrat vérifie que ce compte est l'éditeur
+     actif d'une organisation et, pour une nouvelle version ou un retrait, l'auteur ;
+   - assess : refusée avant tout envoi, US-011 n'a aucune fonction d'évaluation ;
 3. sous le verrou du compte signataire : simulation (estimateGas), nonce, signature **locale**,
    envoi brut ; deux soumissions d'un même compte n'utilisent jamais le même nonce ;
 4. suivi : submitted tant qu'aucun reçu n'existe, confirmed (status 1) ou reverted (status 0).
@@ -87,9 +93,10 @@ class Ledger:
 
     def _contract(self, name: str):
         entry = self.ensure_ready()["contracts"].get(name)
-        if entry is None or entry["mock"]:
+        if entry is None or entry["mock"]:  # ancien environnement de préparation (substitut US-012)
+            log.warning("%s absent du manifeste ou substitut de test : aucun envoi", name)
             raise ProblemError("CHAIN_UNREACHABLE",
-                               "PublicationRegistry non disponible : SCRUM-21 / US-011 non livré.")
+                               f"{name} absent du manifeste ou substitut de test : redéployer le socle.")
         return self.w3.eth.contract(address=Web3.to_checksum_address(entry["address"]), abi=entry["abi"])
 
     def _require_chain_id(self) -> None:
@@ -124,9 +131,20 @@ class Ledger:
             return self._replay(existing, digest)
 
         if command.action in cmd.PUBLICATION_ACTIONS:
-            self._contract("PublicationRegistry")  # lève tant que US-011 n'est pas livré
-            raise ProblemError("CHAIN_UNREACHABLE", "Commande de publication non prise en charge.")
+            signer, call = self._prepare_publication(command)
+        else:
+            signer, call = self._prepare_governance(command)
 
+        now = utc_now()
+        task = Task(operation_id, digest, command.action, principal.role, signer.address, "pending",
+                    None, None, None, None, None, now, now)
+        try:
+            self.store.insert(task)
+        except TaskExists:  # même operation_id soumis en parallèle
+            return self._replay(self.store.get(operation_id), digest)
+        return self._send(task, signer, call)
+
+    def _prepare_governance(self, command):
         signer = self.signers["governance"]
         if signer is None:  # refus avant tout envoi : ce n'est pas l'instance de gouvernance
             raise ProblemError("ROLE_FORBIDDEN", "Aucun compte de gouvernance sur cette instance.")
@@ -140,15 +158,41 @@ class Ledger:
         method = getattr(registry.functions, cmd.ORG_ACTIONS[command.action])
         call = method(command.org_id, Web3.to_checksum_address(command.account)) if command.action == "register_org" \
             else method(command.org_id)
+        return signer, call
 
-        now = utc_now()
-        task = Task(operation_id, digest, command.action, principal.role, signer.address, "pending",
-                    None, None, None, None, None, now, now)
+    def _prepare_publication(self, command):
+        """publish / withdraw sur PublicationRegistry, signées par le compte de publication."""
+        if command.action == "assess":
+            # US-011 ne définit aucune fonction d'évaluation : rien à signer, rien n'est envoyé.
+            raise ProblemError("CHAIN_UNREACHABLE",
+                               "assess non disponible : PublicationRegistry (US-011) n'a aucune fonction "
+                               "d'évaluation ; aucun envoi.")
+        signer = self.signers["publisher"]
+        if signer is None:  # refus avant tout envoi : aucune clé de transaction de l'organisation
+            raise ProblemError("ROLE_FORBIDDEN", "Aucun compte de publication sur cette instance.")
+        if command.action == "publish":
+            cmd.check_publish_versions(command)
+        registry = self._contract("PublicationRegistry")
+        self._require_chain_id()
+        functions = registry.functions
+        if command.action == "publish":
+            recipients = list(command.recipients)
+            if command.version == 1:
+                return signer, functions.publishV1(command.publication_id, command.ciphertext_hash, recipients)
+            return signer, functions.publishNextVersion(command.publication_id, command.previous_version,
+                                                       command.ciphertext_hash, recipients)
+        # Le registre retire la publication entière : seule sa dernière version peut être citée,
+        # pour qu'un retrait demandé sur une ancienne version ne retire pas les suivantes à l'insu
+        # de l'appelant. Publication inconnue (0) : le contrat refusera à la simulation.
         try:
-            self.store.insert(task)
-        except TaskExists:  # même operation_id soumis en parallèle
-            return self._replay(self.store.get(operation_id), digest)
-        return self._send(task, signer, call)
+            latest = int(functions.latestVersion(command.publication_id).call())
+        except Exception:  # noqa: BLE001 - nœud injoignable : détail réseau non renvoyé
+            raise ProblemError("CHAIN_UNREACHABLE", "Nœud du registre injoignable.") from None
+        if latest and latest != command.version:
+            raise ProblemError("CONFLICT",
+                               f"Retrait refusé : la dernière version enregistrée est {latest}, pas {command.version} ; "
+                               "le registre retire la publication entière.")
+        return signer, functions.withdrawPublication(command.publication_id)
 
     def _replay(self, task: Task, digest: str) -> Task:
         if task.request_sha256 != digest:

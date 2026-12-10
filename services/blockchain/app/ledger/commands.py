@@ -1,8 +1,8 @@
 """Commandes acceptées par POST /internal/chain/transactions (blockchain.openapi.yaml, oneOf).
 
 Validation stricte : champs inconnus refusés, formats bytes32 / adresse / version du contrat.
-Les commandes de publication sont validées ici mais ne peuvent pas être envoyées tant que
-PublicationRegistry (SCRUM-21 / US-011) n'est pas livré.
+publish et withdraw sont envoyées au vrai PublicationRegistry (SCRUM-21 / US-011) ; assess est
+validée mais jamais envoyée : US-011 ne définit aucune fonction d'évaluation.
 """
 from __future__ import annotations
 
@@ -60,6 +60,21 @@ PUBLICATION_ACTIONS = frozenset({"publish", "withdraw", "assess"})
 # Appelant autorisé par action (en plus des x-roles de la route) : la gouvernance n'est
 # accessible qu'au service d'administration, les publications qu'au service de partage.
 ACTION_CALLERS = {**{a: "service:admin" for a in ORG_ACTIONS}, **{a: "service:sharing" for a in PUBLICATION_ACTIONS}}
+
+
+def check_publish_versions(command: Publish) -> None:
+    """Version 1 : aucune version précédente ; version n > 1 : version précédente n - 1.
+
+    Le contrat calcule lui-même le numéro (publishV1 / publishNextVersion) : une incohérence est
+    refusée ici, avant tout envoi, pour que la version confirmée soit celle demandée.
+    """
+    from ztc_auth import ProblemError
+
+    expected = None if command.version == 1 else command.version - 1
+    if command.previous_version != expected:
+        want = "absente (null)" if expected is None else str(expected)
+        raise ProblemError("VALIDATION_FAILED", "Version précédente incohérente avec la version publiée.",
+                           errors=[{"pointer": "/previous_version", "message": f"attendue : {want}"}])
 
 
 def request_hash(body: dict) -> str:

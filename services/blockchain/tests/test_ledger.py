@@ -37,6 +37,13 @@ ALREADY = "OrganizationAlreadyRegistered(bytes32)"
 SELECTOR = "0x" + keccak(text=ALREADY)[:4].hex()
 ABI = [{"type": "error", "name": "OrganizationAlreadyRegistered",
         "inputs": [{"name": "orgId", "type": "bytes32"}]}]
+NOT_AUTHOR = "NotPublicationAuthor(bytes32,address,address)"
+NOT_AUTHOR_SELECTOR = "0x" + keccak(text=NOT_AUTHOR)[:4].hex()
+PUB_ABI = [{"type": "error", "name": "NotPublicationAuthor",
+            "inputs": [{"name": "p", "type": "bytes32"}, {"name": "e", "type": "address"}, {"name": "a", "type": "address"}]}]
+PUB = "0x" + "ab" * 32
+HASH_1 = "0x" + "c1" * 32
+HASH_2 = "0x" + "c2" * 32
 
 
 def op() -> str:
@@ -45,6 +52,11 @@ def op() -> str:
 
 def register(account: str, org: str = ORG_X) -> dict:
     return {"action": "register_org", "org_id": org, "account": account}
+
+
+def publish(version: int = 1, previous=None, publication: str = PUB, ciphertext: str = HASH_1) -> dict:
+    return {"action": "publish", "publication_id": publication, "version": version, "previous_version": previous,
+            "ciphertext_hash": ciphertext, "recipients": [ORG_X]}
 
 
 # --------------------------------------------------------------------------- chaîne simulée
@@ -59,7 +71,8 @@ class FakeTxCall:
         return 60_000
 
     def build_transaction(self, params):
-        data = "0x" + keccak(text=self.fn)[:4].hex() + "".join(str(a)[2:] for a in self.args)
+        data = "0x" + keccak(text=self.fn)[:4].hex() + keccak(text=repr(self.args)).hex()
+        self.chain.functions_by_data[data] = (self.fn, self.args)
         return {**params, "to": REGISTRY, "data": data, "value": 0}
 
 
@@ -77,6 +90,9 @@ class FakeFunctions:
 
     def governance(self):
         return FakeView(self.chain.governance)
+
+    def latestVersion(self, publication_id):  # noqa: N802 - nom de la fonction du contrat
+        return FakeView(self.chain.latest.get(publication_id, 0))
 
     def __getattr__(self, name):
         return lambda *args: FakeTxCall(self.chain, name, args)
@@ -99,6 +115,8 @@ class FakeChain:
         self.sent: list[dict] = []
         self.receipts: dict[str, dict] = {}
         self.fail_send = False
+        self.latest: dict[str, int] = {}
+        self.functions_by_data: dict[str, tuple] = {}
         self.lock = threading.Lock()
 
     def contract(self, address, abi):
@@ -111,10 +129,11 @@ class FakeChain:
         if self.fail_send:
             raise ValueError("nonce too low: raw=0xdeadbeef rpc=http://user:pass@node")
         fields = rlp.decode(raw)
+        fn, args = self.functions_by_data.get("0x" + fields[5].hex(), (None, ()))
         with self.lock:
             self.sent.append({"nonce": int.from_bytes(fields[0], "big") if fields[0] else 0,
                               "from": Account.recover_transaction(raw), "raw": raw,
-                              "hash": "0x" + keccak(raw).hex()})
+                              "hash": "0x" + keccak(raw).hex(), "fn": fn, "args": args})
         return keccak(raw)
 
     def mine(self, tx_hash: str, status: int, block: int = 7) -> None:
@@ -154,15 +173,15 @@ def keys(tmp_path):
     return out
 
 
-def make_ledger(tmp_path, keys, *, governance=True, publication_mock=True):
+def make_ledger(tmp_path, keys, *, governance=True, publisher=True, publication_mock=False):
     gov = LocalSigner(keys["governance"][0], "gouvernance") if governance else None
-    pub = LocalSigner(keys["publisher"][0], "transaction")
+    pub = LocalSigner(keys["publisher"][0], "transaction") if publisher else None
     chain = FakeChain(keys["governance"][1].address)
     ledger = Ledger(w3=FakeW3(chain), manifest_file=tmp_path / "unused.json", expected_chain_id=CHAIN_ID,
                     store=TxStore(tmp_path / "ledger.sqlite3"), publisher=pub, governance=gov)
     manifest = {"contracts": {
         "OrganizationRegistry": {"address": REGISTRY, "abi": ABI, "mock": False},
-        "PublicationRegistry": {"address": "0x" + "cd" * 20, "abi": [], "mock": publication_mock}}}
+        "PublicationRegistry": {"address": "0x" + "cd" * 20, "abi": PUB_ABI, "mock": publication_mock}}}
     ledger._errors = Ledger._error_selectors(manifest)
     ledger.manifest = manifest  # compatibilité de la chaîne : couverte par ztc_chain et l'e2e Besu
     return ledger, chain
@@ -305,14 +324,157 @@ def test_appelant_non_habilite_pour_la_gouvernance(tmp_path, keys):
     assert exc.value.code == "ROLE_FORBIDDEN" and not chain.sent
 
 
-def test_publication_refusee_tant_que_us011_absent(tmp_path, keys):
+# --------------------------------------------------------------------------- publications (US-011 livré)
+def test_publication_v1_signee_par_le_compte_de_publication(tmp_path, keys):
+    ledger, chain = make_ledger(tmp_path, keys)
+    task = ledger.submit(op(), publish(), SHARING)
+    sent = chain.sent[0]
+    assert task.state == "submitted" and sent["fn"] == "publishV1"
+    assert sent["args"] == (PUB, HASH_1, [ORG_X])
+    # Signature locale par le compte de publication de l'organisation, jamais par la gouvernance.
+    assert sent["from"] == keys["publisher"][1].address == task.signer != keys["governance"][1].address
+    chain.mine(task.tx_hash, status=1)
+    assert ledger.get(task.operation_id).public()["state"] == "confirmed"
+
+
+def test_version_suivante_utilise_publish_next_version(tmp_path, keys):
+    ledger, chain = make_ledger(tmp_path, keys)
+    ledger.submit(op(), publish(2, 1, ciphertext=HASH_2), SHARING)
+    assert chain.sent[0]["fn"] == "publishNextVersion" and chain.sent[0]["args"] == (PUB, 1, HASH_2, [ORG_X])
+
+
+@pytest.mark.parametrize("version,previous", [(1, 0), (1, 1), (2, None), (3, 1), (2, 2)])
+def test_versions_incoherentes_refusees_avant_envoi(tmp_path, keys, version, previous):
     from ztc_auth import ProblemError
 
     ledger, chain = make_ledger(tmp_path, keys)
-    body = {"action": "withdraw", "publication_id": "0x" + "ab" * 32, "version": 1}
+    with pytest.raises(ProblemError) as exc:
+        ledger.submit(op(), publish(version, previous), SHARING)
+    assert exc.value.code == "VALIDATION_FAILED" and not chain.sent and ledger.store.open_tasks() == []
+
+
+def test_retrait_de_la_derniere_version(tmp_path, keys):
+    ledger, chain = make_ledger(tmp_path, keys)
+    chain.latest[PUB] = 2
+    task = ledger.submit(op(), {"action": "withdraw", "publication_id": PUB, "version": 2}, SHARING)
+    assert task.state == "submitted" and chain.sent[0]["fn"] == "withdrawPublication"
+    assert chain.sent[0]["args"] == (PUB,) and chain.sent[0]["from"] == keys["publisher"][1].address
+
+
+def test_retrait_d_une_ancienne_version_refuse_avant_envoi(tmp_path, keys):
+    from ztc_auth import ProblemError
+
+    ledger, chain = make_ledger(tmp_path, keys)
+    chain.latest[PUB] = 3
+    with pytest.raises(ProblemError) as exc:
+        ledger.submit(op(), {"action": "withdraw", "publication_id": PUB, "version": 1}, SHARING)
+    assert exc.value.code == "CONFLICT" and "3" in exc.value.detail and not chain.sent
+
+
+def test_retrait_d_une_publication_inconnue_echoue_a_la_simulation(tmp_path, keys):
+    ledger, chain = make_ledger(tmp_path, keys)
+    chain.estimate_revert = "0x12345678"
+    task = ledger.submit(op(), {"action": "withdraw", "publication_id": PUB, "version": 1}, SHARING)
+    assert task.state == "failed" and task.tx_hash is None and not chain.sent
+
+
+def test_evaluation_refusee_avant_envoi(tmp_path, keys):
+    from ztc_auth import ProblemError
+
+    ledger, chain = make_ledger(tmp_path, keys)
+    body = {"action": "assess", "publication_id": PUB, "version": 1, "verdict": "confirmed", "confidence": 80,
+            "justification_sha256": HASH_1}
     with pytest.raises(ProblemError) as exc:
         ledger.submit(op(), body, SHARING)
-    assert exc.value.code == "CHAIN_UNREACHABLE" and "US-011" in exc.value.detail and not chain.sent
+    assert exc.value.code == "CHAIN_UNREACHABLE" and "évaluation" in exc.value.detail
+    assert not chain.sent and ledger.store.open_tasks() == []
+
+
+def test_publication_sans_cle_de_publication_refusee(tmp_path, keys):
+    from ztc_auth import ProblemError
+
+    ledger, chain = make_ledger(tmp_path, keys, publisher=False)
+    with pytest.raises(ProblemError) as exc:
+        ledger.submit(op(), publish(), SHARING)
+    assert exc.value.code == "ROLE_FORBIDDEN" and not chain.sent
+
+
+def test_publication_demandee_par_l_administration_refusee(tmp_path, keys):
+    from ztc_auth import ProblemError
+
+    ledger, chain = make_ledger(tmp_path, keys)
+    with pytest.raises(ProblemError) as exc:
+        ledger.submit(op(), publish(), ADMIN)
+    assert exc.value.code == "ROLE_FORBIDDEN" and not chain.sent
+
+
+def test_publication_mauvais_chain_id_refusee(tmp_path, keys):
+    from ztc_auth import ProblemError
+
+    ledger, chain = make_ledger(tmp_path, keys)
+    chain.chain_id = 1337
+    with pytest.raises(ProblemError) as exc:
+        ledger.submit(op(), publish(), SHARING)
+    assert exc.value.code == "CHAIN_UNREACHABLE" and not chain.sent
+
+
+def test_manifeste_avec_substitut_de_test_refuse(tmp_path, keys):
+    from ztc_auth import ProblemError
+
+    ledger, chain = make_ledger(tmp_path, keys, publication_mock=True)
+    with pytest.raises(ProblemError) as exc:
+        ledger.submit(op(), publish(), SHARING)
+    assert exc.value.code == "CHAIN_UNREACHABLE" and "substitut" in exc.value.detail and not chain.sent
+
+
+def test_publications_concurrentes_nonces_distincts(tmp_path, keys):
+    ledger, chain = make_ledger(tmp_path, keys)
+    errors = []
+
+    def worker(i):
+        try:
+            ledger.submit(op(), publish(publication="0x" + f"{i + 1:064x}"), SHARING)
+        except Exception as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    threads = [threading.Thread(target=worker, args=(i,)) for i in range(10)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert not errors
+    assert sorted(s["nonce"] for s in chain.sent) == list(range(10))
+    assert {s["from"] for s in chain.sent} == {keys["publisher"][1].address}
+
+
+def test_gouvernance_et_publication_ont_des_nonces_independants(tmp_path, keys):
+    ledger, chain = make_ledger(tmp_path, keys)
+    ledger.submit(op(), register(keys["publisher"][1].address), ADMIN)
+    ledger.submit(op(), publish(), SHARING)
+    by_account = {(s["from"], s["nonce"]) for s in chain.sent}
+    assert by_account == {(keys["governance"][1].address, 0), (keys["publisher"][1].address, 0)}
+
+
+def test_publication_revertee_jamais_confirmee(tmp_path, keys):
+    ledger, chain = make_ledger(tmp_path, keys)
+    chain.call = lambda tx, block: (_ for _ in ()).throw(ContractCustomError(NOT_AUTHOR_SELECTOR, data=NOT_AUTHOR_SELECTOR))
+    task = ledger.submit(op(), publish(2, 1), SHARING)
+    chain.mine(task.tx_hash, status=0, block=11)
+    public = ledger.get(task.operation_id).public()
+    assert public["state"] == "reverted" and "confirmed_at" not in public
+    assert public["revert_reason"] == "revert : NotPublicationAuthor"
+
+
+def test_publication_cle_jamais_exposee(tmp_path, keys, caplog):
+    with caplog.at_level(logging.DEBUG):
+        ledger, chain = make_ledger(tmp_path, keys)
+        task = ledger.submit(op(), publish(), SHARING)
+        chain.mine(task.tx_hash, status=1)
+        public = ledger.get(task.operation_id).public()
+    exposed = caplog.text + json.dumps(public) + repr(ledger.signers["publisher"])
+    exposed += (tmp_path / "ledger.sqlite3").read_bytes().decode("latin-1")
+    for secret in secrets_of(keys):
+        assert secret not in exposed.lower()
 
 
 @pytest.mark.parametrize("body", [
@@ -434,6 +596,19 @@ def test_http_refus_sans_jeton_ou_appelant_inconnu(http, keys):
     forged = who["admin"].raw_token("blockchain", key=who["sharing"].key)
     assert post(client, {"Authorization": f"Bearer {forged}"}, body).status_code == 401
     assert not chain.sent
+
+
+def test_http_partage_publie(http, keys):
+    client, chain, who = http
+    r = post(client, who["sharing"].headers("blockchain"), publish())
+    assert r.status_code == 202 and r.json()["state"] == "submitted", r.text
+    assert chain.sent[0]["fn"] == "publishV1" and chain.sent[0]["from"] == keys["publisher"][1].address
+
+
+def test_http_publication_incoherente_422(http, keys):
+    client, chain, who = http
+    r = post(client, who["sharing"].headers("blockchain"), publish(2, None))
+    assert r.status_code == 422 and r.json()["code"] == "VALIDATION_FAILED" and not chain.sent
 
 
 def test_http_appelant_autorise_mais_non_habilite(http, keys):

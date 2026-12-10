@@ -1,0 +1,289 @@
+{
+  "story": "US-013",
+  "generated_at": "2026-12-09T18:56:06Z",
+  "rpc": "http://127.0.0.1:8545",
+  "chain_id": 20261,
+  "accounts": {
+    "governance_D": "0x75487E1a22d00bebb9E3601bc08C3B826F4D2D18",
+    "publisher_A": "0x56de88D52abB0676De939EAcc9750Aba1F842efe",
+    "publisher_B": "0xC30F576465F6532ea0978B3071e75afAeecFCAd7"
+  },
+  "note": "Aucune clé ni chemin de secret ; adresses publiques uniquement. Application lancée en processus (pile ASGI réelle) contre le nœud Besu réel. Socle réel : OrganizationRegistry (US-007) et PublicationRegistry (US-011).",
+  "passed": 28,
+  "total": 28,
+  "results": [
+    {
+      "criterion": "CA1",
+      "check": "commande signée par D (gouvernance) confirmée avec D comme auteur",
+      "ok": true,
+      "status": "réel",
+      "http": 202,
+      "state": "confirmed",
+      "tx_hash": "0xb7a15a82dc88aecad0c5d4bd84807b2aef2ac69dc88e4fe62f3d4b190d284682",
+      "tx_from": "0x75487E1a22d00bebb9E3601bc08C3B826F4D2D18",
+      "block": 650,
+      "registered_publisher": "0x56de88D52abB0676De939EAcc9750Aba1F842efe"
+    },
+    {
+      "criterion": "CA1",
+      "check": "signature locale : le nœud ne détient aucun compte, la transaction brute est signée par le service",
+      "ok": true,
+      "status": "réel",
+      "node_accounts": 0
+    },
+    {
+      "criterion": "CA1",
+      "check": "publish signée par A (instance A, service:sharing) confirmée avec l'adresse de A comme auteur",
+      "ok": true,
+      "status": "réel",
+      "http": 202,
+      "state": "confirmed",
+      "tx_hash": "0x80b39e558d4b83aa5c599ffb450abf521096e1ed6668b574d016426d1f240301",
+      "tx_from": "0x56de88D52abB0676De939EAcc9750Aba1F842efe",
+      "author_account": "0x56de88D52abB0676De939EAcc9750Aba1F842efe",
+      "author_org_is_a": true,
+      "block": 652
+    },
+    {
+      "criterion": "CA3",
+      "check": "publish : réponse immédiate submitted, jamais confirmée avant le reçu",
+      "ok": true,
+      "status": "réel",
+      "immediate": "submitted"
+    },
+    {
+      "criterion": "CA1",
+      "check": "version suivante (publishNextVersion) confirmée, chaînée à la version 1",
+      "ok": true,
+      "status": "réel",
+      "state": "confirmed",
+      "latest": 2
+    },
+    {
+      "criterion": "CA2",
+      "check": "5 publications concurrentes signées par A : nonces distincts et consécutifs, toutes confirmées",
+      "ok": true,
+      "status": "réel",
+      "nonces": [
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "states": [
+        "confirmed"
+      ]
+    },
+    {
+      "criterion": "CA3",
+      "check": "même publication v1 envoyée deux fois en parallèle : une confirmée, l'autre jamais confirmée",
+      "ok": true,
+      "status": "réel",
+      "states": [
+        "confirmed",
+        "reverted"
+      ],
+      "reason": "revert : PublicationAlreadyExists",
+      "on_chain_revert": true
+    },
+    {
+      "criterion": "CA3",
+      "check": "publication : reçu de statut 0 lu sur la chaîne → reverted",
+      "ok": true,
+      "status": "réel",
+      "block": 655
+    },
+    {
+      "criterion": "CA3",
+      "check": "publication déjà existante détectée à la simulation : failed, aucune transaction",
+      "ok": true,
+      "status": "réel",
+      "state": "failed",
+      "reason": "revert : PublicationAlreadyExists"
+    },
+    {
+      "criterion": "CA4",
+      "check": "retrait d'une ancienne version (1 alors que 2 existe) : 409 avant envoi",
+      "ok": true,
+      "status": "réel",
+      "http": 409
+    },
+    {
+      "criterion": "CA1",
+      "check": "withdraw signée par A confirmée : publication retirée, preuves conservées",
+      "ok": true,
+      "status": "réel",
+      "state": "confirmed",
+      "registry_status": 2
+    },
+    {
+      "criterion": "CA4",
+      "check": "assess refusée explicitement avant envoi (fonction absente d'US-011)",
+      "ok": true,
+      "status": "réel",
+      "http": 503
+    },
+    {
+      "criterion": "CA4",
+      "check": "publication : appelant non habilité, inconnu, sans jeton ou commande incohérente → refus avant envoi",
+      "ok": true,
+      "status": "réel",
+      "codes": {
+        "administration_non_habilitee": 403,
+        "appelant_non_autorise": 401,
+        "sans_jeton": 401,
+        "versions_incoherentes": 422
+      },
+      "transactions": 0
+    },
+    {
+      "criterion": "CA4",
+      "check": "compte de B (membre actif, non auteur) : nouvelle version de la publication de A refusée à la simulation",
+      "ok": true,
+      "status": "réel",
+      "state": "failed",
+      "reason": "revert : NotPublicationAuthor",
+      "transactions": 0
+    },
+    {
+      "criterion": "CA4",
+      "check": "instance A sans clé de transaction : publication refusée avant envoi",
+      "ok": true,
+      "status": "réel",
+      "http": 403
+    },
+    {
+      "criterion": "CA4",
+      "check": "publication avec chain_id attendu ≠ chaîne (1337 vs 20261) : refus avant envoi",
+      "ok": true,
+      "status": "réel",
+      "http": 503
+    },
+    {
+      "criterion": "CA3",
+      "check": "réponse immédiate : état submitted, sans date de confirmation",
+      "ok": true,
+      "status": "réel",
+      "immediate": "submitted",
+      "second_read": "submitted"
+    },
+    {
+      "criterion": "CA2",
+      "check": "6 commandes concurrentes : nonces distincts et consécutifs, toutes confirmées",
+      "ok": true,
+      "status": "réel",
+      "nonces": [
+        34,
+        35,
+        36,
+        37,
+        38,
+        39
+      ],
+      "states": [
+        "confirmed"
+      ]
+    },
+    {
+      "criterion": "CA3",
+      "check": "même organisation enregistrée deux fois en parallèle : une confirmée, l'autre jamais confirmée",
+      "ok": true,
+      "status": "réel",
+      "states": [
+        "confirmed",
+        "reverted"
+      ],
+      "reason": "revert : OrganizationAlreadyRegistered",
+      "transactions": 2,
+      "on_chain_revert": true
+    },
+    {
+      "criterion": "CA3",
+      "check": "reçu de statut 0 lu sur la chaîne → reverted",
+      "ok": true,
+      "status": "réel",
+      "block": 659
+    },
+    {
+      "criterion": "CA3",
+      "check": "revert détecté à la simulation : failed, aucune transaction envoyée",
+      "ok": true,
+      "status": "réel",
+      "state": "failed",
+      "reason": "revert : OrganizationAlreadyRegistered",
+      "transactions": 0
+    },
+    {
+      "criterion": "CA2",
+      "check": "reprise avec le même operation_id : une seule transaction ; corps différent → 409",
+      "ok": true,
+      "status": "réel",
+      "transactions": 1,
+      "conflict": 409
+    },
+    {
+      "criterion": "CA4",
+      "check": "appelant absent, inconnu, falsifié ou non habilité : refus avant envoi",
+      "ok": true,
+      "status": "réel",
+      "codes": {
+        "sans_jeton": 401,
+        "appelant_non_autorise": 401,
+        "service_non_habilite": 403,
+        "jeton_falsifie": 401
+      },
+      "transactions": 0
+    },
+    {
+      "criterion": "CA4",
+      "check": "instance sans clé de gouvernance : refus avant envoi",
+      "ok": true,
+      "status": "réel",
+      "http": 403,
+      "code": "ROLE_FORBIDDEN"
+    },
+    {
+      "criterion": "CA4",
+      "check": "chemin de clé configuré mais fichier absent : le service refuse de démarrer",
+      "ok": true,
+      "status": "réel",
+      "message": "clé gouvernance absente ou illisible"
+    },
+    {
+      "criterion": "CA4",
+      "check": "chain_id attendu ≠ chaîne (1337 vs 20261) : refus avant envoi",
+      "ok": true,
+      "status": "réel",
+      "http": 503,
+      "detail": "Chaîne incompatible avec le manifeste de déploiement."
+    },
+    {
+      "criterion": "CA4",
+      "check": "manifeste d'une autre chaîne (genesis différent) : refus avant envoi",
+      "ok": true,
+      "status": "réel",
+      "http": 503,
+      "detail": "Chaîne incompatible avec le manifeste de déploiement."
+    },
+    {
+      "criterion": "CA4",
+      "check": "aucune clé privée dans les réponses, les journaux ou le rapport",
+      "ok": true,
+      "status": "réel",
+      "scanned_chars": 37572
+    }
+  ],
+  "blocked": [
+    {
+      "criterion": "commandes",
+      "check": "assess : aucune fonction d'évaluation dans PublicationRegistry (US-011)",
+      "status": "bloqué",
+      "observed": {
+        "http": 503,
+        "code": "CHAIN_UNREACHABLE",
+        "transactions": 0
+      }
+    }
+  ]
+}

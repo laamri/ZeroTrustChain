@@ -49,6 +49,7 @@ python tools/chain/deploy_core.py check
 | Manifeste compatible et complet | Réutilisé, **aucune transaction**, lectures de contrôle. |
 | Manifeste compatible et partiel | Reprise : seuls les contrats manquants sont déployés. |
 | Chain_id ou genesis différent, code absent ou différent aux adresses, autre build, `core.json` modifié, autre gouvernance, manifeste non conforme | **Refus explicite**, code 3, aucune transaction. |
+| Manifeste d'un ancien environnement contenant le substitut de test | **Refus explicite**, code 3 (`deploy` et `check`) : `--reset` l'archive. |
 | `--reset` | Seule façon de créer un autre environnement quand un manifeste existe. |
 
 Codes de sortie : 0 succès, 2 configuration, 3 incompatibilité, 4 transaction échouée, 5 nœud injoignable.
@@ -56,11 +57,11 @@ Codes de sortie : 0 succès, 2 configuration, 3 incompatibilité, 4 transaction 
 ## Tests
 
 ```powershell
-python -m pytest -q libs/ztc_chain/tests
+python -m pytest -q tools/chain/tests libs/ztc_chain/tests
 ```
 
 ```powershell
 python scripts/e2e_deploy_core.py --secrets-dir $env:ZTC_SECRETS_DIR --report Docs/evidence/US-012/e2e-deploy-core.json
 ```
 
-Les tests de `libs/ztc_chain` utilisent une chaîne simulée. Le scénario `e2e_deploy_core.py` lance la vraie commande contre le réseau Besu QBFT. Le manifeste d'un ancien déploiement avec le substitut mock est incompatible avec le nouveau build et `core.json` ; utiliser `--reset` uniquement si l'on décide explicitement de remplacer cet environnement local.
+Les tests de `tools/chain/tests` (refus sans nœud : substitut de test, ancien manifeste, option `--allow-mock` supprimée) et de `libs/ztc_chain` utilisent une chaîne simulée. Le scénario `e2e_deploy_core.py` lance la vraie commande contre le réseau Besu QBFT. Le manifeste d'un ancien déploiement avec le substitut mock est incompatible avec le nouveau build et `core.json` ; utiliser `--reset` uniquement si l'on décide explicitement de remplacer cet environnement local.
