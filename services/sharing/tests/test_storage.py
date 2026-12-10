@@ -206,7 +206,7 @@ def test_aucune_route_ne_sert_les_paquets(monkeypatch, tmp_path):
     from app import exchange
     assert paths <= {exchange.PACKAGE_PATH, exchange.ENVELOPE_PATH, main.HEALTH_PATH, main.DRAFTS_PATH, main.DRAFT_PATH, main.PREVIEW_PATH, main.PUBLISH_PATH,
                      main.DIRECTORY_PATH, main.KEY_PATH, main.CATALOG_PATH, main.CATALOG_ENTRY_PATH,
-                     main.RECEPTIONS_PATH, main.RECEPTION_PATH, main.RECEPTION_PREVIEW_PATH,
+                     main.RECEPTIONS_PATH, main.RECEPTION_PATH, main.RECEPTION_PREVIEW_PATH, main.RECEPTION_IMPORT_PATH,
                      "/api/v1/sharing/directory/encryption-key",
                      "/api/v1/sharing/directory/organizations/{org_id}/encryption-keys/{kid}"}, paths  # aucune route de fichier ni de téléchargement
     with TestClient(app) as client:

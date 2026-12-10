@@ -353,6 +353,6 @@ def test_cle_d_idempotence_obligatoire_et_reference_inconnue(app, client):
     assert read(app, client, f"{main.RECEPTIONS_PATH}/pas-un-uuid/preview").status_code == 404
 
 
-def test_import_automatique_s_arrete_a_verified(app, client):
+def test_import_automatique_sans_cti_s_arrete_a_verified(app, client):
     offer(app)
     assert start(app, client, auto_import=True).json()["state"] == "verified"

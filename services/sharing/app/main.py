@@ -41,6 +41,7 @@ CATALOG_ENTRY_PATH = CATALOG_PATH + "/{publication_id}/versions/{version}"
 RECEPTIONS_PATH = "/api/v1/sharing/receptions"
 RECEPTION_PATH = RECEPTIONS_PATH + "/{import_id}"
 RECEPTION_PREVIEW_PATH = RECEPTION_PATH + "/preview"
+RECEPTION_IMPORT_PATH = RECEPTION_PATH + "/import"
 # Jeton aud=ztc:admin émis par la passerelle pour declareOwnEncryptionKey uniquement (US-020).
 DELEGATION_HEADER = "X-ZTC-Admin-Delegation"
 
@@ -110,7 +111,7 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         directory=_Late(app, "directory"),
         client=ExchangeClient(lambda: app.state.directory.request_signer(), transport=exchange_transport,
                               ca_file=os.environ.get("EXCHANGE_CA_FILE", "").strip() or None),
-        keyring=keyring or keyring_from_env(settings.org_id))
+        keyring=keyring or keyring_from_env(settings.org_id), cti=lambda: app.state.cti)
     app.state.exchange = ExchangeService(org_id=settings.org_id, store=app.state.packet_store,
                                          chain=_Late(app, "chain"))
     install_exchange_auth(app, ExchangeAuthenticator(
@@ -353,6 +354,16 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
                               principal: Principal = Depends(current_principal)) -> dict:
         response.headers["Cache-Control"] = "no-store"
         return app.state.receiver.preview(import_id)
+
+    @app.post(RECEPTION_IMPORT_PATH)
+    def confirm_import(import_id: str, response: Response, principal: Principal = Depends(current_principal),
+                       idempotency_key: str | None = Header(default=None, alias="Idempotency-Key")) -> dict:
+        view, replayed = app.state.receiver.confirm_import(principal, import_id, idempotency_key)
+        response.headers["Idempotency-Replayed"] = "true" if replayed else "false"
+        response.headers["Cache-Control"] = "no-store"
+        if schemas.errors("import.schema.json", view):
+            raise ProblemError("INTERNAL", "Tâche d'import non conforme au contrat.")
+        return view
 
     # ------------------------------------------------------------ échange producteur (US-029)
     @app.get(exchange_api.PACKAGE_PATH)

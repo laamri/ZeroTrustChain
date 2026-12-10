@@ -83,3 +83,8 @@ python -m pytest -q
 ```
 
 Les tests de diagnostic remplacent le client PyMISP par un faux client. La validation sur une instance MISP réelle reste une étape d'acceptation distincte.
+
+## US-032 — Écriture d'un import reçu
+`POST /internal/cti/misp-imports` (service:sharing) crée un événement local (diffusion organisation, non publié) dont
+l'UUID est déterminé par (organisation, producteur, publication, version) : idempotent et repris après panne.
+Provenance en étiquettes `ztc:*` (source, publication, version, empreinte, restrictions d'origine).
