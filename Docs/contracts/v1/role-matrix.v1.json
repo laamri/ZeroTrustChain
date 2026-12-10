@@ -149,6 +149,15 @@
       ]
     },
     {
+      "operation_id": "listIndexedPublications",
+      "service": "blockchain",
+      "method": "GET",
+      "path": "/internal/chain/index/publications",
+      "roles": [
+        "service:sharing"
+      ]
+    },
+    {
       "operation_id": "submitTransaction",
       "service": "blockchain",
       "method": "POST",
@@ -377,6 +386,17 @@
       "service": "sharing",
       "method": "GET",
       "path": "/api/v1/sharing/catalog",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "getCatalogEntry",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/catalog/{publication_id}/versions/{version}",
       "roles": [
         "reader",
         "contributor",

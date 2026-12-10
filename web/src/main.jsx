@@ -30,6 +30,9 @@ import {
 import {
   DIRECTORY_PATH, KEY_PATH, canPublish, describeKeyProblem, groupFingerprint, keyStateLabel, sortDirectory,
 } from './encryptionKey.js';
+import {
+  STATUS_LABELS as CATALOG_STATUS, catalogUrl, confirmedAt, describeCatalogProblem, entryUrl, producersOf, shortRef,
+} from './catalog.js';
 
 // ------------------------------------------------------------------ organisation courante
 // Une organisation = un nom d'hôte (org-a.localhost, org-b.localhost, org-d.localhost).
@@ -1500,6 +1503,140 @@ function DirectoryPanel({ refresh = 0 }) {
   );
 }
 
+// ------------------------------------------------------------------ catalogue (US-030)
+async function problemCode(res) {
+  try { return (await res.json()).code; } catch { return undefined; }
+}
+
+function CatalogEntry({ item, onClose }) {
+  const ref = item.publication;
+  const [entry, setEntry] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    setEntry(null);
+    setError(null);
+    api(entryUrl(ref.publication_id, ref.version))
+      .then(async (res) => (res.status === 200 ? setEntry(await res.json())
+        : setError(describeCatalogProblem(res.status, await problemCode(res)))))
+      .catch(() => setError('Passerelle injoignable.'));
+  }, [ref.publication_id, ref.version]);
+
+  const pubn = entry?.publication;
+  return (
+    <div className="detail" data-testid="catalog-entry">
+      <h3>Fiche de publication</h3>
+      {error && <p className="error" role="alert">{error}</p>}
+      {pubn && (
+        <dl className="kv">
+          <dt>Publication</dt><dd><code>{pubn.publication_id}</code></dd>
+          <dt>Version</dt><dd>{pubn.version}{pubn.previous_version ? ` (remplace la v${pubn.previous_version})` : ''}</dd>
+          <dt>Producteur</dt>
+          <dd>
+            {entry.producer.display_name ?? <code>{shortRef(entry.producer.org_id)}</code>}
+            {!entry.producer.available && <span className="note small"> — annuaire indisponible</span>}
+          </dd>
+          <dt>Statut</dt><dd>{CATALOG_STATUS[pubn.status] ?? pubn.status}</dd>
+          <dt>Confirmée le</dt><dd>{confirmedAt(pubn)}</dd>
+          <dt>Empreinte du paquet</dt><dd><code className="small">{pubn.ciphertext_hash}</code></dd>
+          <dt>Preuve</dt><dd><code className="small">{pubn.tx.tx_hash}</code> (bloc {pubn.tx.block_number})</dd>
+        </dl>
+      )}
+      <p className="note small">
+        Métadonnées du registre uniquement. Le contenu ne sera obtenu qu’auprès du producteur, par l’échange autorisé.
+      </p>
+      <button type="button" onClick={onClose}>Fermer</button>
+    </div>
+  );
+}
+
+function CatalogPanel() {
+  const [filters, setFilters] = useState({ producer: '', status: '' });
+  const [pages, setPages] = useState([null]); // curseurs des pages visitées
+  const [page, setPage] = useState(null);
+  const [error, setError] = useState(null);
+  const [open, setOpen] = useState(null);
+  const [producers, setProducers] = useState([]);
+  const cursor = pages[pages.length - 1];
+
+  useEffect(() => {
+    setError(null);
+    api(catalogUrl({ ...filters, cursor }))
+      .then(async (res) => {
+        if (res.status !== 200) {
+          setPage(null);
+          return setError(describeCatalogProblem(res.status, await problemCode(res)));
+        }
+        const body = await res.json();
+        setPage(body);
+        setProducers((known) => [...new Set([...known, ...producersOf(body.items)])].sort());
+      })
+      .catch(() => setError('Passerelle injoignable.'));
+  }, [filters, cursor]);
+
+  const change = (name) => (event) => {
+    setFilters((current) => ({ ...current, [name]: event.target.value }));
+    setPages([null]);
+    setOpen(null);
+  };
+
+  return (
+    <section className="panel" data-testid="catalog">
+      <h2>Catalogue des publications reçues</h2>
+      <p className="note small">
+        Publications dont votre organisation est destinataire, vérifiées dans le registre à chaque affichage.
+      </p>
+      <div className="filters">
+        <label>Producteur{' '}
+          <select value={filters.producer} onChange={change('producer')}>
+            <option value="">Tous</option>
+            {producers.map((org) => <option key={org} value={org}>{shortRef(org)}</option>)}
+          </select>
+        </label>
+        <label>Statut{' '}
+          <select value={filters.status} onChange={change('status')}>
+            <option value="">Tous</option>
+            {Object.entries(CATALOG_STATUS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      {page?.degraded && (
+        <p className="warning" role="status">
+          Registre partiellement indisponible : la liste peut être incomplète. Aucune donnée ancienne n’est affichée.
+        </p>
+      )}
+      {page && page.items.length === 0 && <p className="note">Aucune publication accessible pour ces critères.</p>}
+      {page && page.items.length > 0 && (
+        <ul className="status users" data-testid="catalog-list">
+          {page.items.map((item) => {
+            const p = item.publication;
+            return (
+              <li key={`${p.publication_id}/${p.version}`}>
+                <span>
+                  <strong><code title={p.publication_id}>{shortRef(p.publication_id)}</code> v{p.version}</strong>
+                  <span className="note small"> · producteur <code title={p.author_org_id}>{shortRef(p.author_org_id)}</code>
+                    {' '}· {confirmedAt(p)} · {CATALOG_STATUS[p.status] ?? p.status}</span>
+                </span>
+                <button type="button" onClick={() => setOpen(item)}>Ouvrir la fiche</button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="pager">
+        <button type="button" disabled={pages.length < 2} onClick={() => setPages((list) => list.slice(0, -1))}>
+          Page précédente
+        </button>
+        <button type="button" disabled={!page?.next_cursor} onClick={() => setPages((list) => [...list, page.next_cursor])}>
+          Page suivante
+        </button>
+      </div>
+      {open && <CatalogEntry item={open} onClose={() => setOpen(null)} />}
+    </section>
+  );
+}
+
 function App() {
   const org = hostOrg();
   const [keyPublished, setKeyPublished] = useState(0); // recharge l'annuaire après publication (US-020)
@@ -1531,6 +1668,7 @@ function App() {
       {org && session && can(session.role, 'listEvents') && <EventsBrowser refresh={created} canEnrich={can(session.role, 'enrichEvent')} canShare={can(session.role, 'createDraft')} />}
       {org && session && can(session.role, 'getOwnEncryptionKey') && <EncryptionKeyPanel onPublished={() => setKeyPublished((n) => n + 1)} />}
       {org && session && can(session.role, 'listSharingDirectory') && <DirectoryPanel refresh={keyPublished} />}
+      {org && session && can(session.role, 'listCatalog') && <CatalogPanel />}
       {org && session && can(session.role, 'listMembershipRequests') && <MembershipQueue />}
       <StatusPanel />
     </main>

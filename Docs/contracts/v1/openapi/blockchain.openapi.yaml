@@ -369,6 +369,91 @@ paths:
         required: true
         schema:
           $ref: ../schemas/common.schema.json#/$defs/OperationId
+  /internal/chain/index/publications:
+    get:
+      operationId: listIndexedPublications
+      summary: Versions indexées destinées à une organisation (US-030)
+      description: Références candidates lues dans l'index local des événements confirmés (US-027) - versions dont
+        `recipient` figure dans la liste publiée ou dans une mise à jour de destinataires. Ce n'est PAS la preuve
+        des droits courants - l'appelant relit chaque version avec getProof avant de l'afficher. `index.degraded`
+        signale un index en retard (registre injoignable) - la liste peut être incomplète.
+      x-roles:
+      - service:sharing
+      parameters:
+      - name: recipient
+        in: query
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/OrgId
+      responses:
+        '200':
+          description: Références candidates, plus récentes d'abord
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - items
+                - index
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                      - publication_id
+                      - version
+                      - author_org_id
+                      - block_number
+                      properties:
+                        publication_id:
+                          $ref: ../schemas/common.schema.json#/$defs/PublicationId
+                        version:
+                          $ref: ../schemas/common.schema.json#/$defs/Version
+                        author_org_id:
+                          $ref: ../schemas/common.schema.json#/$defs/OrgId
+                        block_number:
+                          type: integer
+                          minimum: 0
+                  index:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - degraded
+                    - checkpoint
+                    properties:
+                      degraded:
+                        type: boolean
+                      checkpoint:
+                        type:
+                        - integer
+                        - 'null'
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '503':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
   /internal/chain/health:
     get:
       operationId: chainHealth

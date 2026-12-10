@@ -374,10 +374,41 @@ paths:
     get:
       operationId: listCatalog
       summary: Publications accessibles à mon organisation
+      description: 'US-030. Candidats lus dans l''index du registre (US-027) pour l''organisation du jeton
+        (jamais un paramètre), puis chaque version relue dans le registre (getProof) : seules les versions dont
+        l''organisation est destinataire COURANTE sont rendues. Aucune donnée n''est servie depuis un cache. Les
+        filtres et la pagination ne portent que sur cet ensemble. Métadonnées du registre uniquement : le contenu
+        ne vient que de l''API d''échange (US-029). `degraded` : index en retard ou version illisible, liste
+        possiblement incomplète. Le registre lui-même reste lisible par tous les nœuds (voir sharing/README).'
       x-roles:
       - reader
       - contributor
       - org_admin
+      parameters:
+      - name: producer
+        in: query
+        required: false
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/OrgId
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/OnchainStatus
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^[0-9]{1,6}$
       responses:
         '200':
           description: Catalogue
@@ -402,6 +433,12 @@ paths:
                           oneOf:
                           - $ref: ../schemas/common.schema.json#/$defs/ImportState
                           - type: 'null'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                  degraded:
+                    type: boolean
         '401':
           description: Erreur (RFC 9457)
           content:
@@ -409,6 +446,90 @@ paths:
               schema:
                 $ref: ../schemas/error.schema.json
         '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '503':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+  /api/v1/sharing/catalog/{publication_id}/versions/{version}:
+    get:
+      operationId: getCatalogEntry
+      summary: Fiche d'une publication accessible à mon organisation
+      description: 'US-030. Relue dans le registre à chaque appel ; 404 si l''organisation n''est pas destinataire
+        courante (même réponse qu''une publication inexistante). Le nom du producteur vient de l''annuaire ;
+        `producer.available` vaut false si l''annuaire est injoignable.'
+      x-roles:
+      - reader
+      - contributor
+      - org_admin
+      parameters:
+      - name: publication_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/PublicationId
+      - name: version
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/Version
+      responses:
+        '200':
+          description: Fiche
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - publication
+                - import_state
+                - producer
+                properties:
+                  publication:
+                    $ref: ../schemas/publication.schema.json
+                  import_state:
+                    oneOf:
+                    - $ref: ../schemas/common.schema.json#/$defs/ImportState
+                    - type: 'null'
+                  producer:
+                    type: object
+                    required:
+                    - org_id
+                    - available
+                    properties:
+                      org_id:
+                        $ref: ../schemas/common.schema.json#/$defs/OrgId
+                      display_name:
+                        type:
+                        - string
+                        - 'null'
+                      available:
+                        type: boolean
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
           description: Erreur (RFC 9457)
           content:
             application/problem+json:

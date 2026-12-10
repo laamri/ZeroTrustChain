@@ -107,3 +107,11 @@ et la seule enveloppe du demandeur. Chaque requête est signée (US-028 : Ed2551
 (auteur, destinataires courants, version non retirée) et l'empreinte du paquet sont relus avant toute transmission.
 Variables : `CHAIN_URL` (lectures du registre via le service blockchain), `CHAIN_ID` (défaut 20261), annuaire
 (`DIRECTORY_URL`…) pour les clés de signature. Nonces : `DATA_DIR/exchange-nonces.sqlite3`. À exposer derrière TLS (US-048).
+
+## US-030 — Catalogue des publications reçues
+`GET /api/v1/sharing/catalog` (filtres `producer`, `status`, pagination `limit`/`cursor`) et
+`GET /api/v1/sharing/catalog/{id}/versions/{v}` (fiche). Candidats lus dans l'index du service blockchain
+(`/internal/chain/index/publications`, US-027) pour l'organisation du jeton, puis chaque version relue dans le registre :
+seules les versions dont l'organisation est destinataire courante sont affichées, sans cache. Ce filtrage est applicatif :
+les métadonnées on-chain restent lisibles par les opérateurs de nœuds (voir `Docs/evidence/US-030/README.md`).
+

@@ -20,6 +20,7 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | blockchain | GET | `/api/v1/chain/proofs/{publication_id}/history` | — | ✅ | ✅ | ✅ |  |
 | blockchain | GET | `/api/v1/chain/proofs/{publication_id}/versions/{version}` | — | ✅ | ✅ | ✅ | service:sharing |
 | blockchain | GET | `/internal/chain/health` | — | — | — | — | service:* |
+| blockchain | GET | `/internal/chain/index/publications` | — | — | — | — | service:sharing |
 | blockchain | POST | `/internal/chain/transactions` | — | — | — | — | service:sharing, service:admin |
 | blockchain | GET | `/internal/chain/transactions/{operation_id}` | — | — | — | — | service:sharing, service:admin |
 | cti | GET | `/api/v1/cti/attack-techniques` | — | ✅ | ✅ | ✅ |  |
@@ -44,6 +45,7 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | gateway | GET | `/internal/gateway/health` | — | — | — | — | service:* |
 | sharing | POST | `/api/v1/sharing/assessments` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/api/v1/sharing/catalog` | — | ✅ | ✅ | ✅ |  |
+| sharing | GET | `/api/v1/sharing/catalog/{publication_id}/versions/{version}` | — | ✅ | ✅ | ✅ |  |
 | sharing | GET | `/api/v1/sharing/directory` | — | ✅ | ✅ | ✅ |  |
 | sharing | GET | `/api/v1/sharing/directory/encryption-key` | — | ✅ | — | — |  |
 | sharing | POST | `/api/v1/sharing/directory/encryption-key` | — | ✅ | — | — |  |

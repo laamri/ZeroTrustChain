@@ -80,6 +80,10 @@ class ChainReader:
     def proof(self, publication_id: str, version: int) -> dict:
         return self._get(f"/api/v1/chain/proofs/{publication_id}/versions/{version}")
 
+    def candidates(self, recipient: str) -> dict:
+        """US-030 : références candidates de l'index (listIndexedPublications) ; droits à relire avec proof()."""
+        return self._get(f"/internal/chain/index/publications?recipient={recipient}")
+
 
 class UnconfiguredChain:
     def status(self, org_id: str) -> str:
@@ -87,6 +91,9 @@ class UnconfiguredChain:
 
     def proof(self, publication_id: str, version: int) -> dict:
         raise ProblemError("CHAIN_UNREACHABLE", "Registre non configuré : transmission refusée.")
+
+    def candidates(self, recipient: str) -> dict:
+        raise ProblemError("CHAIN_UNREACHABLE", "Registre non configuré.")
 
 
 # ------------------------------------------------------------------ clés de signature (annuaire)
