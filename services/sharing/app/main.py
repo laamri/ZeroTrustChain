@@ -9,8 +9,10 @@ from __future__ import annotations
 import os
 import sqlite3
 
-from fastapi import Body, Depends, FastAPI, Header, Response
+from fastapi import Body, Depends, FastAPI, Header, Request, Response
+from fastapi.responses import StreamingResponse
 from ztc_auth import ProblemError, current_principal, install_service_authz
+from ztc_auth.exchange import ExchangeAuthenticator, NonceStore, current_exchange_caller, install_exchange_auth
 from ztc_auth.problems import STATUS, TITLES
 from ztc_auth.service_tokens import Principal
 
@@ -18,6 +20,8 @@ from app import schemas
 from app.config import SERVICE_NAME, load_settings
 from app.cti_client import CtiClient, sharing_caller_issuer
 from app.directory import DirectoryRefused, DirectoryUnavailable, RecipientRejected, directory_from_env
+from app import exchange as exchange_api
+from app.exchange import ChainReader, DirectorySigningKeys, ExchangeService, UnconfiguredChain
 from app.drafts import UUID4, DraftInvalid, DraftStore, parse_draft_request
 from app.publications import HttpLedger, Publisher, UnconfiguredLedger
 from app.storage import PacketStore
@@ -42,12 +46,28 @@ def ledger_from_env(org_slug: str, data_dir):
     return HttpLedger(url, sharing_caller_issuer(org_slug, data_dir))
 
 
-def create_app(*, cti=None, directory=None, directory_transport=None, ledger=None) -> FastAPI:
+def chain_from_env(org_slug: str, data_dir):
+    """Lectures du registre (US-025) par le service blockchain de la même organisation (CHAIN_URL)."""
+    url = os.environ.get("CHAIN_URL", "").strip()
+    if not url:
+        return UnconfiguredChain()
+    return ChainReader(url, sharing_caller_issuer(org_slug, data_dir))
+
+
+def chain_id_from_env() -> int:
+    raw = os.environ.get("CHAIN_ID", "20261").strip()
+    return int(raw) if raw.isdigit() and int(raw) > 0 else 20261
+
+
+def create_app(*, cti=None, directory=None, directory_transport=None, ledger=None, chain=None) -> FastAPI:
     settings = load_settings()  # lève ConfigError : le conteneur s'arrête au lieu de tourner mal configuré
     app = FastAPI(title=f"ZeroTrustChain {SERVICE_NAME}", docs_url=None, redoc_url=None, openapi_url=None)
     # Middleware partagé (US-009) : jeton de service de la passerelle de l'organisation, rôles
     # de la matrice versionnée, refus par défaut. Lève AuthConfigError si ORG_ID est invalide.
-    install_service_authz(app, service=SERVICE_NAME, org_slug=settings.org_slug, public_paths=(HEALTH_PATH,))
+    # /exchange/v1 n'est pas servi aux utilisateurs : il est authentifié plus bas par les requêtes signées
+    # entre organisations (US-028), installées obligatoirement avec ce délégué (US-029).
+    install_service_authz(app, service=SERVICE_NAME, org_slug=settings.org_slug, public_paths=(HEALTH_PATH,),
+                          delegated_prefixes=(exchange_api.PREFIX,))
     # Stockage privé des paquets (US-024) sur le volume du service ; aucune route ne le sert.
     # Au démarrage, les écritures interrompues sont effacées : elles n'ont jamais été disponibles.
     app.state.packet_store = PacketStore(settings.data_dir)
@@ -72,6 +92,15 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         drafts, app.state.packet_store, _Late(app, "directory"),
         ledger if ledger is not None else ledger_from_env(settings.org_slug, settings.data_dir),
         org_id=settings.org_id)
+    # US-029 : API d'échange producteur. Signature, nonce et statut du demandeur (US-028), puis droits
+    # de la version relus dans le registre avant toute transmission.
+    app.state.chain = chain if chain is not None else chain_from_env(settings.org_slug, settings.data_dir)
+    app.state.exchange = ExchangeService(org_id=settings.org_id, store=app.state.packet_store,
+                                         chain=_Late(app, "chain"))
+    install_exchange_auth(app, ExchangeAuthenticator(
+        chain_id=chain_id_from_env(), self_org_id=settings.org_id,
+        keys=DirectorySigningKeys(_Late(app, "directory")), registry=_Late(app, "chain"),
+        nonces=NonceStore(settings.data_dir / "exchange-nonces.sqlite3")), prefix=exchange_api.PREFIX)
 
     def owned(draft_id: str, principal: Principal) -> None:
         if not UUID4.fullmatch(draft_id):
@@ -269,6 +298,35 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         except DirectoryRefused as exc:
             raise relay_refusal(exc) from None
         response.headers["Idempotency-Replayed"] = str(replayed).lower()
+        response.headers["Cache-Control"] = "no-store"
+        return entry
+
+    # ------------------------------------------------------------ échange producteur (US-029)
+    @app.get(exchange_api.PACKAGE_PATH)
+    def exchange_package(publication_id: str, version: str, request: Request):
+        caller = current_exchange_caller(request)
+        try:
+            allowed, blob = app.state.exchange.package(caller.org_id, publication_id, version)
+        except ProblemError as exc:
+            exchange_api.audit("package", caller.org_id, publication_id, version, exc.code)
+            raise
+        exchange_api.audit("package", caller.org_id, publication_id, version, "transmis")
+        headers = {"Digest-SHA256": allowed.ciphertext_hash, "Content-Length": str(len(blob)),
+                   "CTI-Share-Publication": allowed.publication_id, "CTI-Share-Version": str(allowed.version),
+                   "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
+        if allowed.tx_hash:
+            headers["CTI-Share-Proof-Tx"] = allowed.tx_hash
+        return StreamingResponse(exchange_api.chunks(blob), media_type="application/octet-stream", headers=headers)
+
+    @app.get(exchange_api.ENVELOPE_PATH)
+    def exchange_envelope(publication_id: str, version: str, request: Request, response: Response) -> dict:
+        caller = current_exchange_caller(request)
+        try:
+            entry = app.state.exchange.envelope(caller.org_id, publication_id, version)
+        except ProblemError as exc:
+            exchange_api.audit("key-envelope", caller.org_id, publication_id, version, exc.code)
+            raise
+        exchange_api.audit("key-envelope", caller.org_id, publication_id, version, "transmis")
         response.headers["Cache-Control"] = "no-store"
         return entry
 

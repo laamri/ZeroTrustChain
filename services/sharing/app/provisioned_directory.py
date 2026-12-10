@@ -136,9 +136,15 @@ class DirectoryClient:
 
     def verify(self, org_id):
         """US-021 uses the same provisioned signer and verified TLS transport as publication."""
+        return verify_entry(self.entry(org_id), org_id, datetime.now(timezone.utc))
+
+    def entry(self, org_id):
+        """US-029 : entrée brute (clés de signature des requêtes d'échange), mêmes refus que verify."""
         try:
             entry, _ = self.call("GET", org_id, None)
-            return verify_entry(entry, org_id, datetime.now(timezone.utc))
+            if not isinstance(entry, dict):
+                raise DirectoryUnavailable("Annuaire indisponible ou réponse non vérifiable.")
+            return entry
         except ProblemError as error:
             if error.code in {"NOT_FOUND", "ORG_NOT_ACTIVE", "ACCESS_DENIED", "UNAUTHENTICATED", "SIGNATURE_INVALID"}:
                 raise RecipientRejected("Organisation ou accès annuaire non vérifié.") from None

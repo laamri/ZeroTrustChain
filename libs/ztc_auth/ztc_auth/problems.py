@@ -34,6 +34,9 @@ STATUS = {
     "REPLAY_DETECTED": 401,
     "PAYLOAD_TOO_LARGE": 413,
     "DISTRIBUTION_VIOLATION": 422,
+    # Échanges inter-organisations (Docs/contracts/v1/README.md, US-029).
+    "PRODUCER_UNAVAILABLE": 503,
+    "PACKAGE_UNAVAILABLE": 410,
 }
 
 TITLES = {
@@ -57,6 +60,8 @@ TITLES = {
     "REPLAY_DETECTED": "Requete deja utilisee",
     "PAYLOAD_TOO_LARGE": "Requete trop volumineuse",
     "DISTRIBUTION_VIOLATION": "Diffusion d'origine non respectée",
+    "PRODUCER_UNAVAILABLE": "Producteur injoignable",
+    "PACKAGE_UNAVAILABLE": "Paquet indisponible",
 }
 
 

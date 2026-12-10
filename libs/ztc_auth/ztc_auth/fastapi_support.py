@@ -54,24 +54,29 @@ def install_error_handlers(app: FastAPI) -> None:
 def install_authz(app: FastAPI, *, modes: dict[str, str], authenticator: Authenticator,
                   public_paths: tuple[str, ...] = (), matrix: RoleMatrix | None = None,
                   path_prefixes: dict[str, tuple[str, ...]] | None = None,
-                  service_authenticator: Authenticator | None = None) -> RoleMatrix:
+                  service_authenticator: Authenticator | None = None,
+                  delegated_prefixes: tuple[str, ...] = ()) -> RoleMatrix:
     matrix = matrix or RoleMatrix.load()
     install_error_handlers(app)
     app.add_middleware(AuthzMiddleware, matrix=matrix, modes=modes, authenticator=authenticator,
                        public_paths=public_paths, path_prefixes=path_prefixes,
-                       service_authenticator=service_authenticator)
+                       service_authenticator=service_authenticator, delegated_prefixes=delegated_prefixes)
     app.state.role_matrix = matrix
     return matrix
 
 
 def install_service_authz(app: FastAPI, *, service: str, org_slug: str, public_paths: tuple[str, ...],
-                          matrix: RoleMatrix | None = None, allowed_callers: tuple[str, ...] = ()) -> RoleMatrix:
+                          matrix: RoleMatrix | None = None, allowed_callers: tuple[str, ...] = (),
+                          delegated_prefixes: tuple[str, ...] = ()) -> RoleMatrix:
     """Protection standard d'un service métier : jeton de service émis par la passerelle de
     son organisation, rôles appliqués par le service lui-même.
 
     `allowed_callers` (US-013) : services de la même organisation autorisés à appeler les
     routes `service:*`, avec leurs clés publiques dans CALLER_PUBLIC_KEY_DIR. Sans cela, ces
-    routes restent refusées par défaut."""
+    routes restent refusées par défaut.
+
+    `delegated_prefixes` : préfixes que ce middleware laisse passer parce qu'un autre middleware,
+    installé par l'appelant, les authentifie (ex. `install_exchange_auth` sur /exchange/v1)."""
     org_id = os.environ.get("ORG_ID", "").strip()
     if not ORG_ID_PATTERN.fullmatch(org_id):
         raise AuthConfigError("ORG_ID manquant ou invalide (attendu : 0x + 64 hexadécimaux minuscules)")
@@ -83,7 +88,8 @@ def install_service_authz(app: FastAPI, *, service: str, org_slug: str, public_p
                                            service=service, org_slug=org_slug, org_id=org_id,
                                            allowed_callers=allowed_callers)
     return install_authz(app, modes={service: "authorize"}, authenticator=authenticator,
-                         public_paths=public_paths, matrix=matrix, service_authenticator=callers)
+                         public_paths=public_paths, matrix=matrix, service_authenticator=callers,
+                         delegated_prefixes=delegated_prefixes)
 
 
 def current_principal(request: Request) -> Principal:

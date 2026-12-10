@@ -100,3 +100,10 @@ Une seconde validation du même brouillon, avec la même clé ou une autre, renv
 Variable : `CHAIN_URL` (ex. `http://blockchain-org-a:8003`). Sans elle, la publication échoue proprement (`CHAIN_UNREACHABLE`, paquet supprimé). Le service blockchain lit la clé publique `sharing.pub` dans `CALLER_PUBLIC_KEY_DIR` (volume `sharing-org-<x>-caller-pub`, cf. `compose.yaml`).
 
 Tests : [tests/test_publications.py](tests/test_publications.py). Preuves : [US-026](../../Docs/evidence/US-026/README.md).
+
+## US-029 — API d'échange producteur (`/exchange/v1`)
+`GET /exchange/v1/publications/{id}/versions/{v}/package` et `.../key-envelope` servent le fichier CTI1 exact
+et la seule enveloppe du demandeur. Chaque requête est signée (US-028 : Ed25519, nonce, statut actif) ; les droits
+(auteur, destinataires courants, version non retirée) et l'empreinte du paquet sont relus avant toute transmission.
+Variables : `CHAIN_URL` (lectures du registre via le service blockchain), `CHAIN_ID` (défaut 20261), annuaire
+(`DIRECTORY_URL`…) pour les clés de signature. Nonces : `DATA_DIR/exchange-nonces.sqlite3`. À exposer derrière TLS (US-048).

@@ -326,3 +326,32 @@ def test_middleware_query_signee(app_client, env):
 def test_middleware_ne_touche_pas_les_autres_routes(app_client):
     assert app_client.get("/autre").status_code == 200
     assert app_client.get(TARGET).status_code == 401
+
+
+# ------------------------------------------------------------------ US-029 : délégation à l'authentification d'échange
+def test_prefixe_delegue_laisse_passer_seulement_ce_prefixe():
+    from ztc_auth.matrix import RoleMatrix
+    from ztc_auth.middleware import AuthzMiddleware
+    from ztc_auth.problems import STATUS
+
+    assert STATUS["PACKAGE_UNAVAILABLE"] == 410 and STATUS["PRODUCER_UNAVAILABLE"] == 503
+    with pytest.raises(ValueError):
+        AuthzMiddleware(FastAPI(), matrix=RoleMatrix.load(), modes={"sharing": "authorize"},
+                        authenticator=lambda h, c: None, delegated_prefixes=("",))
+    seen = []
+
+    async def inner(scope, receive, send):
+        seen.append(scope["path"])
+        await send({"type": "http.response.start", "status": 204, "headers": []})
+        await send({"type": "http.response.body", "body": b""})
+
+    def refuse(headers, cookies):
+        raise ProblemError("UNAUTHENTICATED")
+
+    middleware = AuthzMiddleware(inner, matrix=RoleMatrix.load(), modes={"sharing": "authorize"},
+                                 authenticator=refuse, delegated_prefixes=("/exchange/v1",))
+    client = TestClient(middleware)
+    assert client.get("/exchange/v1/publications/x/versions/1/package").status_code == 204
+    assert client.get("/exchange/v1x/autre").status_code == 404  # préfixe exact, pas une sous-chaîne
+    assert client.get("/api/v1/sharing/drafts/3f2b8c1e-5d4a-4b6c-9e8f-7a6b5c4d3e2f").status_code == 401
+    assert seen == ["/exchange/v1/publications/x/versions/1/package"]

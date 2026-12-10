@@ -36,7 +36,8 @@ MODES = ("authorize", "authenticate")
 class AuthzMiddleware:
     def __init__(self, app: ASGIApp, *, matrix: RoleMatrix, modes: dict[str, str], authenticator: Authenticator,
                  public_paths: Iterable[str] = (), path_prefixes: dict[str, tuple[str, ...]] | None = None,
-                 service_authenticator: Authenticator | None = None) -> None:
+                 service_authenticator: Authenticator | None = None,
+                 delegated_prefixes: Iterable[str] = ()) -> None:
         if not modes or any(m not in MODES for m in modes.values()):
             raise ValueError(f"modes invalides : {modes}")
         self.app = app
@@ -48,6 +49,11 @@ class AuthzMiddleware:
         self.public_paths = frozenset(public_paths)
         # Restreint, par service, les chemins pris en compte (ex. la passerelle ne relaie que /api/).
         self.path_prefixes = path_prefixes or {}
+        # Préfixes authentifiés par un autre middleware obligatoire (ex. /exchange/v1 : requêtes
+        # signées entre organisations, US-028/US-029). Jamais vide par défaut.
+        self.delegated_prefixes = tuple(p.rstrip("/") for p in delegated_prefixes)
+        if any(not p.startswith("/") or len(p) < 2 for p in self.delegated_prefixes):
+            raise ValueError("préfixe délégué invalide")
 
     def _match(self, method: str, path: str) -> Operation | None:
         op = self.matrix.match(method, path, self.services)
@@ -81,6 +87,9 @@ class AuthzMiddleware:
             return
         method, path = scope["method"], scope["path"]
         if path in self.public_paths and method in ("GET", "HEAD"):
+            await self.app(scope, receive, send)
+            return
+        if any(path == p or path.startswith(p + "/") for p in self.delegated_prefixes):
             await self.app(scope, receive, send)
             return
         headers = Headers(scope=scope)
