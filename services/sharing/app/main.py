@@ -1,4 +1,4 @@
-"""Service sharing : brouillons de partage (US-021) et stockage privé des paquets (US-024).
+"""Service sharing : brouillons (US-021), stockage privé (US-024), annuaire (US-020) et publication (US-026).
 
 Préfixes réservés à ce service (Docs/contracts/v1/api-owners.md) :
 /api/v1/sharing, /exchange/v1 et /internal/sharing. Toutes les routes hors santé passent par le
@@ -6,6 +6,7 @@ contrôle d'accès commun (libs/ztc_auth).
 """
 from __future__ import annotations
 
+import os
 import sqlite3
 
 from fastapi import Body, Depends, FastAPI, Header, Response
@@ -15,22 +16,32 @@ from ztc_auth.service_tokens import Principal
 
 from app import schemas
 from app.config import SERVICE_NAME, load_settings
-from app.cti_client import CtiClient
+from app.cti_client import CtiClient, sharing_caller_issuer
 from app.directory import DirectoryRefused, DirectoryUnavailable, RecipientRejected, directory_from_env
 from app.drafts import UUID4, DraftInvalid, DraftStore, parse_draft_request
+from app.publications import HttpLedger, Publisher, UnconfiguredLedger
 from app.storage import PacketStore
 
 HEALTH_PATH = "/internal/sharing/health"
 DRAFTS_PATH = "/api/v1/sharing/drafts"
 DRAFT_PATH = DRAFTS_PATH + "/{draft_id}"
 PREVIEW_PATH = DRAFT_PATH + "/preview"
+PUBLISH_PATH = DRAFT_PATH + "/publish"
 DIRECTORY_PATH = "/api/v1/sharing/directory"
 KEY_PATH = "/api/v1/sharing/encryption-key"
 # Jeton aud=ztc:admin émis par la passerelle pour declareOwnEncryptionKey uniquement (US-020).
 DELEGATION_HEADER = "X-ZTC-Admin-Delegation"
 
 
-def create_app(*, cti=None, directory=None) -> FastAPI:
+def ledger_from_env(org_slug: str, data_dir):
+    """Service blockchain de la même organisation (CHAIN_URL) ; sans lui, toute publication échoue proprement."""
+    url = os.environ.get("CHAIN_URL", "").strip()
+    if not url:
+        return UnconfiguredLedger()
+    return HttpLedger(url, sharing_caller_issuer(org_slug, data_dir))
+
+
+def create_app(*, cti=None, directory=None, ledger=None) -> FastAPI:
     settings = load_settings()  # lève ConfigError : le conteneur s'arrête au lieu de tourner mal configuré
     app = FastAPI(title=f"ZeroTrustChain {SERVICE_NAME}", docs_url=None, redoc_url=None, openapi_url=None)
     # Middleware partagé (US-009) : jeton de service de la passerelle de l'organisation, rôles
@@ -43,6 +54,11 @@ def create_app(*, cti=None, directory=None) -> FastAPI:
     drafts = app.state.drafts = DraftStore(settings.data_dir)
     app.state.cti = cti if cti is not None else CtiClient.from_env(settings.org_slug, settings.data_dir)
     app.state.directory = directory if directory is not None else directory_from_env(settings.org_id)
+    # US-026 : flux de publication ; il lit l'annuaire et le registre au moment de l'exécution.
+    app.state.publisher = Publisher(
+        drafts, app.state.packet_store, _Late(app, "directory"),
+        ledger if ledger is not None else ledger_from_env(settings.org_slug, settings.data_dir),
+        org_id=settings.org_id)
 
     def owned(draft_id: str, principal: Principal) -> None:
         if not UUID4.fullmatch(draft_id):
@@ -125,10 +141,41 @@ def create_app(*, cti=None, directory=None) -> FastAPI:
     @app.get(DRAFT_PATH)
     def get_draft(draft_id: str, response: Response, principal: Principal = Depends(current_principal)) -> dict:
         owned(draft_id, principal)
-        document = drafts.get(draft_id)
-        if document is None:
+        if drafts.get(draft_id) is None:
             raise ProblemError("NOT_FOUND", "Brouillon introuvable.")
+        app.state.publisher.refresh(draft_id)  # US-026 : une tâche soumise avance à la lecture
+        document = drafts.get(draft_id)
         response.headers["Cache-Control"] = "no-store"
+        operation = drafts.publish_operation(draft_id)
+        if operation:
+            response.headers["X-Correlation-Id"] = operation
+        return document
+
+    @app.post(PUBLISH_PATH, status_code=202)
+    def publish_draft(draft_id: str, response: Response,
+                      idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+                      principal: Principal = Depends(current_principal)) -> dict:
+        """Lance la publication (US-026). Une seule publication logique par brouillon : une seconde
+        validation, avec la même clé ou une autre, renvoie la même tâche sans rien relancer."""
+        owned(draft_id, principal)
+        if not idempotency_key or not UUID4.fullmatch(idempotency_key):
+            raise ProblemError("VALIDATION_FAILED", "En-tête Idempotency-Key absent ou invalide (UUID v4).")
+        try:
+            claimed = drafts.claim_publication(draft_id, idempotency_key)
+        except LookupError:
+            raise ProblemError("IDEMPOTENCY_CONFLICT", "Cette clé a déjà servi pour un autre brouillon.") from None
+        if claimed is None:
+            raise ProblemError("NOT_FOUND", "Brouillon introuvable.")
+        _, started = claimed
+        if started:
+            app.state.publisher.start(draft_id)
+        document = drafts.get(draft_id)
+        response.headers["Idempotency-Replayed"] = str(not started).lower()
+        response.headers["X-Correlation-Id"] = drafts.publish_operation(draft_id)
+        response.headers["Location"] = f"{DRAFTS_PATH}/{draft_id}"
+        response.headers["Cache-Control"] = "no-store"
+        if schemas.errors("draft.schema.json", document):
+            raise ProblemError("INTERNAL", "Tâche de publication non conforme au contrat.")
         return document
 
     @app.get(PREVIEW_PATH)
@@ -210,6 +257,16 @@ def create_app(*, cti=None, directory=None) -> FastAPI:
         return entry
 
     return app
+
+
+class _Late:
+    """Lit `app.state.<name>` à chaque appel : les tests et la configuration peuvent le remplacer."""
+
+    def __init__(self, app: FastAPI, name: str) -> None:
+        self._app, self._name = app, name
+
+    def __getattr__(self, attr: str):
+        return getattr(getattr(self._app.state, self._name), attr)
 
 
 app = create_app()

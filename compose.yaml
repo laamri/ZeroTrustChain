@@ -75,6 +75,8 @@ services:
     environment:
       DATA_DIR: /data
       CTI_URL: http://cti-org-a:8001
+      # US-026 : transactions publish soumises au service blockchain de la même organisation.
+      CHAIN_URL: http://blockchain-org-a:8003
       SHARING_CALLER_PUBLIC_DIR: /run/ztc/sharing-caller-pub
     volumes: [sharing-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub:ro,
               sharing-org-a-caller-pub:/run/ztc/sharing-caller-pub]
@@ -86,7 +88,13 @@ services:
   blockchain-org-a:
     <<: [*service, *org-a-env]
     build: {context: ./services/blockchain, additional_contexts: *chain-contexts}
-    volumes: [blockchain-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub:ro]
+    # US-026 : seule clé d'appelant déposée, celle du service sharing de la même organisation (sharing.pub) ;
+    # admin reste dans la liste par défaut mais sans clé publique ici, donc refusé.
+    environment:
+      DATA_DIR: /data
+      CALLER_PUBLIC_KEY_DIR: /run/ztc/callers
+    volumes: [blockchain-org-a-data:/data, gateway-org-a-pub:/run/ztc/gateway-pub:ro,
+              sharing-org-a-caller-pub:/run/ztc/callers:ro]
     networks: [org-a]
     healthcheck:
       <<: *health
@@ -132,6 +140,8 @@ services:
     environment:
       DATA_DIR: /data
       CTI_URL: http://cti-org-b:8001
+      # US-026 : transactions publish soumises au service blockchain de la même organisation.
+      CHAIN_URL: http://blockchain-org-b:8003
       SHARING_CALLER_PUBLIC_DIR: /run/ztc/sharing-caller-pub
     volumes: [sharing-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub:ro,
               sharing-org-b-caller-pub:/run/ztc/sharing-caller-pub]
@@ -143,7 +153,13 @@ services:
   blockchain-org-b:
     <<: [*service, *org-b-env]
     build: {context: ./services/blockchain, additional_contexts: *chain-contexts}
-    volumes: [blockchain-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub:ro]
+    # US-026 : seule clé d'appelant déposée, celle du service sharing de la même organisation (sharing.pub) ;
+    # admin reste dans la liste par défaut mais sans clé publique ici, donc refusé.
+    environment:
+      DATA_DIR: /data
+      CALLER_PUBLIC_KEY_DIR: /run/ztc/callers
+    volumes: [blockchain-org-b-data:/data, gateway-org-b-pub:/run/ztc/gateway-pub:ro,
+              sharing-org-b-caller-pub:/run/ztc/callers:ro]
     networks: [org-b]
     healthcheck:
       <<: *health

@@ -22,8 +22,11 @@ import {
   describeActivationProblem, describeUsersProblem, normalizeUsername, readActivationToken, usernameError,
 } from './collaborators.js';
 import {
-  DRAFTS_PATH, attributeBlock, buildDraft, describeDraftProblem, errorTarget, eventBlock, previewUrl,
+  DRAFTS_PATH, attributeBlock, buildDraft, describeDraftProblem, draftUrl, errorTarget, eventBlock, previewUrl,
 } from './drafts.js';
+import {
+  STATE_LABELS as PUBLICATION_LABELS, describePublishProblem, failureText, isFinal, isSuccess, publishUrl, steps,
+} from './publication.js';
 import {
   DIRECTORY_PATH, KEY_PATH, canPublish, describeKeyProblem, groupFingerprint, keyStateLabel, sortDirectory,
 } from './encryptionKey.js';
@@ -759,7 +762,7 @@ function DraftPreview({ preview, onReset }) {
         <button type="button" className="secondary" onClick={onReset}>Nouveau brouillon</button>
       </div>
       <dl className="identity">
-        <dt>Brouillon</dt><dd><code>{draft.draft_id}</code> · état « {draft.state} »</dd>
+        <dt>Brouillon</dt><dd><code>{draft.draft_id}</code></dd>
         <dt>Publication</dt><dd><code>{draft.publication_id}</code> · version {draft.version}</dd>
         {filtered && <><dt>Restrictions</dt><dd>TLP:{filtered.restrictions.tlp.toUpperCase()} · distribution MISP {filtered.restrictions.misp_distribution}</dd></>}
         {digest && <><dt>Empreinte de l’aperçu</dt><dd><code>{digest}</code></dd></>}
@@ -786,7 +789,78 @@ function DraftPreview({ preview, onReset }) {
           {filtered.attack_techniques?.length > 0 && <p>ATT&amp;CK : {filtered.attack_techniques.join(', ')}</p>}
         </>
       )}
+      <PublicationPanel initial={draft} />
     </section>
+  );
+}
+
+// ------------------------------------------------------------------ publication et suivi (US-026)
+function PublicationPanel({ initial }) {
+  const [draft, setDraft] = useState(initial);
+  const [key] = useState(newIdempotencyKey);  // même clé pour toute nouvelle tentative de ce brouillon
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState(null);
+  const started = draft.state !== 'draft';
+
+  // Relecture de l'état tant que la tâche n'est pas terminée (le serveur fait avancer une tâche soumise).
+  useEffect(() => {
+    if (!started || isFinal(draft.state)) return undefined;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api(draftUrl(draft.draft_id));
+        if (res.status === 200) setDraft(await res.json());
+        else setMessage('Suivi interrompu : rechargez la page pour voir l’état réel.');
+      } catch {
+        setMessage('Passerelle injoignable : nouvelle tentative de suivi…');
+        setDraft({ ...draft });
+      }
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [draft, started]);
+
+  async function publish() {
+    if (sending) return;
+    setSending(true);
+    setMessage(null);
+    try {
+      const res = await api(publishUrl(draft.draft_id), { method: 'POST', headers: { 'Idempotency-Key': key } });
+      if (res.status === 202) setDraft(await res.json());
+      else setMessage(describePublishProblem(res.status, await problemOf(res)));
+    } catch {
+      setMessage('Passerelle injoignable. Réessayez : la même demande ne crée pas de seconde publication.');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const failure = failureText(draft);
+  return (
+    <div className="publication" data-testid="publication">
+      <h4>Publication</h4>
+      <p>État : <strong data-testid="publication-state">{PUBLICATION_LABELS[draft.state] ?? draft.state}</strong></p>
+      {started && (
+        <ol className="steps">
+          {steps(draft).map((s) => <li key={s.state} className={`step ${s.status}`}>{s.label}</li>)}
+        </ol>
+      )}
+      {failure && <p className="error" role="alert">{failure}</p>}
+      {(draft.ciphertext_sha256 || draft.tx) && (
+        <dl className="identity">
+          {draft.ciphertext_sha256 && <><dt>Empreinte du paquet</dt><dd><code>{draft.ciphertext_sha256}</code></dd></>}
+          {draft.tx && <><dt>Transaction</dt><dd><code>{draft.tx.tx_hash}</code>{draft.tx.block_number !== undefined && <> · bloc {draft.tx.block_number}</>}</dd></>}
+          {draft.tx?.confirmed_at && <><dt>Confirmée le</dt><dd>{draft.tx.confirmed_at}</dd></>}
+        </dl>
+      )}
+      {isSuccess(draft) && <p className="note">Paquet chiffré disponible pour les destinataires ; sa preuve est inscrite au registre.</p>}
+      {!started && (
+        <>
+          <p className="note">Le contenu ci-dessus est chiffré pour chaque destinataire, stocké, puis sa preuve est inscrite
+            au registre. Il n’est présenté comme disponible qu’après confirmation.</p>
+          <div className="toolbar"><button type="button" onClick={publish} disabled={sending}>{sending ? 'Envoi…' : 'Publier'}</button></div>
+        </>
+      )}
+      {message && <p className="error" role="alert">{message}</p>}
+    </div>
   );
 }
 

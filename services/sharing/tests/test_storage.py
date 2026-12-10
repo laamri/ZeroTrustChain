@@ -200,8 +200,9 @@ def test_aucune_route_ne_sert_les_paquets(monkeypatch, tmp_path):
     store = app.state.packet_store
     put(store, packet())
     paths = {getattr(r, "path", "") for r in app.routes}
-    # US-021 : routes de brouillon ; US-020 : annuaire et clé publique. Aucune ne sert un fichier de paquet.
-    assert paths <= {main.HEALTH_PATH, main.DRAFTS_PATH, main.DRAFT_PATH, main.PREVIEW_PATH,
+    # US-021 : brouillons ; US-020 : annuaire et clé publique ; US-026 : lancement de la publication.
+    # Aucune ne sert un fichier de paquet.
+    assert paths <= {main.HEALTH_PATH, main.DRAFTS_PATH, main.DRAFT_PATH, main.PREVIEW_PATH, main.PUBLISH_PATH,
                      main.DIRECTORY_PATH, main.KEY_PATH}, paths  # aucune route de fichier ni de téléchargement
     with TestClient(app) as client:
         for url in (f"/data/packets/{PUB}/1/packet.cti1", f"/packets/{PUB}/1", "/../data/packets",

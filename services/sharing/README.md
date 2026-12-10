@@ -71,3 +71,25 @@ Variables, en plus de `DIRECTORY_URL`, `DIRECTORY_COORDINATOR_ORG_ID`, `REQUEST_
 - `ENCRYPTION_PUBLIC_KEY_FILE` : clé **publique** RSA 3072 PEM/SPKI exportée par le provisionneur (US-005). Une clé privée, une autre taille ou un fichier absent sont refusés (503, rien n'est envoyé).
 
 Sans ces variables, les routes répondent 503 `CHAIN_UNREACHABLE` (« annuaire des clés non configuré »). Les refus du coordinateur sont relayés avec leur code du contrat ; ses refus d'authentification inter-organisations deviennent 403 `ACCESS_DENIED` pour ne pas être confondus avec une session expirée.
+
+## Publication d'un brouillon (US-026)
+
+`POST /api/v1/sharing/drafts/{draft_id}/publish` (contributor, org_admin ; en-tête `Idempotency-Key` UUID v4) lance le flux et répond `202` avec le brouillon ; l'état se suit par `GET /api/v1/sharing/drafts/{draft_id}` (en-tête `X-Correlation-Id` = clé de la demande de publication).
+
+```
+draft ─▶ prepared ─▶ submitted ─▶ confirmed ─▶ available
+                                            └▶ unavailable   (preuve confirmée, paquet absent)
+toute étape ─▶ failed  (failure.code, failure.message assaini, failure.at_state)
+```
+
+1. **prepared** : clés revérifiées dans l'annuaire (celle de chaque destinataire doit garder l'empreinte figée dans le brouillon ; celle de l'organisation productrice doit être publiée, US-020) ; paquet CTI1 (US-022) du clair `cti-share/plaintext/v1` = instantané figé ; une enveloppe par destinataire + producteur (US-023) ; stockage atomique (US-024).
+2. **submitted** : commande `publish` (`ciphertext_hash` = empreinte du paquet stocké) envoyée au service blockchain de la même organisation (`CHAIN_URL`, jeton d'appelant `service:sharing`, US-013). L'`operation_id` de la transaction est enregistré **avant** l'envoi.
+3. **confirmed** puis **available** : reçu confirmé (bloc, date), puis paquet présent, intact (empreinte recalculée) et marqué `confirmed` dans le stockage. Sinon **unavailable**.
+
+Une seconde validation du même brouillon, avec la même clé ou une autre, renvoie la même tâche (`Idempotency-Replayed: true`) : jamais une seconde V1. Une clé déjà utilisée pour un autre brouillon → `409 IDEMPOTENCY_CONFLICT`.
+
+Échecs : refus avant envoi ou revert → `failed` et paquet non confirmé supprimé ; issue inconnue (service blockchain injoignable après l'envoi) → `failed` (`retryable`) **sans** supprimer le paquet ; envoi incertain signalé par le service blockchain → reste `submitted`. Une tâche `submitted` avance à chaque lecture du brouillon. Hors périmètre : reprise automatique après arrêt du service, nouvelle tentative d'un brouillon en échec (préparer un nouveau brouillon).
+
+Variable : `CHAIN_URL` (ex. `http://blockchain-org-a:8003`). Sans elle, la publication échoue proprement (`CHAIN_UNREACHABLE`, paquet supprimé). Le service blockchain lit la clé publique `sharing.pub` dans `CALLER_PUBLIC_KEY_DIR` (volume `sharing-org-<x>-caller-pub`, cf. `compose.yaml`).
+
+Tests : [tests/test_publications.py](tests/test_publications.py). Preuves : [US-026](../../Docs/evidence/US-026/README.md).

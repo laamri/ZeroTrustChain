@@ -80,3 +80,13 @@ form.create-event label.inline input { padding: 0; }
 
 /* US-020 : clé publique affichée telle quelle */
 .pem { white-space: pre-wrap; word-break: break-all; font-size: .75rem; background: #eef1f6; padding: .5rem; border-radius: 4px; }
+
+/* Publication d'un brouillon (US-026) */
+.publication { margin-top: 1rem; border-top: 1px solid #d0d7de; padding-top: .75rem; }
+.steps { padding-left: 1.25rem; }
+.step.done::marker { content: "✓ "; color: #1a7f37; }
+.step.current { font-weight: 600; }
+.step.current::marker { content: "… "; }
+.step.failed { color: #cf222e; }
+.step.failed::marker { content: "✗ "; }
+.step.todo { color: #6e7781; }
