@@ -157,6 +157,9 @@ class UnconfiguredDirectory:
     def verify(self, org_id: str) -> VerifiedKey:
         raise DirectoryUnavailable("annuaire des clés non configuré pour cette organisation")
 
+    def entry(self, org_id: str) -> dict:
+        raise DirectoryUnavailable("annuaire des clés non configuré pour cette organisation")
+
     def listing(self):
         raise DirectoryUnavailable("annuaire des clés non configuré pour cette organisation")
 
@@ -195,6 +198,10 @@ class HttpDirectory:
                 "CTI-Share-Content-SHA256": hashlib.sha256(body).hexdigest(), "CTI-Share-Signature": _b64u(signature)}
 
     def verify(self, org_id: str) -> VerifiedKey:
+        return verify_entry(self.entry(org_id), org_id, self.clock())
+
+    def entry(self, org_id: str) -> dict:
+        """Entrée brute de l'annuaire (requête signée) ; RecipientRejected si absente ou refusée."""
         if not ORG_ID.fullmatch(org_id):
             raise RecipientRejected("identifiant d'organisation invalide")
         target = f"/api/v1/directory/organizations/{org_id}"
@@ -212,7 +219,9 @@ class HttpDirectory:
             entry = response.json()
         except ValueError:
             raise DirectoryUnavailable("réponse d'annuaire illisible") from None
-        return verify_entry(entry, org_id, self.clock())
+        if not isinstance(entry, dict):
+            raise DirectoryUnavailable("réponse d'annuaire illisible")
+        return entry
 
     # ---------------------------------------------------------------- US-020 : annuaire et clé propre
     def _call(self, method: str, target: str, body: bytes = b"", extra: dict[str, str] | None = None):

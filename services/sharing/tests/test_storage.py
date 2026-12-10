@@ -201,8 +201,10 @@ def test_aucune_route_ne_sert_les_paquets(monkeypatch, tmp_path):
     put(store, packet())
     paths = {getattr(r, "path", "") for r in app.routes}
     # US-021 : brouillons ; US-020 : annuaire et clé publique ; US-026 : lancement de la publication.
-    # Aucune ne sert un fichier de paquet.
-    assert paths <= {main.HEALTH_PATH, main.DRAFTS_PATH, main.DRAFT_PATH, main.PREVIEW_PATH, main.PUBLISH_PATH,
+    # Aucune ne sert un fichier de paquet, sauf l'API d'échange US-029 : requêtes signées et droits relus
+    # dans le registre avant toute transmission (tests/test_exchange.py).
+    from app import exchange
+    assert paths <= {exchange.PACKAGE_PATH, exchange.ENVELOPE_PATH, main.HEALTH_PATH, main.DRAFTS_PATH, main.DRAFT_PATH, main.PREVIEW_PATH, main.PUBLISH_PATH,
                      main.DIRECTORY_PATH, main.KEY_PATH,
                      "/api/v1/sharing/directory/encryption-key",
                      "/api/v1/sharing/directory/organizations/{org_id}/encryption-keys/{kid}"}, paths  # aucune route de fichier ni de téléchargement
