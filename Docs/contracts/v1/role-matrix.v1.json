@@ -545,6 +545,17 @@
       ]
     },
     {
+      "operation_id": "getReceptionPreview",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/receptions/{import_id}/preview",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
       "operation_id": "getKeyEnvelope",
       "service": "sharing",
       "method": "GET",

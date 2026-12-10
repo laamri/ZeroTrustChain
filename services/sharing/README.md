@@ -115,3 +115,10 @@ Variables : `CHAIN_URL` (lectures du registre via le service blockchain), `CHAIN
 seules les versions dont l'organisation est destinataire courante sont affichées, sans cache. Ce filtrage est applicatif :
 les métadonnées on-chain restent lisibles par les opérateurs de nœuds (voir `Docs/evidence/US-030/README.md`).
 
+## US-031 — Réception d'un paquet
+`POST /api/v1/sharing/receptions` récupère paquet et enveloppe auprès du producteur (requêtes signées), recalcule
+l'empreinte avant déchiffrement, déchiffre avec le trousseau local et s'arrête à `verified` ; `GET .../preview`
+présente provenance, intégrité, restrictions, confiance annoncée et contenu séparément. Variables :
+`ENCRYPTION_PRIVATE_KEY_DIR` (clés RSA privées `<kid>.pem`, lecture seule), `EXCHANGE_CA_FILE` (AC des points
+d'échange, facultatif). Seuls paquet chiffré et enveloppe sont conservés (`DATA_DIR/receptions/`).
+

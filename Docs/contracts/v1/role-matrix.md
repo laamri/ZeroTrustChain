@@ -60,6 +60,7 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | sharing | POST | `/api/v1/sharing/receptions` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/api/v1/sharing/receptions/{import_id}` | — | ✅ | ✅ | ✅ |  |
 | sharing | POST | `/api/v1/sharing/receptions/{import_id}/import` | — | ✅ | ✅ | — |  |
+| sharing | GET | `/api/v1/sharing/receptions/{import_id}/preview` | — | ✅ | ✅ | ✅ |  |
 | sharing | GET | `/exchange/v1/publications/{publication_id}/versions/{version}/key-envelope` | — | — | — | — | org:recipient |
 | sharing | GET | `/exchange/v1/publications/{publication_id}/versions/{version}/package` | — | — | — | — | org:recipient |
 | sharing | GET | `/internal/sharing/health` | — | — | — | — | service:* |

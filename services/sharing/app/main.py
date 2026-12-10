@@ -23,6 +23,7 @@ from app.directory import DirectoryRefused, DirectoryUnavailable, RecipientRejec
 from app import exchange as exchange_api
 from app.exchange import ChainReader, DirectorySigningKeys, ExchangeService, UnconfiguredChain
 from app.catalog import Catalog, parse_query
+from app.receptions import ExchangeClient, Receiver, ReceptionStore, keyring_from_env, public as reception_view
 from app.drafts import UUID4, DraftInvalid, DraftStore, parse_draft_request
 from app.publications import HttpLedger, Publisher, UnconfiguredLedger
 from app.storage import PacketStore
@@ -37,6 +38,9 @@ DIRECTORY_PATH = "/api/v1/sharing/directory"
 KEY_PATH = "/api/v1/sharing/encryption-key"
 CATALOG_PATH = "/api/v1/sharing/catalog"
 CATALOG_ENTRY_PATH = CATALOG_PATH + "/{publication_id}/versions/{version}"
+RECEPTIONS_PATH = "/api/v1/sharing/receptions"
+RECEPTION_PATH = RECEPTIONS_PATH + "/{import_id}"
+RECEPTION_PREVIEW_PATH = RECEPTION_PATH + "/preview"
 # Jeton aud=ztc:admin émis par la passerelle pour declareOwnEncryptionKey uniquement (US-020).
 DELEGATION_HEADER = "X-ZTC-Admin-Delegation"
 
@@ -62,7 +66,8 @@ def chain_id_from_env() -> int:
     return int(raw) if raw.isdigit() and int(raw) > 0 else 20261
 
 
-def create_app(*, cti=None, directory=None, directory_transport=None, ledger=None, chain=None) -> FastAPI:
+def create_app(*, cti=None, directory=None, directory_transport=None, ledger=None, chain=None,
+               exchange_transport=None, keyring=None) -> FastAPI:
     settings = load_settings()  # lève ConfigError : le conteneur s'arrête au lieu de tourner mal configuré
     app = FastAPI(title=f"ZeroTrustChain {SERVICE_NAME}", docs_url=None, redoc_url=None, openapi_url=None)
     # Middleware partagé (US-009) : jeton de service de la passerelle de l'organisation, rôles
@@ -99,6 +104,13 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
     # de la version relus dans le registre avant toute transmission.
     app.state.chain = chain if chain is not None else chain_from_env(settings.org_slug, settings.data_dir)
     app.state.catalog = Catalog(org_id=settings.org_id, chain=_Late(app, "chain"), directory=_Late(app, "directory"))
+    # US-031 : réception (client d'échange signé, vérification avant affichage).
+    app.state.receiver = Receiver(
+        org_id=settings.org_id, store=ReceptionStore(settings.data_dir), chain=_Late(app, "chain"),
+        directory=_Late(app, "directory"),
+        client=ExchangeClient(lambda: app.state.directory.request_signer(), transport=exchange_transport,
+                              ca_file=os.environ.get("EXCHANGE_CA_FILE", "").strip() or None),
+        keyring=keyring or keyring_from_env(settings.org_id))
     app.state.exchange = ExchangeService(org_id=settings.org_id, store=app.state.packet_store,
                                          chain=_Late(app, "chain"))
     install_exchange_auth(app, ExchangeAuthenticator(
@@ -320,6 +332,27 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
                           principal: Principal = Depends(current_principal)) -> dict:
         response.headers["Cache-Control"] = "no-store"
         return app.state.catalog.entry(publication_id, version)
+
+    # ------------------------------------------------------------ réception (US-031)
+    @app.post(RECEPTIONS_PATH, status_code=202)
+    def start_reception(response: Response, body: dict = Body(...), principal: Principal = Depends(current_principal),
+                        idempotency_key: str | None = Header(default=None, alias="Idempotency-Key")) -> dict:
+        view, replayed = app.state.receiver.start(principal, idempotency_key, body)
+        response.headers["Idempotency-Replayed"] = "true" if replayed else "false"
+        response.headers["Location"] = RECEPTIONS_PATH + "/" + view["import_id"]
+        if schemas.errors("import.schema.json", view):
+            raise ProblemError("INTERNAL", "Tâche de réception non conforme au contrat.")
+        return view
+
+    @app.get(RECEPTION_PATH)
+    def get_reception(import_id: str, principal: Principal = Depends(current_principal)) -> dict:
+        return reception_view(app.state.receiver.get(import_id))
+
+    @app.get(RECEPTION_PREVIEW_PATH)
+    def get_reception_preview(import_id: str, response: Response,
+                              principal: Principal = Depends(current_principal)) -> dict:
+        response.headers["Cache-Control"] = "no-store"
+        return app.state.receiver.preview(import_id)
 
     # ------------------------------------------------------------ échange producteur (US-029)
     @app.get(exchange_api.PACKAGE_PATH)
