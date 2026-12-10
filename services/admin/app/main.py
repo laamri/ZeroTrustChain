@@ -93,6 +93,14 @@ def create_app(settings: Settings | None = None, *, admissions=None, registry=No
         from starlette.concurrency import run_in_threadpool
         return await run_in_threadpool(service.read, actor, org_id, kid)
 
+    @app.get("/api/v1/directory/organizations")
+    async def directory_list(request: Request):
+        actor, _, _, body = await context(request)
+        if body:
+            raise ProblemError("VALIDATION_FAILED")
+        from starlette.concurrency import run_in_threadpool
+        return await run_in_threadpool(service.listing, actor, app.state.membership.profile)
+
     @app.get("/api/v1/directory/organizations/{org_id}")
     async def directory_entry(org_id: str, request: Request):
         if not ORG.fullmatch(org_id):

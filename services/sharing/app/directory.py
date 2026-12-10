@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import json
 import os
 import re
 import ssl
@@ -118,10 +119,54 @@ class DirectoryConfig:
     signing_kid: str
     signing_key_file: Path
     ca_file: Path | None
+    # Clé publique de chiffrement provisionnée (US-005) et son kid : publication par l'admin (US-020).
+    encryption_kid: str | None = None
+    encryption_public_key_file: Path | None = None
+
+
+class DirectoryRefused(Exception):
+    """Refus explicite de l'annuaire du coordinateur : code d'erreur du contrat v1, sans détail sensible."""
+
+    def __init__(self, status: int, code: str) -> None:
+        super().__init__(code)
+        self.status, self.code = status, code
+
+
+@dataclass(frozen=True)
+class OwnKey:
+    kid: str
+    public_key_pem: str
+    fingerprint_sha256: str
+
+
+def load_own_key(kid: str | None, path: Path | None) -> OwnKey:
+    """Clé publique RSA 3072 locale ; la clé privée n'est jamais lue ici."""
+    if not kid or not KID.fullmatch(kid) or path is None:
+        raise DirectoryUnavailable("clé de chiffrement de l'organisation non configurée")
+    try:
+        public = serialization.load_pem_public_key(path.read_bytes())
+    except (OSError, ValueError, TypeError):
+        raise DirectoryUnavailable("clé publique de chiffrement illisible") from None
+    if not isinstance(public, RSAPublicKey) or public.key_size != 3072:
+        raise DirectoryUnavailable("clé publique de chiffrement non conforme (RSA 3072 attendu)")
+    pem = public.public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo).decode()
+    return OwnKey(kid=kid, public_key_pem=pem, fingerprint_sha256=fingerprint(public))
 
 
 class UnconfiguredDirectory:
     def verify(self, org_id: str) -> VerifiedKey:
+        raise DirectoryUnavailable("annuaire des clés non configuré pour cette organisation")
+
+    def listing(self):
+        raise DirectoryUnavailable("annuaire des clés non configuré pour cette organisation")
+
+    def own_key(self) -> OwnKey:
+        raise DirectoryUnavailable("annuaire des clés non configuré pour cette organisation")
+
+    def own_entry(self):
+        raise DirectoryUnavailable("annuaire des clés non configuré pour cette organisation")
+
+    def declare(self, operation_id: str, delegation: str):
         raise DirectoryUnavailable("annuaire des clés non configuré pour cette organisation")
 
 
@@ -169,6 +214,74 @@ class HttpDirectory:
             raise DirectoryUnavailable("réponse d'annuaire illisible") from None
         return verify_entry(entry, org_id, self.clock())
 
+    # ---------------------------------------------------------------- US-020 : annuaire et clé propre
+    def _call(self, method: str, target: str, body: bytes = b"", extra: dict[str, str] | None = None):
+        headers = self.headers(method, target, body)
+        headers.update(extra or {})
+        try:
+            response = self.client.request(method, self.config.url.rstrip("/") + target, content=body or None,
+                                           headers=headers)
+        except httpx.HTTPError:
+            raise DirectoryUnavailable("annuaire des clés injoignable") from None
+        if response.status_code >= 500:
+            raise DirectoryUnavailable("annuaire des clés indisponible")
+        try:
+            data = response.json()
+        except ValueError:
+            raise DirectoryUnavailable("réponse d'annuaire illisible") from None
+        if response.status_code >= 400:
+            code = data.get("code") if isinstance(data, dict) else None
+            raise DirectoryRefused(response.status_code, code if isinstance(code, str) else "")
+        return response, data
+
+    def listing(self) -> dict:
+        """listDirectory : seules les entrées dont la clé est vérifiée sont retenues, sans PEM."""
+        _, data = self._call("GET", "/api/v1/directory/organizations")
+        if not isinstance(data, dict) or not isinstance(data.get("items"), list) or _when(data.get("signed_at")) is None:
+            raise DirectoryUnavailable("réponse d'annuaire non conforme")
+        now, items = self.clock(), []
+        for entry in data["items"]:
+            org_id = entry.get("org_id") if isinstance(entry, dict) else None
+            if not isinstance(org_id, str) or not ORG_ID.fullmatch(org_id):
+                continue
+            try:
+                key = verify_entry(entry, org_id, now)
+            except RecipientRejected:
+                continue
+            items.append({"org_id": key.org_id, "display_name": key.display_name, "kid": key.kid,
+                          "fingerprint_sha256": key.fingerprint_sha256, "own": key.org_id == self.config.org_id})
+        return {"items": items, "signed_at": data["signed_at"]}
+
+    def own_key(self) -> OwnKey:
+        return load_own_key(self.config.encryption_kid, self.config.encryption_public_key_file)
+
+    def own_entry(self) -> dict | None:
+        """Entrée publiée pour la clé locale (GET immuable par kid), ou None si elle ne l'est pas encore."""
+        own = self.own_key()
+        target = f"/api/v1/directory/organizations/{self.config.org_id}/encryption-keys/{own.kid}"
+        try:
+            _, data = self._call("GET", target)
+        except DirectoryRefused as exc:
+            if exc.status == 404:
+                return None
+            raise
+        return data if isinstance(data, dict) else None
+
+    def declare(self, operation_id: str, delegation: str) -> tuple[dict, bool]:
+        """Publication initiale : corps construit ici à partir de la clé provisionnée, signé Ed25519 et
+        accompagné du jeton de délégation aud=ztc:admin émis par la passerelle."""
+        own = self.own_key()
+        body = json.dumps({"operation_id": operation_id, "kid": own.kid, "alg": "RSA-OAEP-256",
+                           "public_key_pem": own.public_key_pem, "fingerprint_sha256": own.fingerprint_sha256},
+                          separators=(",", ":")).encode()
+        target = f"/api/v1/directory/organizations/{self.config.org_id}/encryption-keys"
+        response, data = self._call("POST", target, body, {"Content-Type": "application/json",
+                                                           "Idempotency-Key": operation_id,
+                                                           "Authorization": f"Bearer {delegation}"})
+        if response.status_code != 201 or not isinstance(data, dict) or data.get("fingerprint_sha256") != own.fingerprint_sha256:
+            raise DirectoryUnavailable("réponse d'annuaire non conforme")
+        return data, response.headers.get("idempotency-replayed") == "true"
+
 
 def directory_from_env(org_id: str) -> RecipientDirectory:
     url = os.environ.get("DIRECTORY_URL", "").strip()
@@ -182,6 +295,9 @@ def directory_from_env(org_id: str) -> RecipientDirectory:
         raise ValueError("annuaire : DIRECTORY_COORDINATOR_ORG_ID, REQUEST_SIGNING_KID, REQUEST_SIGNING_KEY_FILE "
                          "et CHAIN_ID sont obligatoires avec DIRECTORY_URL")
     ca = os.environ.get("DIRECTORY_CA_FILE", "").strip()
+    enc_file = os.environ.get("ENCRYPTION_PUBLIC_KEY_FILE", "").strip()
     return HttpDirectory(DirectoryConfig(url=url, coordinator_org_id=coordinator, chain_id=int(chain_id),
                                          org_id=org_id, signing_kid=kid, signing_key_file=Path(key_file),
-                                         ca_file=Path(ca) if ca else None))
+                                         ca_file=Path(ca) if ca else None,
+                                         encryption_kid=os.environ.get("ENCRYPTION_KID", "").strip() or None,
+                                         encryption_public_key_file=Path(enc_file) if enc_file else None))

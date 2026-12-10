@@ -58,6 +58,11 @@ RELAYED_PREFIXES = {"cti": ("/api/",), "sharing": ("/api/",), "blockchain": ("/a
 # Seules routes relayées qui transmettent l'Authorization du client : le jeton de suivi d'une demande d'adhésion
 # (suivi, défi et preuve de contrôle du compte, US-014 et US-015).
 CLIENT_BEARER_OPERATIONS = frozenset({"getMembershipRequestStatus", "requestAccountChallenge", "submitAccountProof"})
+# US-020 : seule opération qui reçoit, en plus du jeton du service visé, un jeton aud=ztc:admin pour l'utilisateur
+# connecté. Le service sharing le joint à sa requête signée vers l'annuaire du coordinateur, qui vérifie le rôle
+# org_admin avec la clé publique de passerelle approuvée à l'admission. Jamais émis pour une autre route.
+ADMIN_DELEGATION_OPERATIONS = frozenset({"declareOwnEncryptionKey"})
+ADMIN_DELEGATION_HEADER = "X-ZTC-Admin-Delegation"
 
 log = logging.getLogger("ztc.gateway")
 
@@ -168,6 +173,8 @@ def create_app(settings: Settings | None = None, *, upstream_transport: httpx.As
         if not operation.anonymous:
             principal = current_principal(request)
             headers["Authorization"] = f"Bearer {issuer.issue(principal, operation.service)}"
+            if operation.operation_id in ADMIN_DELEGATION_OPERATIONS:
+                headers[ADMIN_DELEGATION_HEADER] = issuer.issue(principal, "admin")
         elif operation.operation_id in CLIENT_BEARER_OPERATIONS and request.headers.get("authorization"):
             headers["Authorization"] = request.headers["authorization"]
         raw_path = request.scope.get("raw_path", request.url.path.encode()).decode("latin-1")

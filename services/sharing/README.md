@@ -1,6 +1,6 @@
 # Service sharing
 
-Squelette US-002 et premières briques internes du partage, sans route métier : paquet chiffré CTI1 (US-022) et stockage privé atomique (US-024).
+Squelette US-002 et briques du partage : brouillons (US-021), annuaire et clé de chiffrement (US-020), paquet chiffré CTI1 (US-022) et stockage privé atomique (US-024).
 
 | | |
 |---|---|
@@ -54,3 +54,20 @@ tmp/<aléa>/                                      écriture en cours (jamais lue
 
 Tests : [tests/test_storage.py](tests/test_storage.py). Preuves : [US-024](../../Docs/evidence/US-024/README.md).
 
+
+## Annuaire et clé de chiffrement de l'organisation (US-020)
+
+Le service lit l'annuaire du coordinateur avec une requête signée Ed25519 (ADR-001 D8) ; le navigateur n'y accède jamais directement.
+
+| Route | Rôles | Effet |
+|---|---|---|
+| `GET /api/v1/sharing/directory` | reader, contributor, org_admin | `listDirectory` du coordinateur ; seules les entrées dont la clé RSA 3072 et l'empreinte sont vérifiées sont renvoyées, sans PEM |
+| `GET /api/v1/sharing/encryption-key` | org_admin | clé publique locale (kid, empreinte, PEM) et état de publication (GET immuable par kid) |
+| `POST /api/v1/sharing/encryption-key` | org_admin | publication initiale : déclaration construite à partir de la clé locale, signée, avec le jeton de délégation `aud=ztc:admin` posé par la passerelle (`X-ZTC-Admin-Delegation`) |
+
+Variables, en plus de `DIRECTORY_URL`, `DIRECTORY_COORDINATOR_ORG_ID`, `REQUEST_SIGNING_KID`, `REQUEST_SIGNING_KEY_FILE`, `CHAIN_ID` et `DIRECTORY_CA_FILE` (US-021) :
+
+- `ENCRYPTION_KID` : version opaque de la clé (`[a-z0-9-]{3,64}`), celle approuvée à l'admission ;
+- `ENCRYPTION_PUBLIC_KEY_FILE` : clé **publique** RSA 3072 PEM/SPKI exportée par le provisionneur (US-005). Une clé privée, une autre taille ou un fichier absent sont refusés (503, rien n'est envoyé).
+
+Sans ces variables, les routes répondent 503 `CHAIN_UNREACHABLE` (« annuaire des clés non configuré »). Les refus du coordinateur sont relayés avec leur code du contrat ; ses refus d'authentification inter-organisations deviennent 403 `ACCESS_DENIED` pour ne pas être confondus avec une session expirée.

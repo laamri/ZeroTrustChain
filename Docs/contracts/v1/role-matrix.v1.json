@@ -384,6 +384,17 @@
       ]
     },
     {
+      "operation_id": "listSharingDirectory",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/directory",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
       "operation_id": "createDraft",
       "service": "sharing",
       "method": "POST",
@@ -422,6 +433,24 @@
       "path": "/api/v1/sharing/drafts/{draft_id}/publish",
       "roles": [
         "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "getOwnEncryptionKey",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/encryption-key",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "declareOwnEncryptionKey",
+      "service": "sharing",
+      "method": "POST",
+      "path": "/api/v1/sharing/encryption-key",
+      "roles": [
         "org_admin"
       ]
     },

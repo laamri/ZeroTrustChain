@@ -24,6 +24,9 @@ import {
 import {
   DRAFTS_PATH, attributeBlock, buildDraft, describeDraftProblem, errorTarget, eventBlock, previewUrl,
 } from './drafts.js';
+import {
+  DIRECTORY_PATH, KEY_PATH, canPublish, describeKeyProblem, groupFingerprint, keyStateLabel, sortDirectory,
+} from './encryptionKey.js';
 
 // ------------------------------------------------------------------ organisation courante
 // Une organisation = un nom d'hôte (org-a.localhost, org-b.localhost, org-d.localhost).
@@ -1324,8 +1327,108 @@ function Collaborators({ session }) {
   );
 }
 
+// ------------------------------------------------------------------ clé de chiffrement et annuaire (US-020)
+// La clé publique vient du service sharing (provisionnée localement) ; le navigateur ne fournit ni ne voit
+// aucune clé privée. La publication est signée par le service et vérifiée par le coordinateur.
+function EncryptionKeyPanel({ onPublished }) {
+  const [state, setState] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [showPem, setShowPem] = useState(false);
+
+  const load = useCallback(() => {
+    api(KEY_PATH)
+      .then(async (res) => (res.status === 200 ? setState(await res.json())
+        : setError(describeKeyProblem(res.status, await problemOf(res)))))
+      .catch(() => setError('Passerelle injoignable.'));
+  }, []);
+  useEffect(load, [load]);
+
+  async function publish() {
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await api(KEY_PATH, { method: 'POST', headers: { 'Idempotency-Key': newIdempotencyKey() } });
+      if (res.status === 201) onPublished?.();
+      else setError(describeKeyProblem(res.status, await problemOf(res)));
+    } catch {
+      setError('Passerelle injoignable.');
+    } finally {
+      setBusy(false);
+      load();
+    }
+  }
+
+  return (
+    <section className="panel" data-testid="encryption-key">
+      <h2>Clé de chiffrement de l’organisation</h2>
+      <p className="note small">Les producteurs chiffrent la clé de chaque paquet avec cette clé publique. La clé privée reste dans le service de partage de votre organisation.</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      {state && (
+        <>
+          <dl className="identity">
+            <dt>Version (kid)</dt><dd><code>{state.kid}</code></dd>
+            <dt>Algorithme</dt><dd>{state.alg} · RSA 3072</dd>
+            <dt>Empreinte SHA-256</dt><dd><code data-testid="key-fingerprint">{groupFingerprint(state.fingerprint_sha256)}</code></dd>
+            <dt>État</dt><dd data-testid="key-state">{keyStateLabel(state)}</dd>
+            {state.published && <><dt>Publiée le</dt><dd>{new Date(state.not_before).toLocaleString('fr-FR')}</dd></>}
+            {state.published && <><dt>Compte de publication</dt><dd><code>{state.publisher_account}</code></dd></>}
+          </dl>
+          <div className="toolbar">
+            {canPublish(state) && (
+              <button type="button" disabled={busy} onClick={publish}>Publier cette clé dans l’annuaire</button>
+            )}
+            <button type="button" className="secondary" onClick={() => setShowPem((v) => !v)}>
+              {showPem ? 'Masquer la clé publique' : 'Afficher la clé publique'}
+            </button>
+          </div>
+          {canPublish(state) && <p className="note small">Vérifiez d’abord que l’empreinte est celle approuvée lors de l’admission. Une clé publiée ne peut plus être remplacée ici.</p>}
+          {showPem && <pre className="pem">{state.public_key_pem}</pre>}
+        </>
+      )}
+    </section>
+  );
+}
+
+function DirectoryPanel({ refresh = 0 }) {
+  const [listing, setListing] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    setError(null);
+    api(DIRECTORY_PATH)
+      .then(async (res) => (res.status === 200 ? setListing(await res.json())
+        : setError(describeKeyProblem(res.status, await problemOf(res)))))
+      .catch(() => setError('Passerelle injoignable.'));
+  }, [refresh]);
+
+  return (
+    <section className="panel" data-testid="directory">
+      <h2>Annuaire des destinataires</h2>
+      <p className="note small">Organisations actives dont la clé de chiffrement a été vérifiée (format, taille et empreinte).</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      {listing && listing.items.length === 0 && <p className="note">Aucune organisation n’a encore publié de clé.</p>}
+      {listing && listing.items.length > 0 && (
+        <ul className="status users" data-testid="directory-list">
+          {sortDirectory(listing.items).map((item) => (
+            <li key={item.org_id}>
+              <span>
+                <strong>{item.display_name}</strong>{item.own && <span className="note small"> (vous)</span>}
+                <span className="note small"><code title={item.org_id}>{item.org_id.slice(0, 10)}…</code> · {item.kid}</span>
+              </span>
+              <code className="small">{groupFingerprint(item.fingerprint_sha256).slice(0, 19)}…</code>
+            </li>
+          ))}
+        </ul>
+      )}
+      {listing && <p className="note small">Annuaire lu le {new Date(listing.signed_at).toLocaleString('fr-FR')}.</p>}
+    </section>
+  );
+}
+
 function App() {
   const org = hostOrg();
+  const [keyPublished, setKeyPublished] = useState(0); // recharge l'annuaire après publication (US-020)
   const [session, setSession] = useState(undefined); // undefined : vérification en cours
   const [activationToken, setActivationToken] = useState(INITIAL_ACTIVATION_TOKEN);
   const [created, setCreated] = useState(0); // recharge la liste après une création (US-019)
@@ -1352,6 +1455,8 @@ function App() {
       {org && session && <UserSpace session={session} onLoggedOut={() => setSession(null)} />}
       {org && session && can(session.role, 'createEvent') && <CreateEventForm onCreated={() => setCreated((n) => n + 1)} />}
       {org && session && can(session.role, 'listEvents') && <EventsBrowser refresh={created} canEnrich={can(session.role, 'enrichEvent')} canShare={can(session.role, 'createDraft')} />}
+      {org && session && can(session.role, 'getOwnEncryptionKey') && <EncryptionKeyPanel onPublished={() => setKeyPublished((n) => n + 1)} />}
+      {org && session && can(session.role, 'listSharingDirectory') && <DirectoryPanel refresh={keyPublished} />}
       {org && session && can(session.role, 'listMembershipRequests') && <MembershipQueue />}
       <StatusPanel />
     </main>

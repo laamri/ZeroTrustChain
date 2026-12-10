@@ -44,10 +44,13 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | gateway | GET | `/internal/gateway/health` | — | — | — | — | service:* |
 | sharing | POST | `/api/v1/sharing/assessments` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/api/v1/sharing/catalog` | — | ✅ | ✅ | ✅ |  |
+| sharing | GET | `/api/v1/sharing/directory` | — | ✅ | ✅ | ✅ |  |
 | sharing | POST | `/api/v1/sharing/drafts` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/api/v1/sharing/drafts/{draft_id}` | — | ✅ | ✅ | ✅ |  |
 | sharing | GET | `/api/v1/sharing/drafts/{draft_id}/preview` | — | ✅ | ✅ | ✅ |  |
 | sharing | POST | `/api/v1/sharing/drafts/{draft_id}/publish` | — | ✅ | ✅ | — |  |
+| sharing | GET | `/api/v1/sharing/encryption-key` | — | ✅ | — | — |  |
+| sharing | POST | `/api/v1/sharing/encryption-key` | — | ✅ | — | — |  |
 | sharing | POST | `/api/v1/sharing/publications/{publication_id}/versions/{version}/withdraw` | — | ✅ | ✅ | — |  |
 | sharing | POST | `/api/v1/sharing/receptions` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/api/v1/sharing/receptions/{import_id}` | — | ✅ | ✅ | ✅ |  |
