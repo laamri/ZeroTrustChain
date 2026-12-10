@@ -82,6 +82,9 @@ Routes de santé : `GET /internal/{gateway,cti,sharing,chain}/health` renvoient 
 | `GET /api/v1/sharing/directory` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `GET /api/v1/sharing/encryption-key` | **sharing** | sharing.openapi.yaml | org_admin | navigateur via passerelle |
 | `POST /api/v1/sharing/encryption-key` | **sharing** | sharing.openapi.yaml | org_admin | navigateur via passerelle |
+| `GET /api/v1/sharing/directory/encryption-key` | **sharing** | sharing.openapi.yaml | org_admin | navigateur via passerelle |
+| `POST /api/v1/sharing/directory/encryption-key` | **sharing** | sharing.openapi.yaml | org_admin | navigateur via passerelle |
+| `GET /api/v1/sharing/directory/organizations/{org_id}/encryption-keys/{kid}` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `GET /internal/sharing/health` | **sharing** | sharing.openapi.yaml | service:* | interne |
 
 La même information est générée en [role-matrix.v1.json](role-matrix.v1.json) (lue par le code) et [role-matrix.md](role-matrix.md) ; `make contracts-check` refuse tout écart avec les contrats OpenAPI.

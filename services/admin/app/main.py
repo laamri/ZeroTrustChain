@@ -4,7 +4,8 @@ from starlette.responses import JSONResponse
 from ztc_auth import ProblemError, install_error_handlers, problem_response
 
 from .config import Settings, load_settings
-from .directory.adapters import BesuOrganizationRegistry, HttpAdmissionSource
+from .directory.adapters import BesuOrganizationRegistry, HttpAdmissionSource, LocalAdmissionSource
+from .directory.enrollment import GatewayEnrollmentService
 from .directory.domain import KID, ORG, utc_now
 from .directory.service import DirectoryService
 from .directory.store import DirectoryStore
@@ -25,8 +26,13 @@ def create_app(settings: Settings | None = None, *, admissions=None, registry=No
     membership = membership or load_membership_settings(settings.database.parent)
     store = DirectoryStore(settings.database)
     registry = registry if registry is not None else BesuOrganizationRegistry(settings)
-    service = DirectoryService(settings, store, admissions if admissions is not None else HttpAdmissionSource(settings),
-                               registry, clock)
+    membership_service = MembershipService(
+        membership, settings.coordinator_org_id, settings.contracts, clock, registry=registry,
+        chain=chain if chain is not None else ManifestChain(settings.chain_id, settings.manifest_file),
+        ledger=ledger if ledger is not None else HttpLedger.from_settings(membership))
+    source = admissions if admissions is not None else (
+        HttpAdmissionSource(settings) if settings.admission_url else LocalAdmissionSource(membership_service, store))
+    service = DirectoryService(settings, store, source, registry, clock)
     app = FastAPI(title="Public key directory", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.directory = service
     install_error_handlers(app)
@@ -112,10 +118,8 @@ def create_app(settings: Settings | None = None, *, admissions=None, registry=No
         return await run_in_threadpool(service.entry, actor, org_id, app.state.membership.profile)
 
     # Demandes d'adhésion (US-014) : module séparé, même service admin et même transport HTTPS.
-    app.state.membership = MembershipService(
-        membership, settings.coordinator_org_id, settings.contracts, clock, registry=registry,
-        chain=chain if chain is not None else ManifestChain(settings.chain_id, settings.manifest_file),
-        ledger=ledger if ledger is not None else HttpLedger.from_settings(membership))
+    app.state.membership = membership_service
+    app.state.gateway_enrollment = GatewayEnrollmentService(membership_service, store, registry, clock)
     membership_routes.register(app, app.state.membership)
 
     return app

@@ -1,6 +1,6 @@
 # Annuaire authentifié des clés publiques
 
-Backend du coordinateur, traçabilité US-020. Il implémente uniquement la déclaration initiale et la lecture par `kid`. L'admission, l'écran, les anciennes routes de gestion du consortium et la rotation restent dans leurs périmètres respectifs.
+Backend du coordinateur, traçabilité US-020. Il implémente la déclaration initiale et la lecture par `kid`, raccordées à l'admission US-015 existante par `LocalAdmissionSource`. L'écran utilise la session Gateway et le service sharing local. Voir la [procédure d'intégration et d'enrôlement](../../Docs/contracts/public-key-directory/integration.md). Le GET d'entrée publique `/{org_id}` ajouté par US-021 est également opérationnel ; le GET de liste et la rotation restent hors périmètre.
 
 ## Demandes d'adhésion (US-014)
 
@@ -25,7 +25,7 @@ Dans la pile `compose.yaml`, le service `admin-org-d` écoute en HTTPS sur le po
 
 L'approbation exige la preuve de contrôle. Elle passe la demande en `approving`, tire un `org_id` aléatoire et soumet `register_org(org_id, compte)` au service blockchain de D (`BLOCKCHAIN_URL`, jeton d'appelant `service:admin` ; la clé privée reste dans `DATA_DIR/caller-admin.key`, la clé publique est écrite dans `ADMIN_CALLER_PUBLIC_DIR/admin.pub`). La demande devient `approved` seulement quand la transaction est confirmée **et** que `OrganizationRegistry` associe cet `org_id` au compte, actif. Résultat inconnu : la demande reste `approving` ; la lecture du détail (`GET .../{request_id}`) ou le rejeu de la même clé d'idempotence reprend le suivi sans nouvelle transaction. Revert ou refus : retour en `pending`, même `org_id` à la tentative suivante. Le registre ne reçoit que l'`org_id` opaque et le compte ; le journal d'audit garde la décision, le motif, l'opération et le hash de transaction.
 
-La base passe au schéma 2 au démarrage, sans perte (migration de la table US-014). `MembershipService.approved_admission(org_id)` renvoie la projection au format `admission.schema.json` (sans clé de passerelle) ; elle n'est pas raccordée à l'annuaire US-020. Preuves : [US-015](../../Docs/evidence/US-015/README.md).
+La base passe au schéma 2 au démarrage, sans perte (migration de la table US-014). `MembershipService.approved_admission(org_id)` renvoie les sept champs publics approuvés. `LocalAdmissionSource` complète cette projection avec l'enrôlement Gateway vérifié pour satisfaire `admission.schema.json`. Le module membership reste inchangé. Preuves historiques : [US-015](../../Docs/evidence/US-015/README.md).
 
 ## Composants réutilisés
 
@@ -101,7 +101,7 @@ GET /api/v1/directory/organizations/{org_id}/encryption-keys/{kid}
 
 Les deux routes exigent les six en-têtes `CTI-Share-*` et une signature Ed25519 ADR-001 : hash des octets exacts du corps, date UTC à la seconde, nonce de 16 octets base64url et contexte de chaîne/coordonateur. Pour GET, signer un corps vide et la cible exacte. Les clés de signature sont résolues depuis l'admission approuvée, pas depuis la clé soumise. Les dates hors ±120 secondes et les nonces déjà réservés sont refusés.
 
-Le POST exige aussi un jeton **de service de la passerelle** dans `Authorization: Bearer ...`, signé par la clé publique de passerelle approuvée pour cette organisation. Audience `ztc:admin`, émetteur `ztc-gateway:<org_slug>`, rôle `org_admin`, organisation identique ; les bornes de durée sont celles de `ztc_auth`. Un cookie de session ou une signature d'organisation seuls ne suffisent pas. La bibliothèque existante `ServiceTokenIssuer.issue(principal, "admin")` sait produire ce jeton ; le raccordement de cette émission au parcours administrateur de la passerelle n'est pas ajouté ici. Aucun endpoint ne délivre de jeton à partir d'un rôle fourni librement par un client.
+Le POST exige aussi un jeton **de service de la passerelle** dans `Authorization: Bearer ...`, signé par la clé publique de passerelle approuvée pour cette organisation. Audience `ztc:admin`, émetteur `ztc-gateway:<org_slug>`, rôle `org_admin`, organisation identique ; les bornes de durée sont celles de `ztc_auth`. Un cookie de session ou une signature d'organisation seuls ne suffisent pas. La Gateway utilise `ServiceTokenIssuer.issue(principal, "admin")` pour la seule commande `publishProvisionedEncryptionKey`. Sharing authentifie séparément l'appel local et transmet cette délégation dans la requête signée au coordinateur. Aucun endpoint ne délivre de jeton à partir d'un rôle fourni librement par un client.
 
 Le corps suit la [déclaration publique](../../Docs/contracts/public-key-directory/fixtures/declaration.json). Il contient `operation_id`, identique à `Idempotency-Key`. Le backend n'accepte ni `publisher_account`, ni `org_id`, ni `role` dans ce corps. Il exige une clé RSA 3072 identique à la candidate approuvée et une empreinte **`0x + SHA-256(DER/SPKI)`** correcte. Une ancienne empreinte calculée sur PEM est refusée ; le provisionneur et les manifestes US-005 ne sont pas modifiés.
 
@@ -109,7 +109,7 @@ Une réussite renvoie 201, l'entrée publique et `Location`. Pour reprendre, ren
 
 ## Adaptateurs et raccordements
 
-`AdmissionSource` et `OrganizationRegistry` sont des ports explicites dans `app/directory/domain.py`. La factory d'environnement utilise exclusivement `HttpAdmissionSource` et `BesuOrganizationRegistry` ; aucune donnée JSON locale, approbation automatique ou mock n'est disponible en production.
+`AdmissionSource` et `OrganizationRegistry` sont des ports explicites dans `app/directory/domain.py`. Sans `ADMISSION_BASE_URL`, la factory utilise `LocalAdmissionSource` (admission approuvée US-015 + enrôlement Gateway vérifié). Un fournisseur distant explicitement configuré conserve `HttpAdmissionSource` sous mTLS. `BesuOrganizationRegistry` reste obligatoire ; aucun mock ou approbation automatique n'est disponible en production.
 
 L'[interface d'admission](../../Docs/contracts/public-key-directory/admission.openapi.yaml) attend :
 
@@ -127,4 +127,4 @@ SQLite utilise WAL, `synchronous=FULL`, un délai de verrou de 10 secondes et `B
 
 Le déploiement testé est celui de plusieurs workers sur **un même hôte et un disque local**. Ne pas partager SQLite sur un volume réseau ni déployer des répliques avec des fichiers indépendants : elles ne partageraient pas la protection anti-rejeu. Une architecture multi-hôte demanderait un stockage transactionnel commun et une validation dédiée.
 
-Les corps sont limités à 16 KiB. Les erreurs et journaux n'incluent ni PEM reçu, ni JWT, ni signature, ni erreur distante brute. Les clés TLS et données locales suivent les permissions du laboratoire. L'écran, la source US-015 réelle, le parcours de délégation dans la passerelle et la recette sur le réseau Besu de l'équipe restent à raccorder ; aucune rotation ou migration silencieuse n'est fournie.
+Les corps sont limités à 16 KiB. Les erreurs et journaux n'incluent ni PEM reçu, ni JWT, ni signature, ni erreur distante brute. Les clés TLS et données locales suivent les permissions du laboratoire. L'écran et la délégation passent par sharing et la Gateway ; la source locale réutilise US-015 et l'enrôlement vérifié. Les preuves Besu sont dans `Docs/evidence/US-020`. Aucune rotation ou migration silencieuse n'est fournie.

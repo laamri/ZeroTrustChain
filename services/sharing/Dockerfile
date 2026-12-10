@@ -12,6 +12,7 @@ COPY --from=ztc_auth requirements.txt /opt/ztc/ztc_auth-requirements.txt
 RUN pip install --no-cache-dir -r requirements-dev.txt -r /opt/ztc/ztc_auth-requirements.txt
 
 COPY --from=ztc_auth ztc_auth /opt/ztc/ztc_auth
+COPY --from=crypto ctishare_crypto.py /opt/ztc/ctishare_crypto.py
 COPY --from=contracts role-matrix.v1.json /opt/ztc/role-matrix.v1.json
 COPY --from=contracts schemas /opt/ztc/schemas
 # Vecteur du paquet CTI1 pour les tests croisés (US-022) ; jamais les clés de test PEM.

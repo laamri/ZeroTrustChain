@@ -46,51 +46,71 @@ class HttpAdmissionSource:
             # Never return a previously cached approval or expose a remote payload/error.
             raise ProblemError("INTERNAL", "Approved admission source unavailable.") from None
 
-    @staticmethod
-    def parse(data, org_id):
-        allowed = {"schema_version", "decision", "org_id", "publisher_account", "org_slug",
-                   "approved_encryption_public_key_pem", "request_signing_keys", "gateway_service_token_public_key"}
-        if (not isinstance(data, dict) or type(data.get("schema_version")) is not int
-                or data.get("schema_version") != 1 or data.get("decision") != "approved"):
-            raise ValueError()
-        if set(data) != allowed:
-            raise ValueError()
-        if data.get("org_id") != org_id or not ORG.fullmatch(org_id):
-            raise ValueError()
-        account = data["publisher_account"]
-        if not isinstance(account, str) or not ADDRESS.fullmatch(account) or int(account[2:], 16) == 0:
-            raise ValueError()
-        if not re.fullmatch(r"org-[a-z0-9]+(?:-[a-z0-9]+)*", data["org_slug"]):
-            raise ValueError()
-        pem, _ = public_rsa(data["approved_encryption_public_key_pem"])
+    parse = staticmethod(lambda data, org_id: parse_approved_admission(data, org_id))
 
-        def key(raw):
-            if not isinstance(raw, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", raw):
-                raise ValueError()
-            decoded = base64.urlsafe_b64decode(raw + "=")
-            if len(decoded) != 32 or base64.urlsafe_b64encode(decoded).decode().rstrip("=") != raw:
-                raise ValueError()
-            return Ed25519PublicKey.from_public_bytes(decoded)
 
-        keys = data["request_signing_keys"]
-        if not isinstance(keys, list) or not 1 <= len(keys) <= 8:
+def parse_approved_admission(data, org_id):
+    allowed = {"schema_version", "decision", "org_id", "publisher_account", "org_slug",
+               "approved_encryption_public_key_pem", "request_signing_keys", "gateway_service_token_public_key"}
+    if (not isinstance(data, dict) or type(data.get("schema_version")) is not int
+            or data.get("schema_version") != 1 or data.get("decision") != "approved"):
+        raise ValueError()
+    if set(data) != allowed:
+        raise ValueError()
+    if data.get("org_id") != org_id or not ORG.fullmatch(org_id):
+        raise ValueError()
+    account = data["publisher_account"]
+    if not isinstance(account, str) or not ADDRESS.fullmatch(account) or int(account[2:], 16) == 0:
+        raise ValueError()
+    if not re.fullmatch(r"org-[a-z0-9]+(?:-[a-z0-9]+)*", data["org_slug"]):
+        raise ValueError()
+    pem, _ = public_rsa(data["approved_encryption_public_key_pem"])
+
+    def key(raw):
+        if not isinstance(raw, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", raw):
             raise ValueError()
-        parsed = []
-        for item in keys:
-            if not isinstance(item, dict) or not {"kid", "alg", "public_key", "not_before"} <= item.keys() or \
-                    item.keys() - {"kid", "alg", "public_key", "not_before", "revoked_at"}:
-                raise ValueError()
-            if item.get("alg") != "Ed25519" or not KID.fullmatch(item["kid"]):
-                raise ValueError()
-            parsed.append(SigningKey(item["kid"], key(item["public_key"]), timestamp(item["not_before"]),
-                                     timestamp(item["revoked_at"]) if "revoked_at" in item else None))
-        if len({k.kid for k in parsed}) != len(parsed):
+        decoded = base64.urlsafe_b64decode(raw + "=")
+        if len(decoded) != 32 or base64.urlsafe_b64encode(decoded).decode().rstrip("=") != raw:
             raise ValueError()
-        gateway_key = key(data["gateway_service_token_public_key"])
-        public_bytes = lambda k: k.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
-        if any(public_bytes(k.key) == public_bytes(gateway_key) for k in parsed):
+        return Ed25519PublicKey.from_public_bytes(decoded)
+
+    keys = data["request_signing_keys"]
+    if not isinstance(keys, list) or not 1 <= len(keys) <= 8:
+        raise ValueError()
+    parsed = []
+    for item in keys:
+        if not isinstance(item, dict) or not {"kid", "alg", "public_key", "not_before"} <= item.keys() or \
+                item.keys() - {"kid", "alg", "public_key", "not_before", "revoked_at"}:
             raise ValueError()
-        return ApprovedOrganization(org_id, account.lower(), data["org_slug"], pem, tuple(parsed), gateway_key)
+        if item.get("alg") != "Ed25519" or not KID.fullmatch(item["kid"]):
+            raise ValueError()
+        parsed.append(SigningKey(item["kid"], key(item["public_key"]), timestamp(item["not_before"]),
+                                 timestamp(item["revoked_at"]) if "revoked_at" in item else None))
+    if len({k.kid for k in parsed}) != len(parsed):
+        raise ValueError()
+    gateway_key = key(data["gateway_service_token_public_key"])
+    public_bytes = lambda k: k.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    if any(public_bytes(k.key) == public_bytes(gateway_key) for k in parsed):
+        raise ValueError()
+    return ApprovedOrganization(org_id, account.lower(), data["org_slug"], pem, tuple(parsed), gateway_key)
+
+class LocalAdmissionSource:
+    """Compose two verified public sources within admin; never trust declaration fields."""
+    def __init__(self, membership, store):
+        self.membership, self.store = membership, store
+
+    def resolve(self, org_id):
+        admission = self.membership.approved_admission(org_id)
+        if admission is None:
+            return None
+        enrollment = self.store.gateway_enrollment(org_id)
+        if enrollment is None:
+            raise ProblemError("INTERNAL", "Gateway enrollment required.")
+        if any(admission[name].lower() != enrollment[name].lower()
+               for name in ("org_id", "org_slug", "publisher_account")):
+            raise ProblemError("ACCESS_DENIED", "Gateway enrollment does not match admission.")
+        return parse_approved_admission({**admission,
+            "gateway_service_token_public_key": enrollment["public_key"]}, org_id)
 
 
 class BesuOrganizationRegistry:

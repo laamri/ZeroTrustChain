@@ -304,4 +304,4 @@ class DirectoryHttpTest(unittest.TestCase):
     def test_environment_factory_has_no_mock_fallback(self):
         app = create_app(self.lab.settings)
         with self.lab.client(app) as client:
-            self.error(self.lab.publish(client), 500, "INTERNAL")
+            self.error(self.lab.publish(client), 401, "SIGNATURE_INVALID")

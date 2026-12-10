@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-10",
+  "phase": "assembled delivery",
+  "comparison_base": "96f86ea5b98895c9092911c234b7a8ed9400140c",
+  "assembled_commit": "171c5d4c9a71dcc389a2545c0cf4273ea9c61c12",
+  "candidate_files": 487,
+  "changed_candidate_files": 70,
+  "actual_private_files_compared": 25,
+  "protected_logs_scanned": 8,
+  "secret_occurrences": 0,
+  "forbidden_files": [],
+  "absolute_local_markdown_links": [],
+  "private_values_exported": false,
+  "unchanged_scopes_relative_to_develop": [
+    "services/admin/app/membership",
+    "services/cti",
+    "libs/ztc_auth",
+    "contracts",
+    "tools/secrets"
+  ],
+  "preservation_report": "besu-assembled-final-state-2026-12-10.json",
+  "git_diff_check": "passed",
+  "jwt_or_private_pem_occurrences_in_logs": 0
+}

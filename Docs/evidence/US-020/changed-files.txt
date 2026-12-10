@@ -1,0 +1,49 @@
+ M .github/workflows/ci.yml
+ M Docs/adr/ADR-001-contrats-socle.md
+ M Docs/contracts/public-key-directory/README.md
+ M Docs/contracts/v1/api-owners.md
+ M Docs/contracts/v1/openapi/sharing.openapi.yaml
+ M Docs/contracts/v1/role-matrix.md
+ M Docs/contracts/v1/role-matrix.v1.json
+ M Docs/tracking/rsa-fingerprint-compatibility.md
+ M compose.yaml
+ M reports/contracts-validation.md
+ M scripts/admin_service.py
+ M services/admin/README.md
+ M services/admin/app/directory/adapters.py
+ M services/admin/app/directory/store.py
+ M services/admin/app/main.py
+ M services/admin/tests/test_directory_http.py
+ M services/gateway/README.md
+ M services/gateway/app/main.py
+ M services/sharing/Dockerfile
+ M services/sharing/README.md
+ M services/sharing/app/config.py
+ M services/sharing/app/main.py
+ M services/sharing/requirements-dev.txt
+ M services/sharing/requirements.txt
+ M services/sharing/tests/test_authz.py
+ M services/sharing/tests/test_storage.py
+ M web/package.json
+ M web/src/authz.js
+ M web/src/main.jsx
+ M web/src/style.css
+?? Docs/contracts/public-key-directory/integration.md
+?? Docs/evidence/US-020/README.md
+?? Docs/evidence/US-020/changed-files.txt
+?? Docs/evidence/US-020/journey.json
+?? Docs/evidence/US-020/verification.json
+?? compose.directory-integration.yaml
+?? config/directory-integration.env.example
+?? services/admin/app/directory/enrollment.py
+?? services/admin/app/directory/enrollment_cli.py
+?? services/admin/tests/test_local_admission.py
+?? services/gateway/tests/test_directory_delegation.py
+?? services/sharing/app/directory.py
+?? services/sharing/tests/test_directory.py
+?? tests/directory_integration/Dockerfile
+?? tests/directory_integration/test_journey.py
+?? tests/directory_integration/worker.py
+?? web/src/DirectoryPanel.jsx
+?? web/src/directory.js
+?? web/tests/directory.test.mjs
