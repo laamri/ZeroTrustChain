@@ -13,6 +13,7 @@ from .membership import routes as membership_routes
 from .membership.config import MembershipSettings, load_membership_settings
 from .membership.ledger import HttpLedger, ManifestChain
 from .membership.service import MembershipService
+from .membership.suspension import OrgStatusService
 
 MAX_BODY = 16384
 SECURITY_HEADERS = {"authorization", "idempotency-key", "cti-share-org", "cti-share-kid", "cti-share-date",
@@ -120,6 +121,7 @@ def create_app(settings: Settings | None = None, *, admissions=None, registry=No
     # Demandes d'adhésion (US-014) : module séparé, même service admin et même transport HTTPS.
     app.state.membership = membership_service
     app.state.gateway_enrollment = GatewayEnrollmentService(membership_service, store, registry, clock)
-    membership_routes.register(app, app.state.membership)
+    app.state.org_status = OrgStatusService(membership_service)  # US-035
+    membership_routes.register(app, app.state.membership, app.state.org_status)
 
     return app

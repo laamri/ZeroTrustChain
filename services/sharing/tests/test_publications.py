@@ -400,3 +400,34 @@ def test_client_blockchain_injoignable():
 
     with pytest.raises(LedgerUnavailable):
         ledger_client(handler).get(str(uuid.uuid4()))
+
+
+# ------------------------------------------------------------------ US-035 : organisation suspendue
+class _Status:
+    def __init__(self, value):
+        self.value = value
+
+    def status(self, org_id):
+        assert org_id == ORG_A
+        return self.value
+
+
+def test_publication_refusee_apres_suspension_avec_session_anterieure(app, client, gateway):
+    draft = new_draft(client, gateway)  # session et brouillon obtenus avant la suspension
+    app.state.chain = _Status("suspended")
+    response = publish(client, gateway, draft["draft_id"])
+    assert response.status_code == 403 and response.json()["code"] == "ORG_NOT_ACTIVE"
+    assert app.state.ledger_fake.submitted == []
+    assert read(client, gateway, draft["draft_id"]).json()["state"] == "draft"
+    app.state.chain = _Status("active")
+    assert publish(client, gateway, draft["draft_id"]).json()["state"] == "available"
+
+
+def test_publication_anterieure_reste_lisible_apres_suspension(app, client, gateway):
+    draft = new_draft(client, gateway)
+    key = str(uuid.uuid4())
+    assert publish(client, gateway, draft["draft_id"], key=key).json()["state"] == "available"
+    app.state.chain = _Status("suspended")
+    replay = publish(client, gateway, draft["draft_id"], key=key)
+    assert replay.status_code == 202 and replay.json()["state"] == "available"  # preuve conservée, rien d'effacé
+    assert len(app.state.ledger_fake.submitted) == 1

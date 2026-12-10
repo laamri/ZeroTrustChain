@@ -126,3 +126,8 @@ d'échange, facultatif). Seuls paquet chiffré et enveloppe sont conservés (`DA
 `POST /api/v1/sharing/receptions/{import_id}/import` (contributor/org_admin, `Idempotency-Key`) transmet au service
 CTI le clair reproduit depuis la copie vérifiée ; la tâche passe `imported` avec `misp_event_uuid`. Panne : 503 et la
 tâche reste `verified` (nouvel essai sans doublon, UUID d'événement déterminé côté CTI).
+
+## US-035 — Statut courant de l'organisation
+Avant toute nouvelle publication ou réception, le service relit le statut de sa propre organisation dans le
+registre (`CHAIN_URL`) et refuse `ORG_NOT_ACTIVE` si elle est suspendue. Une reprise d'opération existante reste
+lisible. Registre illisible : PublicationRegistry et l'API d'échange du producteur appliquent le statut.

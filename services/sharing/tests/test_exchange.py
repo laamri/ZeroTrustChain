@@ -331,3 +331,14 @@ def test_lecteur_du_registre_refuse_par_defaut(response):
     with pytest.raises(ProblemError) as exc:
         reader(lambda request: response).proof(PUB, 1)
     assert exc.value.code == "CHAIN_UNREACHABLE"
+
+
+# ------------------------------------------------------------------ US-035 : requête antérieure à la suspension
+def test_requete_signee_avant_la_suspension_refusee_apres(app, client):
+    publish(app)
+    target = path()
+    headers = signed(ORG_B, target)  # préparée pendant que B est active
+    app.state.chain.statuses[ORG_B] = "suspended"  # suspension confirmée entre-temps : statut relu, pas de cache
+    refused = client.get(target, headers=headers)
+    assert refused.status_code == 403 and refused.json()["code"] == "ORG_NOT_ACTIVE"
+    assert get(client, ORG_B, path("key-envelope")).status_code == 403

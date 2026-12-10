@@ -142,6 +142,7 @@ class MembershipService:
     def __init__(self, settings, coordinator_org_id, contracts_dir, clock, *, matrix=None, registry=None,
                  chain=None, ledger=None):
         self.settings, self.clock = settings, clock
+        self.coordinator_org_id = coordinator_org_id
         self.registry, self.chain, self.ledger = registry, chain, ledger
         self.store = MembershipStore(settings.database)
         schemas = [json.loads(p.read_text(encoding="utf-8")) for p in (contracts_dir / "v1/schemas").glob("*.json")]

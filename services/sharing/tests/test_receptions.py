@@ -356,3 +356,21 @@ def test_cle_d_idempotence_obligatoire_et_reference_inconnue(app, client):
 def test_import_automatique_sans_cti_s_arrete_a_verified(app, client):
     offer(app)
     assert start(app, client, auto_import=True).json()["state"] == "verified"
+
+
+# ------------------------------------------------------------------ US-035 : organisation suspendue
+def test_reception_refusee_apres_suspension(app, client, monkeypatch):
+    offer(app)
+    monkeypatch.setattr(app.state.chain, "status", lambda org_id: "suspended")
+    response = start(app, client)
+    assert response.status_code == 403 and response.json()["code"] == "ORG_NOT_ACTIVE"
+    assert app.state.producer.requests == []
+
+
+def test_reception_anterieure_reste_lisible_apres_suspension(app, client, monkeypatch):
+    offer(app)
+    task = start(app, client).json()
+    monkeypatch.setattr(app.state.chain, "status", lambda org_id: "suspended")
+    replay = start(app, client)
+    assert replay.status_code == 202 and replay.json() == task
+    assert read(app, client, f"{main.RECEPTIONS_PATH}/{task['import_id']}/preview").status_code == 200
