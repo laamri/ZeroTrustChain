@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node node_modules/vite/bin/vite.js --host 0.0.0.0",
     "build": "node node_modules/vite/bin/vite.js build",
-    "test": "node --test tests/authz.test.mjs tests/membership.test.mjs tests/events.test.mjs"
+    "test": "node --test tests/authz.test.mjs tests/membership.test.mjs tests/events.test.mjs tests/collaborators.test.mjs tests/creation.test.mjs tests/enrichment.test.mjs tests/drafts.test.mjs"
   },
   "dependencies": {
     "react": "19.1.0",

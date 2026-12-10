@@ -93,6 +93,16 @@ def create_app(settings: Settings | None = None, *, admissions=None, registry=No
         from starlette.concurrency import run_in_threadpool
         return await run_in_threadpool(service.read, actor, org_id, kid)
 
+    @app.get("/api/v1/directory/organizations/{org_id}")
+    async def directory_entry(org_id: str, request: Request):
+        if not ORG.fullmatch(org_id):
+            raise ProblemError("VALIDATION_FAILED")
+        actor, _, _, body = await context(request)
+        if body:
+            raise ProblemError("VALIDATION_FAILED")
+        from starlette.concurrency import run_in_threadpool
+        return await run_in_threadpool(service.entry, actor, org_id, app.state.membership.profile)
+
     # Demandes d'adhésion (US-014) : module séparé, même service admin et même transport HTTPS.
     app.state.membership = MembershipService(
         membership, settings.coordinator_org_id, settings.contracts, clock, registry=registry,

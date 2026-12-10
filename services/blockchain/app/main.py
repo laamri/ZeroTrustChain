@@ -1,4 +1,4 @@
-"""Service blockchain : santé et soumission de transactions signées (US-013).
+"""Service blockchain : santé, soumission de transactions signées (US-013) et lectures du registre (US-025).
 
 Toutes les routes autres que la santé passent par le contrôle d'accès commun (libs/ztc_auth).
 Les routes /internal/chain/transactions n'acceptent que des **services appelants** de la même
@@ -20,9 +20,14 @@ from ztc_auth.fastapi_support import current_principal
 
 from app.config import SERVICE_NAME, load_settings
 from app.ledger import build_ledger
+from app.ledger.indexer import build_indexer
+from app.ledger.reads import RegistryReader, _bytes32, _version
 
 HEALTH_PATH = "/internal/chain/health"
 TX_PATH = "/internal/chain/transactions"
+PROOF_PATH = "/api/v1/chain/proofs/{publication_id}/versions/{version}"
+HISTORY_PATH = "/api/v1/chain/proofs/{publication_id}/history"
+ORG_STATUS_PATH = "/api/v1/chain/organizations/{org_id}"
 OPERATION_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 log = logging.getLogger("ztc.blockchain")
 
@@ -37,6 +42,7 @@ def _operation_id(value: str | None, pointer: str) -> str:
 def create_app() -> FastAPI:
     settings = load_settings()  # lève ConfigError : le conteneur s'arrête au lieu de tourner mal configuré
     ledger = build_ledger(settings)  # None si RPC/manifeste non configurés ; ConfigError si clé invalide
+    indexer = build_indexer(settings, ledger)  # US-027 : index local des événements confirmés
     stop = threading.Event()
 
     def poll() -> None:  # suivi des reçus en arrière-plan : submitted → confirmed | reverted
@@ -45,6 +51,11 @@ def create_app() -> FastAPI:
                 app.state.ledger.poll_once()
             except Exception as exc:  # noqa: BLE001 - jamais de détail réseau dans les journaux
                 log.warning("suivi des reçus interrompu : %s", type(exc).__name__)
+            if indexer is not None:
+                try:
+                    indexer.catch_up(max_batches=20)
+                except Exception as exc:  # noqa: BLE001 - checkpoint conservé, état dégradé dans l'index
+                    log.warning("index des événements dégradé : %s", getattr(exc, "code", type(exc).__name__))
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -64,6 +75,7 @@ def create_app() -> FastAPI:
     install_service_authz(app, service=SERVICE_NAME, org_slug=settings.org_slug, public_paths=(HEALTH_PATH,),
                           allowed_callers=settings.allowed_callers)
     app.state.ledger = ledger
+    app.state.indexer = indexer
 
     def require_ledger():
         current = app.state.ledger
@@ -86,6 +98,30 @@ def create_app() -> FastAPI:
     def get_transaction(operation_id: str, request: Request):
         current_principal(request)
         return require_ledger().get(_operation_id(operation_id, "/operation_id")).public()
+
+    # ------------------------------------------------------------------ lectures (US-025)
+    # Rôles et isolation : matrice des rôles (getProof, getHistory, getOrgStatus). Toute erreur de
+    # lecture est un refus (NOT_FOUND / CHAIN_UNREACHABLE), jamais une réponse positive par défaut.
+    @app.get(PROOF_PATH)
+    def get_proof(publication_id: str, version: str, request: Request):
+        current_principal(request)
+        if not version.isdigit() or len(version) > 5:
+            raise ProblemError("VALIDATION_FAILED", "Version : entier de 1 à 65535.",
+                               errors=[{"pointer": "/version", "message": "1 à 65535"}])
+        _bytes32(publication_id, "/publication_id"), _version(int(version))  # 422 avant toute lecture
+        return RegistryReader(require_ledger()).proof(publication_id, int(version))
+
+    @app.get(HISTORY_PATH)
+    def get_history(publication_id: str, request: Request):
+        current_principal(request)
+        _bytes32(publication_id, "/publication_id")
+        return RegistryReader(require_ledger()).history(publication_id)
+
+    @app.get(ORG_STATUS_PATH)
+    def get_org_status(org_id: str, request: Request):
+        current_principal(request)
+        _bytes32(org_id, "/org_id")
+        return RegistryReader(require_ledger()).org_status(org_id)
 
     return app
 
