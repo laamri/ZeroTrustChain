@@ -626,6 +626,177 @@ paths:
                   type: string
                   minLength: 10
                   maxLength: 4000
+  /api/v1/sharing/directory:
+    get:
+      operationId: listSharingDirectory
+      summary: Annuaire des destinataires vérifiés (US-020)
+      description: Lu par le service sharing dans l'annuaire du coordinateur (listDirectory, requête signée Ed25519).
+        Seules les entrées dont la clé RSA-OAEP-256 3072 bits et l'empreinte sont vérifiées sont renvoyées, sans PEM.
+      x-roles:
+      - reader
+      - contributor
+      - org_admin
+      responses:
+        '200':
+          description: Entrées vérifiées
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - items
+                - signed_at
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                      - org_id
+                      - display_name
+                      - kid
+                      - fingerprint_sha256
+                      - own
+                      properties:
+                        org_id:
+                          $ref: ../schemas/common.schema.json#/$defs/OrgId
+                        display_name:
+                          type: string
+                        kid:
+                          type: string
+                        fingerprint_sha256:
+                          type: string
+                          pattern: ^0x[0-9a-f]{64}$
+                        own:
+                          type: boolean
+                  signed_at:
+                    $ref: ../schemas/common.schema.json#/$defs/Timestamp
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '503':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+  /api/v1/sharing/encryption-key:
+    get:
+      operationId: getOwnEncryptionKey
+      summary: Clé publique de chiffrement de l'organisation et état de sa publication (US-020)
+      description: Clé publique provisionnée localement (US-005) ; la clé privée ne quitte jamais le service.
+      x-roles:
+      - org_admin
+      responses:
+        '200':
+          description: Clé locale et état dans l'annuaire
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - kid
+                - alg
+                - fingerprint_sha256
+                - public_key_pem
+                - published
+                properties:
+                  kid:
+                    type: string
+                  alg:
+                    const: RSA-OAEP-256
+                  fingerprint_sha256:
+                    type: string
+                    pattern: ^0x[0-9a-f]{64}$
+                  public_key_pem:
+                    type: string
+                  published:
+                    type: boolean
+                  not_before:
+                    $ref: ../schemas/common.schema.json#/$defs/Timestamp
+                  publisher_account:
+                    type: string
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '503':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+    post:
+      operationId: declareOwnEncryptionKey
+      summary: Publier la clé publique de chiffrement dans l'annuaire du coordinateur (US-020)
+      description: Le service sharing construit la déclaration à partir de la clé publique provisionnée (aucune clé
+        n'est fournie par le navigateur), la signe en Ed25519 (ADR-001 D8) et joint le jeton de délégation aud=ztc:admin
+        émis par la passerelle pour l'administrateur connecté. Publication initiale uniquement ; pas de rotation.
+      x-roles:
+      - org_admin
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/OperationId
+      responses:
+        '201':
+          description: Entrée publiée (ou rejouée, Idempotency-Replayed=true)
+          content:
+            application/json:
+              schema:
+                $ref: ../../public-key-directory/directory.schema.json#/$defs/entry
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '409':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '503':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
   /internal/sharing/health:
     get:
       operationId: sharingHealth

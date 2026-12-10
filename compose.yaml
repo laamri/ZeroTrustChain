@@ -71,6 +71,7 @@ services:
     # US-021 : vue filtrée demandée au CTI de la même organisation ; la clé publique d'appelant est déposée
     # dans un volume lu par CTI. Annuaire des clés (DIRECTORY_URL…) : config/org-a.env, sinon aucun
     # destinataire n'est accepté (échec fermé).
+    # US-020 : ENCRYPTION_KID et ENCRYPTION_PUBLIC_KEY_FILE (clé publique seulement) dans le même fichier.
     environment:
       DATA_DIR: /data
       CTI_URL: http://cti-org-a:8001
@@ -127,6 +128,7 @@ services:
     # US-021 : vue filtrée demandée au CTI de la même organisation ; la clé publique d'appelant est déposée
     # dans un volume lu par CTI. Annuaire des clés (DIRECTORY_URL…) : config/org-b.env, sinon aucun
     # destinataire n'est accepté (échec fermé).
+    # US-020 : ENCRYPTION_KID et ENCRYPTION_PUBLIC_KEY_FILE (clé publique seulement) dans le même fichier.
     environment:
       DATA_DIR: /data
       CTI_URL: http://cti-org-b:8001

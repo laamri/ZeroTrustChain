@@ -39,6 +39,14 @@ def demo_service(service: str, public_key_file, seen: list):
     def publish(draft_id: str, request: Request, p: Principal = Depends(current_principal)):
         return record(request, p)
 
+    @app.get("/api/v1/sharing/encryption-key")
+    def own_key(request: Request, p: Principal = Depends(current_principal)):
+        return record(request, p)
+
+    @app.post("/api/v1/sharing/encryption-key", status_code=201)
+    def declare_key(request: Request, p: Principal = Depends(current_principal)):
+        return record(request, p)
+
     @app.post("/api/v1/cti/events", status_code=201)
     def create_event(request: Request, p: Principal = Depends(current_principal)):
         return record(request, p)
@@ -180,3 +188,40 @@ def test_service_injoignable(relay):
     relay.app.state.settings.upstreams["cti"] = "http://cti-arrete:8001"
     r = relay.client.get("/api/v1/cti/events")
     assert r.status_code == 500 and r.json()["code"] == "INTERNAL"
+
+
+# ------------------------------------------------------------------ US-020 : délégation vers l'annuaire
+def delegation_claims(relay, token):
+    import jwt
+    from cryptography.hazmat.primitives import serialization
+    pub = serialization.load_pem_public_key((relay.settings.public_key_dir / "service-token-ed25519.pub").read_bytes())
+    return jwt.decode(token, pub, algorithms=["EdDSA"], audience="ztc:admin")
+
+
+def test_delegation_admin_uniquement_pour_la_publication_de_cle(relay, seen):
+    relay.login("admin-a")
+    r = relay.client.post("/api/v1/sharing/encryption-key", headers={"Idempotency-Key": str(uuid.uuid4()),
+                                                                      "X-ZTC-Admin-Delegation": "forged-token"})
+    assert r.status_code == 201, r.text
+    token = seen[-1]["headers"]["x-ztc-admin-delegation"]
+    assert token != "forged-token"
+    claims = delegation_claims(relay, token)
+    assert claims["iss"] == "ztc-gateway:org-a" and claims["typ"] == "service"
+    assert claims["role"] == "org_admin" and claims["org_id"] == ORG_A_ID
+    # Le jeton du service visé reste distinct (aud=ztc:sharing).
+    assert seen[-1]["headers"]["authorization"] != f"Bearer {token}"
+    for path in ("/api/v1/sharing/encryption-key", "/api/v1/sharing/catalog"):
+        relay.client.get(path, headers={"X-ZTC-Admin-Delegation": "forged-token"})
+        assert "x-ztc-admin-delegation" not in seen[-1]["headers"], path
+
+
+def test_publication_de_cle_refusee_aux_non_admins(relay, seen):
+    relay.login("analyste-a")
+    r = relay.client.post("/api/v1/sharing/encryption-key", headers={"Idempotency-Key": str(uuid.uuid4())})
+    assert r.status_code == 403 and r.json()["code"] == "ROLE_FORBIDDEN"
+    # Le service applique la matrice ; le jeton de délégation émis porte le rôle réel, refusé par l'annuaire.
+    assert all(json_role(s) != "org_admin" for s in seen)
+
+
+def json_role(entry):
+    return entry["principal"].role

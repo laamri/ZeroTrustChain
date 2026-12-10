@@ -174,6 +174,23 @@ class DirectoryService:
             entry["exchange_endpoint"] = known["exchange_endpoint"]
         return entry
 
+    # Une entrée écartée de la liste ne révèle rien : organisation suspendue, plus admise ou compte divergent.
+    SKIPPED = frozenset({"NOT_FOUND", "ORG_NOT_ACTIVE", "ACCESS_DENIED"})
+
+    def listing(self, caller, profile=None):
+        """listDirectory (US-020) : mêmes contrôles que getDirectoryEntry, appliqués à chaque organisation.
+        Une panne de registre ou d'admission fait échouer toute la liste (échec fermé, jamais de liste partielle
+        présentée comme complète)."""
+        items = []
+        for org_id in self.store.org_ids():
+            try:
+                items.append(self.entry(caller, org_id, profile))
+            except ProblemError as exc:
+                if exc.code not in self.SKIPPED:
+                    raise
+        stamp = self.clock().replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        return {"items": items, "signed_at": stamp}
+
     def read(self, caller, org_id, kid):
         target = caller if caller.org_id == org_id else self.approved(org_id)
         if target is None:

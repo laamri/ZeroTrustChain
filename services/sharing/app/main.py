@@ -10,12 +10,13 @@ import sqlite3
 
 from fastapi import Body, Depends, FastAPI, Header, Response
 from ztc_auth import ProblemError, current_principal, install_service_authz
+from ztc_auth.problems import STATUS, TITLES
 from ztc_auth.service_tokens import Principal
 
 from app import schemas
 from app.config import SERVICE_NAME, load_settings
 from app.cti_client import CtiClient
-from app.directory import DirectoryUnavailable, RecipientRejected, directory_from_env
+from app.directory import DirectoryRefused, DirectoryUnavailable, RecipientRejected, directory_from_env
 from app.drafts import UUID4, DraftInvalid, DraftStore, parse_draft_request
 from app.storage import PacketStore
 
@@ -23,6 +24,10 @@ HEALTH_PATH = "/internal/sharing/health"
 DRAFTS_PATH = "/api/v1/sharing/drafts"
 DRAFT_PATH = DRAFTS_PATH + "/{draft_id}"
 PREVIEW_PATH = DRAFT_PATH + "/preview"
+DIRECTORY_PATH = "/api/v1/sharing/directory"
+KEY_PATH = "/api/v1/sharing/encryption-key"
+# Jeton aud=ztc:admin émis par la passerelle pour declareOwnEncryptionKey uniquement (US-020).
+DELEGATION_HEADER = "X-ZTC-Admin-Delegation"
 
 
 def create_app(*, cti=None, directory=None) -> FastAPI:
@@ -136,6 +141,73 @@ def create_app(*, cti=None, directory=None) -> FastAPI:
         response.headers["Cache-Control"] = "no-store"
         return {"draft": found["draft"], "filtered_event": found["snapshot"],
                 "snapshot_sha256": "0x" + found["snapshot_sha256"], "recipients": found["recipients"]}
+
+    # ------------------------------------------------------------ annuaire et clé de chiffrement (US-020)
+    def own_org(principal: Principal) -> None:
+        if principal.org_id != settings.org_id:
+            raise ProblemError("ACCESS_DENIED", "Action limitée à votre organisation.")
+
+    def relay_refusal(exc: DirectoryRefused) -> ProblemError:
+        """Code du contrat relayé tel quel ; un échec d'authentification inter-organisations n'est pas
+        présenté au navigateur comme une session expirée."""
+        if exc.code in ("UNAUTHENTICATED", "SIGNATURE_INVALID", "CLOCK_SKEW", "REPLAY_DETECTED") or exc.code not in STATUS:
+            return ProblemError("ACCESS_DENIED", f"Annuaire du coordinateur : requête refusée ({exc.code or exc.status}).")
+        return ProblemError(exc.code, "Annuaire du coordinateur : " + TITLES.get(exc.code, exc.code).lower() + ".")
+
+    def unavailable(exc: DirectoryUnavailable) -> ProblemError:
+        return ProblemError("CHAIN_UNREACHABLE", f"Annuaire des clés : {exc}.")
+
+    @app.get(DIRECTORY_PATH)
+    def list_directory(response: Response, principal: Principal = Depends(current_principal)) -> dict:
+        own_org(principal)
+        try:
+            result = app.state.directory.listing()
+        except DirectoryUnavailable as exc:
+            raise unavailable(exc) from None
+        except DirectoryRefused as exc:
+            raise relay_refusal(exc) from None
+        response.headers["Cache-Control"] = "no-store"
+        return result
+
+    @app.get(KEY_PATH)
+    def own_encryption_key(response: Response, principal: Principal = Depends(current_principal)) -> dict:
+        own_org(principal)
+        try:
+            own = app.state.directory.own_key()
+            entry = app.state.directory.own_entry()
+        except DirectoryUnavailable as exc:
+            raise unavailable(exc) from None
+        except DirectoryRefused as exc:
+            raise relay_refusal(exc) from None
+        result = {"kid": own.kid, "alg": "RSA-OAEP-256", "fingerprint_sha256": own.fingerprint_sha256,
+                  "public_key_pem": own.public_key_pem, "published": False}
+        if entry is not None:
+            if entry.get("fingerprint_sha256") != own.fingerprint_sha256:
+                raise ProblemError("CONFLICT", "La clé publiée sous ce kid diffère de la clé locale.")
+            result.update(published=True, not_before=entry.get("not_before"),
+                          publisher_account=entry.get("publisher_account"))
+        response.headers["Cache-Control"] = "no-store"
+        return result
+
+    @app.post(KEY_PATH, status_code=201)
+    def declare_encryption_key(response: Response,
+                               idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+                               delegation: str | None = Header(default=None, alias=DELEGATION_HEADER),
+                               principal: Principal = Depends(current_principal)) -> dict:
+        own_org(principal)
+        if not idempotency_key or not UUID4.fullmatch(idempotency_key):
+            raise ProblemError("VALIDATION_FAILED", "En-tête Idempotency-Key absent ou invalide (UUID v4).")
+        if not delegation:
+            raise ProblemError("INTERNAL", "Jeton de délégation de la passerelle absent.")
+        try:
+            entry, replayed = app.state.directory.declare(idempotency_key, delegation)
+        except DirectoryUnavailable as exc:
+            raise unavailable(exc) from None
+        except DirectoryRefused as exc:
+            raise relay_refusal(exc) from None
+        response.headers["Idempotency-Replayed"] = str(replayed).lower()
+        response.headers["Cache-Control"] = "no-store"
+        return entry
 
     return app
 

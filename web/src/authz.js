@@ -20,6 +20,8 @@ export const ACTIONS = [
   { id: 'confirmImport', label: 'Importer dans MISP' },
   { id: 'submitAssessment', label: 'Évaluer une publication' },
   { id: 'getHistory', label: 'Consulter les preuves on-chain' },
+  { id: 'listSharingDirectory', label: 'Consulter l’annuaire des destinataires' },
+  { id: 'declareOwnEncryptionKey', label: 'Publier la clé de chiffrement de l’organisation' },
   { id: 'createUser', label: 'Ajouter un collaborateur' },
   { id: 'updateUserRole', label: 'Changer un rôle ou désactiver un compte' },
   { id: 'getMembershipRequest', label: 'Instruire les demandes d’adhésion' },
