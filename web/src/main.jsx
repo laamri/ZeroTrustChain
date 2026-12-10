@@ -37,6 +37,7 @@ import {
   REJECTION_TEXT, RECEPTION_STATES, canImport, canPreview, describeImportProblem, describeReceptionProblem, importRequest,
   importUrl, previewUrl as receptionPreviewUrl, receptionRequest,
 } from './reception.js';
+import { SUSPENSION_STATES, needsFollowUp, statusUrl, suspensionRequest } from './suspension.js';
 
 // ------------------------------------------------------------------ organisation courante
 // Une organisation = un nom d'hôte (org-a.localhost, org-b.localhost, org-d.localhost).
@@ -1147,6 +1148,7 @@ function MembershipQueue() {
         <button type="button" onClick={() => open(detail.request_id)}>Actualiser l'état de la transaction</button>
       )}
       {detail && detail.status === 'pending' && <DecisionForm detail={detail} onDecided={decided} />}
+      {detail && detail.status === 'approved' && detail.admission && <SuspensionForm orgId={detail.admission.org_id} />}
       {detail && detail.history.length > 0 && (
         <details className="history">
           <summary>Journal d'audit ({detail.history.length})</summary>
@@ -1158,6 +1160,52 @@ function MembershipQueue() {
         </details>
       )}
     </section>
+  );
+}
+
+function SuspensionForm({ orgId }) {
+  const [reason, setReason] = useState('');
+  const [change, setChange] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [key] = useState(() => newIdempotencyKey());
+
+  // Premier envoi puis suivi : même clé, même motif, donc même transaction (aucun doublon).
+  async function send(event) {
+    event?.preventDefault();
+    const request = suspensionRequest(key, change?.reason ?? reason);
+    if (!request) return setError('Motif obligatoire (500 caractères au plus).');
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api(statusUrl(orgId), request);
+      if (res.status === 202) setChange(await res.json());
+      else setError(describeProblem(res.status, await problemOf(res)));
+    } catch {
+      setError('Service admin injoignable.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={send} className="login decision" aria-label="Suspendre l'entreprise">
+      <h3>Suspendre l'entreprise</h3>
+      <p className="note small">Bloque ses nouvelles publications et transmissions après confirmation dans le registre.
+        Les preuves existantes restent attribuées ; les copies déjà reçues par d'autres ne sont pas effacées.</p>
+      {!change && <>
+        <label>Motif<textarea value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} required /></label>
+        <button type="submit" disabled={busy}>Suspendre</button>
+      </>}
+      {change && <dl className="identity" data-testid="suspension">
+        <dt>État</dt><dd>{SUSPENSION_STATES[change.state] ?? change.state}</dd>
+        <dt>Statut courant</dt><dd>{change.current_status === 'suspended' ? 'Suspendue' : 'Active'}</dd>
+        {change.tx && <><dt>Transaction</dt><dd><code>{change.tx.tx_hash.slice(0, 18)}…</code>{change.tx.block_number !== undefined && <> · bloc {change.tx.block_number}</>}</dd></>}
+        {change.error && <><dt>Erreur</dt><dd className="error">{change.error}</dd></>}
+      </dl>}
+      {needsFollowUp(change) && <button type="button" disabled={busy} onClick={() => send()}>Actualiser l'état de la transaction</button>}
+      {error && <p className="error" role="alert">{error}</p>}
+    </form>
   );
 }
 

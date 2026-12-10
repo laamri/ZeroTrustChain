@@ -26,12 +26,23 @@ class FakeLedger:
 
     def __init__(self):
         self.tasks, self.submits, self.failure, self.lock = {}, [], None, threading.Lock()
+        self.actions = []
 
     def submit(self, operation_id, org_id, account):
         if self.failure:
             raise self.failure
         with self.lock:
             self.submits.append({"operation_id": operation_id, "org_id": org_id, "account": account})
+            task = self.tasks.setdefault(operation_id, {"operation_id": operation_id, "state": "submitted",
+                                                        "tx_hash": "0x" + uuid.uuid4().hex * 2})
+            return dict(task)
+
+    def submit_action(self, operation_id, body):
+        """Commande de gouvernance générique (US-035 : suspend_org)."""
+        if self.failure:
+            raise self.failure
+        with self.lock:
+            self.actions.append({"operation_id": operation_id, **body})
             task = self.tasks.setdefault(operation_id, {"operation_id": operation_id, "state": "submitted",
                                                         "tx_hash": "0x" + uuid.uuid4().hex * 2})
             return dict(task)

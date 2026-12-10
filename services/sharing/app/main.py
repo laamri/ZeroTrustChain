@@ -119,6 +119,21 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         keys=DirectorySigningKeys(_Late(app, "directory")), registry=_Late(app, "chain"),
         nonces=NonceStore(settings.data_dir / "exchange-nonces.sqlite3")), prefix=exchange_api.PREFIX)
 
+    def ensure_self_active(action: str) -> None:
+        """US-035 : statut courant de notre organisation dans le registre, relu à chaque action (aucun cache).
+
+        Registre illisible : on laisse passer, car PublicationRegistry (requireActivePublisher) et l'API d'échange
+        du producteur (ORG_NOT_ACTIVE, US-028) appliquent le statut de toute façon ; ici on refuse au plus tôt.
+        """
+        try:
+            status = app.state.chain.status(settings.org_id)
+        except ProblemError:
+            return
+        if status != "active":
+            raise ProblemError("ORG_NOT_ACTIVE", f"Organisation suspendue dans le registre : impossible de {action}.")
+
+    app.state.ensure_self_active = ensure_self_active
+
     def owned(draft_id: str, principal: Principal) -> None:
         if not UUID4.fullmatch(draft_id):
             raise ProblemError("NOT_FOUND")
@@ -219,6 +234,8 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         owned(draft_id, principal)
         if not idempotency_key or not UUID4.fullmatch(idempotency_key):
             raise ProblemError("VALIDATION_FAILED", "En-tête Idempotency-Key absent ou invalide (UUID v4).")
+        if drafts.publish_operation(draft_id) is None:  # nouvelle publication seulement ; une reprise reste lisible
+            ensure_self_active("publier")
         try:
             claimed = drafts.claim_publication(draft_id, idempotency_key)
         except LookupError:
@@ -338,6 +355,8 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
     @app.post(RECEPTIONS_PATH, status_code=202)
     def start_reception(response: Response, body: dict = Body(...), principal: Principal = Depends(current_principal),
                         idempotency_key: str | None = Header(default=None, alias="Idempotency-Key")) -> dict:
+        if app.state.receiver.store.by_operation(idempotency_key or "") is None:
+            ensure_self_active("obtenir une nouvelle transmission")
         view, replayed = app.state.receiver.start(principal, idempotency_key, body)
         response.headers["Idempotency-Replayed"] = "true" if replayed else "false"
         response.headers["Location"] = RECEPTIONS_PATH + "/" + view["import_id"]

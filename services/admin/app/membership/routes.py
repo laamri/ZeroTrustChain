@@ -5,6 +5,7 @@ from starlette.responses import JSONResponse
 from ztc_auth import ProblemError
 
 BASE = "/api/v1/admin/membership-requests"
+ORG_STATUS = "/api/v1/admin/organizations/{org_id}/status"
 MAX_BODY = 16384
 
 
@@ -24,7 +25,17 @@ async def json_body(request: Request) -> bytes:
     return bytes(body)
 
 
-def register(app: FastAPI, service) -> None:
+def register(app: FastAPI, service, org_status=None) -> None:
+    if org_status is not None:
+        @app.patch(ORG_STATUS)
+        async def set_org_status(org_id: str, request: Request):
+            # Rôle coordinateur vérifié avant toute lecture du corps (US-035).
+            await run_in_threadpool(service.authorize, "setOrgStatus", dict(request.headers))
+            body = await json_body(request)
+            result = await run_in_threadpool(org_status.set_status, dict(request.headers), org_id,
+                                             request.headers.get("idempotency-key"), body)
+            return JSONResponse(result, status_code=202, headers={"Cache-Control": "no-store"})
+
     @app.post(BASE)
     async def request_membership(request: Request):
         body = await json_body(request)

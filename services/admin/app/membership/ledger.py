@@ -79,7 +79,10 @@ class HttpLedger:
         return {"Authorization": f"Bearer {self.issuer.issue('blockchain')}", "Accept": "application/json", **extra}
 
     def submit(self, operation_id, org_id, account):
-        body = {"action": "register_org", "org_id": org_id, "account": account}
+        return self.submit_action(operation_id, {"action": "register_org", "org_id": org_id, "account": account})
+
+    def submit_action(self, operation_id, body):
+        """Commande de gouvernance (register_org, suspend_org…) ; idempotente par operation_id."""
         try:
             response = self.client.post(f"{self.base_url}/internal/chain/transactions", json=body,
                                         headers=self._headers(**{"Idempotency-Key": operation_id}))

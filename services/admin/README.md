@@ -128,3 +128,9 @@ SQLite utilise WAL, `synchronous=FULL`, un délai de verrou de 10 secondes et `B
 Le déploiement testé est celui de plusieurs workers sur **un même hôte et un disque local**. Ne pas partager SQLite sur un volume réseau ni déployer des répliques avec des fichiers indépendants : elles ne partageraient pas la protection anti-rejeu. Une architecture multi-hôte demanderait un stockage transactionnel commun et une validation dédiée.
 
 Les corps sont limités à 16 KiB. Les erreurs et journaux n'incluent ni PEM reçu, ni JWT, ni signature, ni erreur distante brute. Les clés TLS et données locales suivent les permissions du laboratoire. L'écran et la délégation passent par sharing et la Gateway ; la source locale réutilise US-015 et l'enrôlement vérifié. Les preuves Besu sont dans `Docs/evidence/US-020`. Aucune rotation ou migration silencieuse n'est fournie.
+
+## US-035 — Suspension d'une entreprise
+`PATCH /api/v1/admin/organizations/{org_id}/status` (coordinateur, `Idempotency-Key`, `{status: suspended, reason}`)
+soumet `suspend_org` au service blockchain du coordinateur. La suspension n'est effective qu'après confirmation et
+relecture d'OrganizationRegistry ; la même clé sert au suivi sans doublon. Audit dans le journal de la demande
+d'adhésion. Réactivation non prise en charge (422).
