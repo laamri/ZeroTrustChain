@@ -1,0 +1,57 @@
+{
+  "real_besu": true,
+  "new_admissions": 0,
+  "chain_transactions_sent": 0,
+  "checks": [
+    {
+      "check": "A existing admin login",
+      "ok": true
+    },
+    {
+      "check": "A current admin screen reads published key",
+      "ok": true
+    },
+    {
+      "check": "A key matches unchanged approved key",
+      "ok": true
+    },
+    {
+      "check": "A current screen repeats existing publication idempotently",
+      "ok": true
+    },
+    {
+      "check": "A current directory listing reads real active admissions",
+      "ok": true
+    },
+    {
+      "check": "US-021 uses B key from real US-020 directory",
+      "ok": true
+    },
+    {
+      "check": "B existing admin login",
+      "ok": true
+    },
+    {
+      "check": "B current admin screen reads published key",
+      "ok": true
+    },
+    {
+      "check": "B key matches unchanged approved key",
+      "ok": true
+    },
+    {
+      "check": "B current screen repeats existing publication idempotently",
+      "ok": true
+    },
+    {
+      "check": "B current directory listing reads real active admissions",
+      "ok": true
+    },
+    {
+      "check": "US-005 public material and manifests unchanged",
+      "ok": true
+    }
+  ],
+  "passed": 12,
+  "total": 12
+}

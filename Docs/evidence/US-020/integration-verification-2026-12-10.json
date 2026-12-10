@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-10",
+  "pre_sync_commit": "580c5c2",
+  "assembled_commit": "171c5d4c9a71dcc389a2545c0cf4273ea9c61c12",
+  "origin_develop": "96f86ea5b98895c9092911c234b7a8ed9400140c",
+  "status": "passed",
+  "tests": {
+    "admin": 96,
+    "gateway_and_auth": 170,
+    "sharing": {
+      "passed_in_image": 238,
+      "repository_only_passed": 2,
+      "total_passed": 240,
+      "unexecuted": 0
+    },
+    "blockchain_and_chain": 97,
+    "frontend": 47,
+    "solidity": 53,
+    "repository_scan": 2,
+    "cti_corpus": 17,
+    "infra": 12,
+    "directory_contract": 25,
+    "secrets": 7,
+    "simulated_journey": 1,
+    "cti": {
+      "passed": 245,
+      "failed": 0,
+      "includes": [
+        "US-010",
+        "US-018",
+        "US-019",
+        "US-021",
+        "US-034"
+      ]
+    }
+  },
+  "contracts_validation": {
+    "passed": 108,
+    "total": 108,
+    "operations": 52
+  },
+  "frontend_build": {
+    "native": true,
+    "image": true
+  },
+  "builds": [
+    "cti-org-a",
+    "sharing-org-a",
+    "blockchain-org-a",
+    "gateway-org-a",
+    "admin-org-d",
+    "web",
+    "ztc-directory-integration"
+  ],
+  "real_besu_replay": {
+    "journey": {
+      "passed": 40,
+      "total": 40,
+      "report": "besu-latest-journey-2026-12-10.json"
+    },
+    "supplemental": {
+      "passed": 37,
+      "total": 37,
+      "report": "besu-latest-refusals-2026-12-10.json"
+    },
+    "real_besu": true,
+    "mock_used": false,
+    "completed": true
+  },
+  "team_d14": "technical approval only; official team review pending",
+  "published": false,
+  "attck_fix": "ea3fc90c87c270cf18f9e2814f989945078c7b6d included by upstream PR #28",
+  "merge_commits": [
+    "e879e250759f26c2f04804e4296cfe8b6583f25b",
+    "171c5d4c9a71dcc389a2545c0cf4273ea9c61c12"
+  ],
+  "conflicts": {
+    "first_merge": 4,
+    "second_merge": 9,
+    "global_ours_theirs_used": false
+  },
+  "previous_failed_attempt": {
+    "cti": {
+      "passed": 189,
+      "failed": 32,
+      "at_develop": "5355ac0",
+      "reason": "Missing ATT&CK dataset; resolved by upstream ea3fc90 included in 96f86ea"
+    },
+    "parallel_docker_build": "cache snapshot error; sequential rebuilds succeeded"
+  },
+  "images": {
+    "zerotrustchain-dev-cti-org-a": "sha256:373641fd303074c9a5b3e0821664ba2c81fa86b42eb3f78f327c0c80883b48a5",
+    "zerotrustchain-dev-sharing-org-a": "sha256:894dc38b33e165e715b506d0a871caeae9a6ab0959b0c733dbb26b3236639606",
+    "zerotrustchain-dev-blockchain-org-a": "sha256:f23d1d768fa90ef1a5a33fdda312275c350d20875b3b224921cd1d3ed51b06a0",
+    "zerotrustchain-dev-gateway-org-a": "sha256:92d56e566ae4fc61561b8a98251f4309d035d3bfd805e6a0d6d1b9dd9f3c7e4e",
+    "zerotrustchain-dev-admin-org-d": "sha256:33c52a69a4219a73e777c2b70eff2f2913e55037e0db4e189587d7abbbf41fb0",
+    "zerotrustchain-dev-web": "sha256:2b02825c57c9754c5073acd145f6bec6bc2457aa047563528003b171541fd3e8",
+    "ztc-directory-integration": "sha256:f079e8095bf1e8807d713ec33a90fd87673383e1c36a9bed79625c11e3711b38"
+  },
+  "preservation_report": "besu-assembled-final-state-2026-12-10.json",
+  "remote_publication": false
+}

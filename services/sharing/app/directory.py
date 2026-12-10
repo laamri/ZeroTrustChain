@@ -301,3 +301,7 @@ def directory_from_env(org_id: str) -> RecipientDirectory:
                                          ca_file=Path(ca) if ca else None,
                                          encryption_kid=os.environ.get("ENCRYPTION_KID", "").strip() or None,
                                          encryption_public_key_file=Path(enc_file) if enc_file else None))
+
+
+# Provisioned identity integration; existing US-020/021 consumer imports remain compatible.
+from app.provisioned_directory import BASE, DELEGATION, DirectoryClient, register

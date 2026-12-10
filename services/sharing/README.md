@@ -1,6 +1,11 @@
 # Service sharing
 
 Squelette US-002 et briques du partage : brouillons (US-021), annuaire et clé de chiffrement (US-020), paquet chiffré CTI1 (US-022) et stockage privé atomique (US-024).
+Service de brouillons (US-021), annuaire authentifié (US-020), paquets CTI1 (US-022), enveloppes (US-023) et stockage privé (US-024). Aucune route ne sert directement les fichiers privés.
+
+## Annuaire authentifié (US-020)
+
+`GET/POST /api/v1/sharing/directory/encryption-key` permet à `org_admin` de consulter puis déclarer la clé provisionnée. `GET /api/v1/sharing/directory/organizations/{org_id}/encryption-keys/{kid}` effectue une lecture signée pour les membres. La Gateway fournit deux audiences distinctes ; sharing conserve la clé privée de requêtes. Les fichiers de liaison, le manifeste et les montages sont décrits dans [la procédure opérateur](../../Docs/contracts/public-key-directory/integration.md). Aucune génération ou migration de clé n'est effectuée au démarrage. Configuration absente : refus explicite des opérations d'annuaire ; les autres fonctionnalités restent disponibles.
 
 | | |
 |---|---|
@@ -70,7 +75,9 @@ Variables, en plus de `DIRECTORY_URL`, `DIRECTORY_COORDINATOR_ORG_ID`, `REQUEST_
 - `ENCRYPTION_KID` : version opaque de la clé (`[a-z0-9-]{3,64}`), celle approuvée à l'admission ;
 - `ENCRYPTION_PUBLIC_KEY_FILE` : clé **publique** RSA 3072 PEM/SPKI exportée par le provisionneur (US-005). Une clé privée, une autre taille ou un fichier absent sont refusés (503, rien n'est envoyé).
 
-Sans ces variables, les routes répondent 503 `CHAIN_UNREACHABLE` (« annuaire des clés non configuré »). Les refus du coordinateur sont relayés avec leur code du contrat ; ses refus d'authentification inter-organisations deviennent 403 `ACCESS_DENIED` pour ne pas être confondus avec une session expirée.
+Le profil provisionné `DIRECTORY_IDENTITY_FILE`, `DIRECTORY_KEY_MANIFEST_FILE`, `DIRECTORY_RSA_PUBLIC_FILE` et `DIRECTORY_REQUEST_SIGNING_KEY_FILE` utilise le même écran avec l'identité admise et conserve les kid existants. Le profil historique à clé Ed25519 brute reste disponible.
+
+Sans configuration d'annuaire, les routes historiques répondent 503 `CHAIN_UNREACHABLE` (« annuaire des clés non configuré »). Les refus du coordinateur sont relayés avec leur code du contrat ; ses refus d'authentification inter-organisations deviennent 403 `ACCESS_DENIED` pour ne pas être confondus avec une session expirée.
 
 ## Publication d'un brouillon (US-026)
 

@@ -67,7 +67,7 @@ services:
 
   sharing-org-a:
     <<: [*service, *org-a-env]
-    build: {context: ./services/sharing, additional_contexts: *auth-contexts}
+    build: {context: ./services/sharing, additional_contexts: {<<: *auth-contexts, crypto: ./tools/contracts}}
     # US-021 : vue filtrée demandée au CTI de la même organisation ; la clé publique d'appelant est déposée
     # dans un volume lu par CTI. Annuaire des clés (DIRECTORY_URL…) : config/org-a.env, sinon aucun
     # destinataire n'est accepté (échec fermé).
@@ -132,7 +132,7 @@ services:
 
   sharing-org-b:
     <<: [*service, *org-b-env]
-    build: {context: ./services/sharing, additional_contexts: *auth-contexts}
+    build: {context: ./services/sharing, additional_contexts: {<<: *auth-contexts, crypto: ./tools/contracts}}
     # US-021 : vue filtrée demandée au CTI de la même organisation ; la clé publique d'appelant est déposée
     # dans un volume lu par CTI. Annuaire des clés (DIRECTORY_URL…) : config/org-b.env, sinon aucun
     # destinataire n'est accepté (échec fermé).

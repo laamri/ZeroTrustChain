@@ -21,6 +21,7 @@ from app.directory import DirectoryRefused, DirectoryUnavailable, RecipientRejec
 from app.drafts import UUID4, DraftInvalid, DraftStore, parse_draft_request
 from app.publications import HttpLedger, Publisher, UnconfiguredLedger
 from app.storage import PacketStore
+from app.provisioned_directory import DirectoryClient, register as register_directory
 
 HEALTH_PATH = "/internal/sharing/health"
 DRAFTS_PATH = "/api/v1/sharing/drafts"
@@ -41,7 +42,7 @@ def ledger_from_env(org_slug: str, data_dir):
     return HttpLedger(url, sharing_caller_issuer(org_slug, data_dir))
 
 
-def create_app(*, cti=None, directory=None, ledger=None) -> FastAPI:
+def create_app(*, cti=None, directory=None, directory_transport=None, ledger=None) -> FastAPI:
     settings = load_settings()  # lève ConfigError : le conteneur s'arrête au lieu de tourner mal configuré
     app = FastAPI(title=f"ZeroTrustChain {SERVICE_NAME}", docs_url=None, redoc_url=None, openapi_url=None)
     # Middleware partagé (US-009) : jeton de service de la passerelle de l'organisation, rôles
@@ -51,9 +52,21 @@ def create_app(*, cti=None, directory=None, ledger=None) -> FastAPI:
     # Au démarrage, les écritures interrompues sont effacées : elles n'ont jamais été disponibles.
     app.state.packet_store = PacketStore(settings.data_dir)
     app.state.packet_store.recover()
+    app.state.key_directory = DirectoryClient(settings, transport=directory_transport)
+    register_directory(app, app.state.key_directory)
+
+    @app.middleware("http")
+    async def directory_headers(request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith((DIRECTORY_PATH, KEY_PATH)):
+            response.headers["Cache-Control"] = "no-store"
+            response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
     drafts = app.state.drafts = DraftStore(settings.data_dir)
     app.state.cti = cti if cti is not None else CtiClient.from_env(settings.org_slug, settings.data_dir)
-    app.state.directory = directory if directory is not None else directory_from_env(settings.org_id)
+    app.state.directory = directory if directory is not None else (
+        app.state.key_directory if settings.directory is not None else directory_from_env(settings.org_id))
     # US-026 : flux de publication ; il lit l'annuaire et le registre au moment de l'exécution.
     app.state.publisher = Publisher(
         drafts, app.state.packet_store, _Late(app, "directory"),
@@ -247,7 +260,10 @@ def create_app(*, cti=None, directory=None, ledger=None) -> FastAPI:
         if not delegation:
             raise ProblemError("INTERNAL", "Jeton de délégation de la passerelle absent.")
         try:
-            entry, replayed = app.state.directory.declare(idempotency_key, delegation)
+            if isinstance(app.state.directory, DirectoryClient):
+                entry, replayed = app.state.directory.publish(principal, f"Bearer {delegation}", idempotency_key)
+            else:
+                entry, replayed = app.state.directory.declare(idempotency_key, delegation)
         except DirectoryUnavailable as exc:
             raise unavailable(exc) from None
         except DirectoryRefused as exc:

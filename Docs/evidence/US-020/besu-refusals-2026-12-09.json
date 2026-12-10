@@ -1,0 +1,269 @@
+{
+  "date": "2026-12-09T19:55:45.917467+00:00",
+  "real_besu": true,
+  "mock_used": false,
+  "completed": true,
+  "chain": {
+    "chain_id": 20261,
+    "genesis_hash": "0x385dc3c2222fd2f3c945e8246f7043535edb4c2678042f3c0a5c244263c8d681"
+  },
+  "contracts": {
+    "OrganizationRegistry": {
+      "address": "0xdB68Af1B9b70331066fEc9e2252B191Ed3CbE72D",
+      "runtime_code_hash": "0x21eded717d3fd14606464405d7f98ae1ac97810fe644d7d1b1925bfe9779a07f",
+      "mock": false
+    },
+    "PublicationRegistry": {
+      "address": "0xBa54C1650fBbb5FE9ad6efd6888CF095280daFa3",
+      "runtime_code_hash": "0x78ccaa30d474c994cddf2be3b0f9bd2e0bb1bf391c5192afdf8ce9608ca04c4f",
+      "mock": false
+    }
+  },
+  "checks": [
+    {
+      "check": "gateway-d session coordinator",
+      "ok": true,
+      "http_status": 204
+    },
+    {
+      "check": "A admission confirmed",
+      "ok": true
+    },
+    {
+      "check": "A registry account and active status",
+      "ok": true,
+      "org_id": "0x34b5c678a7e8373a299629fd18f079755988837edceb493258b45f13c5a8bf6d",
+      "publisher_account": "0x525724D2e6cca41C516E29357467199d55245592",
+      "registry_status": 1
+    },
+    {
+      "check": "A admission receipt",
+      "ok": true,
+      "tx_hash": "0x51b8dff5b6f99c9aebad6a081de91509e5313970e0d2d297f743af6f0d50cbdd",
+      "block_number": 793
+    },
+    {
+      "check": "A admission event matches dossier",
+      "ok": true
+    },
+    {
+      "check": "B admission confirmed",
+      "ok": true
+    },
+    {
+      "check": "B registry account and active status",
+      "ok": true,
+      "org_id": "0xb19b7d187a4f21544759a48f639b950a7d8610b7552ff9c56728b093d01c10d6",
+      "publisher_account": "0x878FD8E7C0ee572c85Dad3170dbd286f8D8a1B85",
+      "registry_status": 1
+    },
+    {
+      "check": "B admission receipt",
+      "ok": true,
+      "tx_hash": "0x72c526f388985a9358b86395fffd611d48a62fc3397c8dd12d278dc11f5c179c",
+      "block_number": 797
+    },
+    {
+      "check": "B admission event matches dossier",
+      "ok": true
+    },
+    {
+      "check": "gateway-a session org_admin",
+      "ok": true,
+      "http_status": 204
+    },
+    {
+      "check": "A administrative Gateway enrollment",
+      "ok": true,
+      "exit_code": 0,
+      "gateway_public_fingerprint": "0xcef8eaddf23540051db525cec0fa00ecb6aa9bc743e41d383eaf4c5ec697add2"
+    },
+    {
+      "check": "A provisioned key and preserved kid",
+      "ok": true,
+      "kid": "enc-a26a0b522ecc",
+      "fingerprint_sha256": "0x8f2767a4df247abf2b48968b1a2ba4e68ce9bb3c668a1ddaf0fdc72764b2f11d"
+    },
+    {
+      "check": "gateway-b session org_admin",
+      "ok": true,
+      "http_status": 204
+    },
+    {
+      "check": "B administrative Gateway enrollment",
+      "ok": true,
+      "exit_code": 0,
+      "gateway_public_fingerprint": "0x7a6a7d8ac309a6d3d750b9bf30b66e22d943226f952914f03acc4c529362134b"
+    },
+    {
+      "check": "B provisioned key and preserved kid",
+      "ok": true,
+      "kid": "enc-7513fc67eae8",
+      "fingerprint_sha256": "0x8b88d205d6ddf48b8f80f638ee810d38edd64ea359a4a86bb572ed72a67af6e6"
+    },
+    {
+      "check": "Unknown organization refused",
+      "ok": true
+    },
+    {
+      "check": "Forged Gateway token refused",
+      "ok": true,
+      "http_status": 401,
+      "code": "UNAUTHENTICATED"
+    },
+    {
+      "check": "Changed body with same operation refused",
+      "ok": true,
+      "http_status": 409,
+      "code": "IDEMPOTENCY_CONFLICT"
+    },
+    {
+      "check": "A Gateway enrollment without provenance attestation refused",
+      "ok": true
+    },
+    {
+      "check": "A Gateway unverified fingerprint refused",
+      "ok": true
+    },
+    {
+      "check": "A Gateway replacement refused",
+      "ok": true
+    },
+    {
+      "check": "B Gateway enrollment without provenance attestation refused",
+      "ok": true
+    },
+    {
+      "check": "B Gateway unverified fingerprint refused",
+      "ok": true
+    },
+    {
+      "check": "B Gateway replacement refused",
+      "ok": true
+    },
+    {
+      "check": "Only eight public contract fields returned after Besu restart",
+      "ok": true
+    },
+    {
+      "check": "A suspension",
+      "ok": true
+    },
+    {
+      "check": "A suspension receipt",
+      "ok": true,
+      "tx_hash": "0xaece682ce190aacd4e8137401ff6978f010c3ae1d5655dbbf7c33c6e9e761e03",
+      "block_number": 1062
+    },
+    {
+      "check": "A inactive cannot replay successful declaration",
+      "ok": true,
+      "http_status": 403
+    },
+    {
+      "check": "A reactivation",
+      "ok": true
+    },
+    {
+      "check": "A reactivation receipt",
+      "ok": true,
+      "tx_hash": "0x8c244a4d8efa9b4eea1695ac88c062062dbeeed65d333180fec87c5f8e6f656b",
+      "block_number": 1068
+    },
+    {
+      "check": "B suspension",
+      "ok": true
+    },
+    {
+      "check": "B suspension receipt",
+      "ok": true,
+      "tx_hash": "0xd5bcfb1e8b8ad056a02f4d8a3904ca3613b38cabef9526be3099074f2e1cb679",
+      "block_number": 1073
+    },
+    {
+      "check": "B inactive cannot replay successful declaration",
+      "ok": true,
+      "http_status": 403
+    },
+    {
+      "check": "B reactivation",
+      "ok": true
+    },
+    {
+      "check": "B reactivation receipt",
+      "ok": true,
+      "tx_hash": "0x8c3deb3bfc5dc7d48e220f7a868ddadf004d59783c0bfc58c8c24409d9c51c88",
+      "block_number": 1080
+    },
+    {
+      "check": "US-005 public sources preserved during additional checks",
+      "ok": true
+    }
+  ],
+  "transactions": [
+    {
+      "kind": "A admission receipt",
+      "tx_hash": "0x51b8dff5b6f99c9aebad6a081de91509e5313970e0d2d297f743af6f0d50cbdd",
+      "block_number": 793,
+      "status": 1,
+      "sender": "0x1668Cd57CA102b1B617446D448519C5c4CF91dC3",
+      "to": "0xdB68Af1B9b70331066fEc9e2252B191Ed3CbE72D"
+    },
+    {
+      "kind": "B admission receipt",
+      "tx_hash": "0x72c526f388985a9358b86395fffd611d48a62fc3397c8dd12d278dc11f5c179c",
+      "block_number": 797,
+      "status": 1,
+      "sender": "0x1668Cd57CA102b1B617446D448519C5c4CF91dC3",
+      "to": "0xdB68Af1B9b70331066fEc9e2252B191Ed3CbE72D"
+    },
+    {
+      "kind": "A suspension receipt",
+      "tx_hash": "0xaece682ce190aacd4e8137401ff6978f010c3ae1d5655dbbf7c33c6e9e761e03",
+      "block_number": 1062,
+      "status": 1,
+      "sender": "0x1668Cd57CA102b1B617446D448519C5c4CF91dC3",
+      "to": "0xdB68Af1B9b70331066fEc9e2252B191Ed3CbE72D"
+    },
+    {
+      "kind": "A reactivation receipt",
+      "tx_hash": "0x8c244a4d8efa9b4eea1695ac88c062062dbeeed65d333180fec87c5f8e6f656b",
+      "block_number": 1068,
+      "status": 1,
+      "sender": "0x1668Cd57CA102b1B617446D448519C5c4CF91dC3",
+      "to": "0xdB68Af1B9b70331066fEc9e2252B191Ed3CbE72D"
+    },
+    {
+      "kind": "B suspension receipt",
+      "tx_hash": "0xd5bcfb1e8b8ad056a02f4d8a3904ca3613b38cabef9526be3099074f2e1cb679",
+      "block_number": 1073,
+      "status": 1,
+      "sender": "0x1668Cd57CA102b1B617446D448519C5c4CF91dC3",
+      "to": "0xdB68Af1B9b70331066fEc9e2252B191Ed3CbE72D"
+    },
+    {
+      "kind": "B reactivation receipt",
+      "tx_hash": "0x8c3deb3bfc5dc7d48e220f7a868ddadf004d59783c0bfc58c8c24409d9c51c88",
+      "block_number": 1080,
+      "status": 1,
+      "sender": "0x1668Cd57CA102b1B617446D448519C5c4CF91dC3",
+      "to": "0xdB68Af1B9b70331066fEc9e2252B191Ed3CbE72D"
+    }
+  ],
+  "organizations": {
+    "A": {
+      "org_id": "0x34b5c678a7e8373a299629fd18f079755988837edceb493258b45f13c5a8bf6d",
+      "publisher_account": "0x525724D2e6cca41C516E29357467199d55245592",
+      "kid": "enc-a26a0b522ecc",
+      "fingerprint_sha256": "0x8f2767a4df247abf2b48968b1a2ba4e68ce9bb3c668a1ddaf0fdc72764b2f11d"
+    },
+    "B": {
+      "org_id": "0xb19b7d187a4f21544759a48f639b950a7d8610b7552ff9c56728b093d01c10d6",
+      "publisher_account": "0x878FD8E7C0ee572c85Dad3170dbd286f8D8a1B85",
+      "kid": "enc-7513fc67eae8",
+      "fingerprint_sha256": "0x8b88d205d6ddf48b8f80f638ee810d38edd64ea359a4a86bb572ed72a67af6e6"
+    }
+  },
+  "passed": 36,
+  "total": 36
+}

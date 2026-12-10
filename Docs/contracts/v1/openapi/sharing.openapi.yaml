@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: Service de partage
-  version: 1.0.0
+  version: 1.1.0
   description: Brouillons, chiffrement, stockage des paquets, orchestration de la publication et de la réception. Possède
     les objets draft, package et import.
   x-owner-service: sharing
@@ -14,7 +14,33 @@ servers:
 security:
 - serviceToken: []
 components:
+  responses:
+    DirectoryError:
+      description: Erreur RFC 9457 avec code normatif ; aucune valeur sensible dans le corps
+      content:
+        application/problem+json:
+          schema: {$ref: '../schemas/error.schema.json'}
+  schemas:
+    ProvisionedEncryptionKey:
+      type: object
+      additionalProperties: false
+      required: [org_id, publisher_account, kid, alg, modulus_bits, public_key_pem, fingerprint_sha256, provisioned_fingerprint_sha256, metadata_migration_required]
+      properties:
+        org_id: {$ref: '../schemas/common.schema.json#/$defs/OrgId'}
+        publisher_account: {$ref: '../schemas/common.schema.json#/$defs/Address'}
+        kid: {$ref: '../schemas/common.schema.json#/$defs/Kid'}
+        alg: {const: RSA-OAEP-256}
+        modulus_bits: {const: 3072}
+        public_key_pem: {type: string, maxLength: 8192}
+        fingerprint_sha256: {$ref: '../schemas/common.schema.json#/$defs/Sha256'}
+        provisioned_fingerprint_sha256: {$ref: '../schemas/common.schema.json#/$defs/Sha256'}
+        metadata_migration_required: {type: boolean}
   securitySchemes:
+    directoryAdminDelegation:
+      type: apiKey
+      in: header
+      name: X-ZTC-Admin-Delegation
+      description: Jeton Bearer EdDSA aud=ztc:admin, genere uniquement par la Gateway depuis la meme session org_admin. Interdit comme en-tete fourni par le navigateur.
     serviceToken:
       type: http
       scheme: bearer
@@ -821,3 +847,80 @@ paths:
                 - properties:
                     service:
                       const: sharing
+
+  /api/v1/sharing/directory/encryption-key:
+    get:
+      operationId: getProvisionedEncryptionKey
+      summary: Consulter la cle publique provisionnee de son organisation
+      x-roles: [org_admin]
+      responses:
+        '200':
+          description: Materiel public local et empreinte normative DER/SPKI ; aucun manifeste modifie
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProvisionedEncryptionKey'}
+        '401': {$ref: '#/components/responses/DirectoryError'}
+        '403': {$ref: '#/components/responses/DirectoryError'}
+        '500': {$ref: '#/components/responses/DirectoryError'}
+    post:
+      operationId: publishProvisionedEncryptionKey
+      security:
+      - serviceToken: []
+        directoryAdminDelegation: []
+      summary: Declarer la cle provisionnee au coordinateur depuis une session org_admin
+      description: La Gateway emet deux jetons distincts, aud ztc:sharing pour ce service et aud ztc:admin dans X-ZTC-Admin-Delegation. Ce dernier en-tete est cree cote serveur, jamais transmis depuis le navigateur. Sharing verifie les deux identites et signe ADR-001 avec sa propre cle de requetes. La cle et son kid sont lus localement.
+      x-roles: [org_admin]
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [operation_id]
+              properties:
+                operation_id:
+                  type: string
+                  format: uuid
+                  pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+      responses:
+        '201':
+          description: Entree immuable enregistree ; une reprise conserve la reponse initiale
+          headers:
+            Location: {schema: {type: string}, description: Relecture authentifiee via sharing}
+            Idempotency-Replayed: {schema: {type: string, enum: ['true', 'false']}}
+          content:
+            application/json:
+              schema: {$ref: '../../public-key-directory/directory.schema.json#/$defs/entry'}
+        '401': {$ref: '#/components/responses/DirectoryError'}
+        '403': {$ref: '#/components/responses/DirectoryError'}
+        '409': {$ref: '#/components/responses/DirectoryError'}
+        '413': {$ref: '#/components/responses/DirectoryError'}
+        '422': {$ref: '#/components/responses/DirectoryError'}
+        '500': {$ref: '#/components/responses/DirectoryError'}
+        '503': {$ref: '#/components/responses/DirectoryError'}
+  /api/v1/sharing/directory/organizations/{org_id}/encryption-keys/{kid}:
+    parameters:
+    - {name: org_id, in: path, required: true, schema: {$ref: '../schemas/common.schema.json#/$defs/OrgId'}}
+    - {name: kid, in: path, required: true, schema: {$ref: '../schemas/common.schema.json#/$defs/Kid'}}
+    get:
+      operationId: readDirectoryEncryptionKey
+      summary: Lire une version immuable par une organisation active
+      x-roles: [reader, contributor, org_admin]
+      responses:
+        '200':
+          description: Cle publique verifiee par le coordinateur sous TLS ; appel signe ADR-001
+          content:
+            application/json:
+              schema: {$ref: '../../public-key-directory/directory.schema.json#/$defs/entry'}
+        '401': {$ref: '#/components/responses/DirectoryError'}
+        '403': {$ref: '#/components/responses/DirectoryError'}
+        '404': {$ref: '#/components/responses/DirectoryError'}
+        '422': {$ref: '#/components/responses/DirectoryError'}
+        '500': {$ref: '#/components/responses/DirectoryError'}
+        '503': {$ref: '#/components/responses/DirectoryError'}
