@@ -15,6 +15,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  directory-integration:
+    name: Admission and authenticated directory journey
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: >-
+          docker build --build-context admin=services/admin --build-context gateway=services/gateway
+          --build-context sharing=services/sharing --build-context blockchain=services/blockchain
+          --build-context ztc_auth=libs/ztc_auth --build-context ztc_chain=libs/ztc_chain
+          --build-context crypto=tools/contracts --build-context contracts=Docs/contracts
+          -t ztc-directory-integration tests/directory_integration
+      - run: docker run --rm --read-only --network none --tmpfs /tmp ztc-directory-integration
+
   directory-backend:
     name: Public key directory backend
     runs-on: ubuntu-latest

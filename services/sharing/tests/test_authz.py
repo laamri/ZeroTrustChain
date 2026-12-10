@@ -45,6 +45,10 @@ def test_matrice_appliquee(client, gw, operation_id, method, path, role):
         # Route réservée aux appels de service : refusée à tout utilisateur (refus par défaut).
         assert r.status_code == 401, r.text
     elif op.allows(role):
+        if operation_id == "publishProvisionedEncryptionKey":
+            # Local authentication succeeded; the separate server-issued admin delegation is also mandatory.
+            assert r.status_code == 422, r.text  # this matrix probe sends an empty command body
+            return
         # Autorisé : la logique métier n'est pas livrée, la route répond 404 après le contrôle.
         assert r.status_code not in (401, 403), r.text
     else:

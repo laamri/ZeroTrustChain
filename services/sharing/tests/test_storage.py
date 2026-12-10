@@ -1,6 +1,6 @@
-"""SCRUM-33 / US-024 : stockage privé et atomique des paquets.
+"""SCRUM-33 / US-024 : stockage privÃ© et atomique des paquets.
 
-Les enveloppes sont des **données de test** : leur chiffrement RSA-OAEP (US-023) n'existe pas.
+Les enveloppes sont des **donnÃ©es de test** : leur chiffrement RSA-OAEP (US-023) n'existe pas.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ TEST_ENVELOPES = {PRODUCER: b"TEST-ONLY-enveloppe-producteur", ORG_B: b"TEST-ONL
 
 
 def packet(version: int = 1) -> pk.SealedPacket:
-    """Paquet réel (US-022) construit sur le contenu du vecteur du contrat."""
+    """Paquet rÃ©el (US-022) construit sur le contenu du vecteur du contrat."""
     ctx = pk.PacketContext(PUB, version, PRODUCER)
     clear = {**copy.deepcopy(VECTOR_CLEAR), "publication_id": PUB, "version": version, "producer_org_id": PRODUCER}
     return pk.prepare(clear, ctx)
@@ -45,12 +45,12 @@ def store(tmp_path) -> PacketStore:
     return PacketStore(tmp_path / "data")
 
 
-# =========================================================================== CA1 : relecture après redémarrage
+# =========================================================================== CA1 : relecture aprÃ¨s redÃ©marrage
 def test_relu_apres_redemarrage_memes_octets_et_hash(tmp_path):
     sealed = packet()
     first = PacketStore(tmp_path / "data")
     stored = put(first, sealed)
-    del first  # « redémarrage » : nouvelle instance sur le même volume
+    del first  # Â« redÃ©marrage Â» : nouvelle instance sur le mÃªme volume
     again = PacketStore(tmp_path / "data")
     again.recover()
     read = again.get(PUB, 1)
@@ -69,7 +69,7 @@ def test_disposition_sur_disque(store):
     assert "key" not in json.dumps(meta).lower().replace("envelopes", "")
 
 
-# =========================================================================== CA2 : écriture interrompue
+# =========================================================================== CA2 : Ã©criture interrompue
 @pytest.mark.parametrize("failing", ["second_file", "fsync", "rename"])
 def test_ecriture_interrompue_jamais_disponible(store, monkeypatch, failing):
     sealed = packet()
@@ -79,17 +79,17 @@ def test_ecriture_interrompue_jamais_disponible(store, monkeypatch, failing):
     def write(path, data):
         calls["write"] += 1
         if failing == "second_file" and calls["write"] == 2:
-            raise OSError(errno.EIO, "panne simulée")
+            raise OSError(errno.EIO, "panne simulÃ©e")
         real_write(path, data)
 
     def fsync(fd):
         if failing == "fsync":
-            raise OSError(errno.EIO, "panne simulée")
+            raise OSError(errno.EIO, "panne simulÃ©e")
         real_fsync(fd)
 
     def rename(src, dst):
         if failing == "rename":
-            raise OSError(errno.EIO, "panne simulée")
+            raise OSError(errno.EIO, "panne simulÃ©e")
         real_rename(src, dst)
 
     monkeypatch.setattr(st, "_write_file", write)
@@ -103,13 +103,13 @@ def test_ecriture_interrompue_jamais_disponible(store, monkeypatch, failing):
         store.get(PUB, 1)
     assert exc.value.code == "NOT_FOUND"
     assert store.versions(PUB) == [] and list(store.tmp.iterdir()) == []
-    assert put(store, sealed).sha256 == sealed.ciphertext_sha256  # une nouvelle tentative réussit
+    assert put(store, sealed).sha256 == sealed.ciphertext_sha256  # une nouvelle tentative rÃ©ussit
 
 
 def test_crash_pendant_l_ecriture_invisible_puis_nettoye(tmp_path):
     store = PacketStore(tmp_path / "data")
     sealed = packet()
-    # processus tué en pleine écriture : le répertoire de préparation reste, incomplet
+    # processus tuÃ© en pleine Ã©criture : le rÃ©pertoire de prÃ©paration reste, incomplet
     staging = store.tmp / "crash"
     staging.mkdir()
     (staging / "packet.cti1").write_bytes(sealed.blob[: sealed.size // 2])
@@ -130,13 +130,13 @@ def test_fichier_final_altere_detecte(store):
     with pytest.raises(StorageError) as exc:
         store.get(PUB, 1)
     assert exc.value.code == "HASH_MISMATCH"
-    (store.packets / PUB / "1" / "meta.json").write_text("{tronqué", encoding="utf-8")
+    (store.packets / PUB / "1" / "meta.json").write_text("{tronquÃ©", encoding="utf-8")
     with pytest.raises(StorageError) as exc:
         store.get(PUB, 1)
     assert exc.value.code == "PACKAGE_UNAVAILABLE"
 
 
-# =========================================================================== CA3 : ni URL directe ni traversée
+# =========================================================================== CA3 : ni URL directe ni traversÃ©e
 @pytest.mark.parametrize("publication_id", [
     "../../etc", "0x" + "a1" * 31 + "/..", "0x" + "A1" * 32, "..", "", None, 12,
     "0x" + "a1" * 32 + "/../" + "b2" * 32, "0x" + "a1" * 32 + "\\..",
@@ -183,7 +183,7 @@ def test_lien_symbolique_vers_l_exterieur_refuse(store, tmp_path):
     try:
         (store.packets / PUB).symlink_to(outside, target_is_directory=True)
     except (OSError, NotImplementedError):
-        pytest.skip("création de lien symbolique non autorisée sur ce système")
+        pytest.skip("crÃ©ation de lien symbolique non autorisÃ©e sur ce systÃ¨me")
     with pytest.raises(StorageError) as exc:
         put(store, packet())
     assert exc.value.code == "VALIDATION_FAILED" and list(outside.iterdir()) == []
@@ -200,9 +200,11 @@ def test_aucune_route_ne_sert_les_paquets(monkeypatch, tmp_path):
     store = app.state.packet_store
     put(store, packet())
     paths = {getattr(r, "path", "") for r in app.routes}
-    # US-021 : routes de brouillon ; US-020 : annuaire et clé publique. Aucune ne sert un fichier de paquet.
+    # US-021 : routes de brouillon ; US-020 : annuaire et clÃ© publique. Aucune ne sert un fichier de paquet.
     assert paths <= {main.HEALTH_PATH, main.DRAFTS_PATH, main.DRAFT_PATH, main.PREVIEW_PATH,
-                     main.DIRECTORY_PATH, main.KEY_PATH}, paths  # aucune route de fichier ni de téléchargement
+                     main.DIRECTORY_PATH, main.KEY_PATH,
+                     "/api/v1/sharing/directory/encryption-key",
+                     "/api/v1/sharing/directory/organizations/{org_id}/encryption-keys/{kid}"}, paths  # aucune route de fichier ni de tÃ©lÃ©chargement
     with TestClient(app) as client:
         for url in (f"/data/packets/{PUB}/1/packet.cti1", f"/packets/{PUB}/1", "/../data/packets",
                     f"/internal/sharing/packets/{PUB}/1", "/api/v1/sharing/catalog"):
@@ -213,7 +215,7 @@ def test_volume_prive_jamais_monte_dans_la_passerelle_ou_nginx():
     here = Path(__file__).resolve()
     compose = here.parents[3] / "compose.yaml" if len(here.parents) > 3 else None
     if compose is None or not compose.exists():
-        pytest.skip("compose.yaml absent (image) : vérifié dans le dépôt et par docker compose config")
+        pytest.skip("compose.yaml absent (image) : vÃ©rifiÃ© dans le dÃ©pÃ´t et par docker compose config")
     mounts: dict[str, set[str]] = {}
     service = None
     for line in compose.read_text(encoding="utf-8").splitlines():
@@ -250,10 +252,10 @@ def test_conflit_de_version_sans_ecrasement(store):
     put(store, first)
     store.confirm(PUB, 1)
     with pytest.raises(StorageError) as exc:
-        put(store, second)  # même version, autre contenu
+        put(store, second)  # mÃªme version, autre contenu
     assert exc.value.code == "CONFLICT"
     with pytest.raises(StorageError) as exc:
-        put(store, first, envelopes={PRODUCER: b"TEST-ONLY-autre"})  # mêmes octets, autres enveloppes
+        put(store, first, envelopes={PRODUCER: b"TEST-ONLY-autre"})  # mÃªmes octets, autres enveloppes
     assert exc.value.code == "CONFLICT"
     assert store.get(PUB, 1).blob == first.blob
 

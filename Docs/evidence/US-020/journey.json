@@ -1,0 +1,17 @@
+{
+  "real_besu": false,
+  "organizations": [
+    "0xe64d2bdbc4f15b1573bf3910d68bd5f3006f6a7aaa9bc4a5703c302c3b9e7e5d",
+    "0x83482d978737123d7e67d899115cee9da74d9cb0e39a56755c4bd1b486bec1b5"
+  ],
+  "admission_transactions": [
+    "0xba87ed5c6b0d41f386f8225b27e2f11fba87ed5c6b0d41f386f8225b27e2f11f",
+    "0xac130d7dd8f74a71bbff566f1b6c91b7ac130d7dd8f74a71bbff566f1b6c91b7"
+  ],
+  "kid": "enc-existing-b",
+  "fingerprint_sha256": "0x39299d096de8b5741978c653e9f403d4faefaaf49695acd0cd695f61f21fd2eb",
+  "concurrent_requests": 4,
+  "restart_verified": true,
+  "cross_org_read": true,
+  "inactive_refused": true
+}

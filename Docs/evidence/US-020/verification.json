@@ -1,0 +1,119 @@
+{
+  "date": "2026-12-09",
+  "branch": "feature/public-key-directory-integration",
+  "base_commit": "a898ea4277efc25343facca00997c9c71b00870f",
+  "tests": {
+    "admin_including_us014_us015": 89,
+    "gateway_and_shared_auth": 136,
+    "sharing": 194,
+    "directory_contract": 25,
+    "frontend": 16,
+    "integrated_journey": 1
+  },
+  "contracts_validation": {
+    "passed": 108,
+    "total": 108,
+    "source": "Git tracked and nonignored new files; native validation with Git available"
+  },
+  "frontend_build": "passed",
+  "visual_review": {
+    "browser": "Chrome",
+    "api": "isolated temporary public contract fixture",
+    "declaration_and_authenticated_read_result_display": "verified"
+  },
+  "runtime_images_built": [
+    "admin-org-d",
+    "sharing-org-a",
+    "gateway-org-a",
+    "web"
+  ],
+  "runtime_smoke": {
+    "admin": "LocalAdmissionSource and real Besu adapter; no tests packaged",
+    "sharing": "real directory client; incomplete operator configuration fails closed"
+  },
+  "compose_integration": "syntax and interpolation checked with synthetic public IDs and paths; no deployment started",
+  "real_besu_recipe": {
+    "executed": true,
+    "full_journey": {
+      "passed": 52,
+      "total": 52,
+      "report": "besu-journey-2026-12-09.json"
+    },
+    "supplemental_after_besu_restart": {
+      "passed": 36,
+      "total": 36,
+      "report": "besu-refusals-2026-12-09.json"
+    },
+    "mock_used": false,
+    "automatic_mock_fallback": false,
+    "unique_business_transactions": 10,
+    "confirmed_receipts": 10,
+    "all_organizations_left_active": true,
+    "final_state_report": "besu-final-state-2026-12-09.json",
+    "real_browser_recipe": false
+  },
+  "pending_coordination": [
+    "Independent remote Gateway provenance procedure with Maryam/Hiba",
+    "US-005 metadata migration with Aya; provisioner unchanged",
+    "US-014 development TLS generator compatibility with Python 3.14; owner Maryam",
+    "Review by another team member and ADR D14 validation"
+  ],
+  "preserved": [
+    "US-014 and US-015 membership implementation",
+    "US-005 provisioner",
+    "smart contracts",
+    "existing private keys and kid values",
+    "local MISP TLS certificate"
+  ],
+  "git_actions": {
+    "commit": false,
+    "push": false,
+    "merge": false
+  },
+  "review": {
+    "original_files": 49,
+    "inventory": "reviewed-files.md",
+    "report": "review-2026-12-09.md",
+    "fixed": [
+      "Impossible response calendar date",
+      "Duplicate local JSON operation fields",
+      "Premature verified-account UI label",
+      "Misleading live test mode replaced by dedicated no-mock acceptance runner"
+    ]
+  },
+  "security_review": "security-review.json",
+  "local_state": {
+    "besu_nodes_running": 4,
+    "application_acceptance_workers_stopped": true,
+    "keys_and_private_state_retained_outside_git": true,
+    "existing_keys_regenerated": false
+  },
+  "delivery_preparation": {
+    "date": "2026-12-10",
+    "functional_changes": false,
+    "published": false,
+    "commit_created": true,
+    "pr_created": false,
+    "merge_or_rebase": "merge only; no rebase",
+    "origin_develop": "96f86ea5b98895c9092911c234b7a8ed9400140c",
+    "upstream_overlaps": 10,
+    "predicted_textual_conflicts": [
+      "reports/contracts-validation.md",
+      "web/package.json",
+      "web/src/main.jsx",
+      "web/src/style.css"
+    ],
+    "accepted_recipe_not_yet_revalidated_on_new_develop": false,
+    "final_contract_validation": {
+      "passed": 108,
+      "total": 108
+    },
+    "read_only_evidence_check": true,
+    "local_merge_commits": [
+      "e879e25",
+      "171c5d4"
+    ],
+    "assembled_report": "integration-verification-2026-12-10.json"
+  },
+  "superseded_by": "integration-verification-2026-12-10.json"
+}
