@@ -79,6 +79,7 @@ Routes de santé : `GET /internal/{gateway,cti,sharing,chain}/health` renvoient 
 | `GET /api/v1/sharing/catalog/{publication_id}/versions/{version}` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `POST /api/v1/sharing/receptions` | **sharing** | sharing.openapi.yaml | contributor, org_admin | navigateur via passerelle |
 | `GET /api/v1/sharing/receptions/{import_id}` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
+| `GET /api/v1/sharing/receptions/{import_id}/preview` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `POST /api/v1/sharing/receptions/{import_id}/import` | **sharing** | sharing.openapi.yaml | contributor, org_admin | navigateur via passerelle |
 | `POST /api/v1/sharing/assessments` | **sharing** | sharing.openapi.yaml | contributor, org_admin | navigateur via passerelle |
 | `GET /api/v1/sharing/directory` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |

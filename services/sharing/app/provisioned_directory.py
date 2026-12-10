@@ -138,6 +138,12 @@ class DirectoryClient:
         """US-021 uses the same provisioned signer and verified TLS transport as publication."""
         return verify_entry(self.entry(org_id), org_id, datetime.now(timezone.utc))
 
+    def request_signer(self):
+        """US-031 : clé Ed25519 provisionnée de signature des requêtes d'échange."""
+        from app.receptions import RequestSigner
+        _, kid, private = self.material(signing=True)
+        return RequestSigner(self.org_id, kid, private, int(self.config["CHAIN_ID"]))
+
     def entry(self, org_id):
         """US-029 : entrée brute (clés de signature des requêtes d'échange), mêmes refus que verify."""
         try:

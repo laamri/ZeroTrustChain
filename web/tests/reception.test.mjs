@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { canPreview, describeReceptionProblem, previewUrl, receptionRequest, REJECTION_TEXT } from '../src/reception.js';
+
+const OP = '6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b';
+const PUB = '0x' + '4'.repeat(64);
+
+test('reception request carries only the reference and an idempotency key', () => {
+  const req = receptionRequest(OP, PUB, 2);
+  assert.deepEqual(JSON.parse(req.body), { publication_id: PUB, version: 2 });
+  assert.equal(req.headers['Idempotency-Key'], OP);
+  assert.throws(() => receptionRequest('x', PUB, 1));
+  assert.throws(() => receptionRequest(OP, 'x', 1));
+});
+
+test('content is previewable only after a successful verification', () => {
+  assert.equal(canPreview({ state: 'verified', verification: { match: true } }), true);
+  assert.equal(canPreview({ state: 'verified', verification: { match: false } }), false);
+  assert.equal(canPreview({ state: 'rejected', verification: { match: true } }), false);
+  assert.equal(canPreview({ state: 'fetched' }), false);
+  assert.match(previewUrl(OP), /\/preview$/);
+  assert.throws(() => previewUrl('../x'));
+});
+
+test('rejections and producer errors are explained', () => {
+  assert.match(REJECTION_TEXT.HASH_MISMATCH, /altéré/);
+  assert.match(describeReceptionProblem(503, 'PRODUCER_UNAVAILABLE'), /Producteur injoignable/);
+  assert.match(describeReceptionProblem(404, 'NOT_FOUND'), /preuve/);
+});

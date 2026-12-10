@@ -160,6 +160,9 @@ class UnconfiguredDirectory:
     def entry(self, org_id: str) -> dict:
         raise DirectoryUnavailable("annuaire des clés non configuré pour cette organisation")
 
+    def request_signer(self):
+        raise DirectoryUnavailable("clé de signature des requêtes non configurée")
+
     def listing(self):
         raise DirectoryUnavailable("annuaire des clés non configuré pour cette organisation")
 
@@ -199,6 +202,11 @@ class HttpDirectory:
 
     def verify(self, org_id: str) -> VerifiedKey:
         return verify_entry(self.entry(org_id), org_id, self.clock())
+
+    def request_signer(self):
+        """US-031 : clé de signature des requêtes d'échange de cette organisation."""
+        from app.receptions import RequestSigner
+        return RequestSigner(self.config.org_id, self.config.signing_kid, self.key, self.config.chain_id)
 
     def entry(self, org_id: str) -> dict:
         """Entrée brute de l'annuaire (requête signée) ; RecipientRejected si absente ou refusée."""

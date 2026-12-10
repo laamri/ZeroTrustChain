@@ -33,6 +33,9 @@ import {
 import {
   STATUS_LABELS as CATALOG_STATUS, catalogUrl, confirmedAt, describeCatalogProblem, entryUrl, producersOf, shortRef,
 } from './catalog.js';
+import {
+  REJECTION_TEXT, RECEPTION_STATES, canPreview, describeReceptionProblem, previewUrl as receptionPreviewUrl, receptionRequest,
+} from './reception.js';
 
 // ------------------------------------------------------------------ organisation courante
 // Une organisation = un nom d'hôte (org-a.localhost, org-b.localhost, org-d.localhost).
@@ -1508,7 +1511,75 @@ async function problemCode(res) {
   try { return (await res.json()).code; } catch { return undefined; }
 }
 
-function CatalogEntry({ item, onClose }) {
+function ReceptionPanel({ publication }) {
+  const [task, setTask] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [operation] = useState(() => crypto.randomUUID());
+
+  const run = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api('/api/v1/sharing/receptions',
+        receptionRequest(operation, publication.publication_id, publication.version));
+      if (res.status !== 202) return setError(describeReceptionProblem(res.status, await problemCode(res)));
+      const body = await res.json();
+      setTask(body);
+      if (canPreview(body)) {
+        const view = await api(receptionPreviewUrl(body.import_id));
+        if (view.status === 200) setPreview(await view.json());
+        else setError(describeReceptionProblem(view.status, await problemCode(view)));
+      }
+    } catch {
+      setError('Passerelle injoignable.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="detail" data-testid="reception">
+      <h4>Réception</h4>
+      <button type="button" disabled={busy} onClick={run}>{busy ? 'Vérification…' : 'Récupérer et vérifier'}</button>
+      {error && <p className="error" role="alert">{error}</p>}
+      {task && <p>État : <strong>{RECEPTION_STATES[task.state] ?? task.state}</strong></p>}
+      {task?.state === 'rejected' && (
+        <p className="error" role="alert">{REJECTION_TEXT[task.rejection?.code] ?? 'Paquet refusé.'} Aucun contenu n’est affiché.</p>
+      )}
+      {preview && (
+        <>
+          <h5>Intégrité</h5>
+          <p className="note small">
+            Empreinte recalculée identique à la preuve du registre (<code>{preview.integrity.computed_sha256.slice(0, 18)}…</code>).{' '}
+            {preview.integrity.note}
+          </p>
+          <h5>Provenance</h5>
+          <p className="note small">
+            {preview.provenance.producer_name ?? preview.provenance.producer_org_id} · version {preview.provenance.version}
+            {' '}· preuve <code>{String(preview.provenance.tx_hash).slice(0, 18)}…</code>
+          </p>
+          <h5>Restrictions</h5>
+          <p className="note small">TLP {preview.restrictions.tlp ?? '—'} · distribution MISP {preview.restrictions.misp_distribution ?? '—'}</p>
+          <h5>Confiance annoncée par le producteur</h5>
+          <p className="note small">
+            Niveau de menace {preview.announced.threat_level_id ?? '—'} · analyse {preview.announced.analysis ?? '—'}
+            {preview.announced.attack_techniques.length > 0 && ` · ${preview.announced.attack_techniques.join(', ')}`}
+          </p>
+          <h5>Contenu : {preview.content.info}</h5>
+          <ul className="status users">
+            {preview.content.attributes.map((a, i) => (
+              <li key={i}><span><code>{a.type}</code> {a.value}</span><span className="note small">{a.category}</span></li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+function CatalogEntry({ item, onClose, canReceive = false }) {
   const ref = item.publication;
   const [entry, setEntry] = useState(null);
   const [error, setError] = useState(null);
@@ -1545,12 +1616,13 @@ function CatalogEntry({ item, onClose }) {
       <p className="note small">
         Métadonnées du registre uniquement. Le contenu ne sera obtenu qu’auprès du producteur, par l’échange autorisé.
       </p>
+      {pubn && canReceive && pubn.status === 'active' && <ReceptionPanel publication={pubn} />}
       <button type="button" onClick={onClose}>Fermer</button>
     </div>
   );
 }
 
-function CatalogPanel() {
+function CatalogPanel({ canReceive = false }) {
   const [filters, setFilters] = useState({ producer: '', status: '' });
   const [pages, setPages] = useState([null]); // curseurs des pages visitées
   const [page, setPage] = useState(null);
@@ -1632,7 +1704,7 @@ function CatalogPanel() {
           Page suivante
         </button>
       </div>
-      {open && <CatalogEntry item={open} onClose={() => setOpen(null)} />}
+      {open && <CatalogEntry item={open} onClose={() => setOpen(null)} canReceive={canReceive} />}
     </section>
   );
 }
@@ -1668,7 +1740,7 @@ function App() {
       {org && session && can(session.role, 'listEvents') && <EventsBrowser refresh={created} canEnrich={can(session.role, 'enrichEvent')} canShare={can(session.role, 'createDraft')} />}
       {org && session && can(session.role, 'getOwnEncryptionKey') && <EncryptionKeyPanel onPublished={() => setKeyPublished((n) => n + 1)} />}
       {org && session && can(session.role, 'listSharingDirectory') && <DirectoryPanel refresh={keyPublished} />}
-      {org && session && can(session.role, 'listCatalog') && <CatalogPanel />}
+      {org && session && can(session.role, 'listCatalog') && <CatalogPanel canReceive={can(session.role, 'startReception')} />}
       {org && session && can(session.role, 'listMembershipRequests') && <MembershipQueue />}
       <StatusPanel />
     </main>

@@ -545,6 +545,11 @@ paths:
     post:
       operationId: startReception
       summary: Récupérer, vérifier, déchiffrer puis importer
+      description: 'US-031. Preuve confirmée relue dans le registre (destinataire courant, version active), paquet
+        et enveloppe obtenus par requêtes signées auprès du producteur, SHA-256 recalculé avant déchiffrement, puis
+        déchiffrement lié au contexte. Refus figé en `rejected` sans contenu ; producteur injoignable ou registre
+        illisible : 503, la tâche reste `discovered` et reprend avec la même clé. L''import MISP relève d''US-032 :
+        la tâche s''arrête à `verified`.'
       x-roles:
       - contributor
       - org_admin
@@ -580,6 +585,12 @@ paths:
               schema:
                 $ref: ../schemas/error.schema.json
         '422':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '503':
           description: Erreur (RFC 9457)
           content:
             application/problem+json:
@@ -650,6 +661,85 @@ paths:
         required: true
         schema:
           $ref: ../schemas/common.schema.json#/$defs/LocalId
+  /api/v1/sharing/receptions/{import_id}/preview:
+    get:
+      operationId: getReceptionPreview
+      summary: Prévisualiser une réception vérifiée
+      description: 'US-031. Disponible seulement à l''état verified ou imported ; le paquet conservé est revérifié
+        (empreinte, déchiffrement) à chaque appel. Provenance, intégrité, restrictions, confiance annoncée et contenu
+        sont présentés séparément : une intégrité vérifiée ne confirme pas la menace.'
+      x-roles:
+      - reader
+      - contributor
+      - org_admin
+      parameters:
+      - name: import_id
+        in: path
+        required: true
+        schema:
+          $ref: ../schemas/common.schema.json#/$defs/LocalId
+      responses:
+        '200':
+          description: Prévisualisation
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - import_id
+                - provenance
+                - integrity
+                - restrictions
+                - announced
+                - content
+                properties:
+                  import_id:
+                    $ref: ../schemas/common.schema.json#/$defs/LocalId
+                  provenance:
+                    type: object
+                  integrity:
+                    type: object
+                    required:
+                    - expected_sha256
+                    - computed_sha256
+                    - match
+                    properties:
+                      expected_sha256:
+                        $ref: ../schemas/common.schema.json#/$defs/Sha256
+                      computed_sha256:
+                        $ref: ../schemas/common.schema.json#/$defs/Sha256
+                      match:
+                        const: true
+                  restrictions:
+                    type: object
+                  announced:
+                    type: object
+                  content:
+                    type: object
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '404':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '409':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
   /api/v1/sharing/receptions/{import_id}/import:
     post:
       operationId: confirmImport
