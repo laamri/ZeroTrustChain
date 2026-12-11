@@ -39,6 +39,8 @@ import {
   importUrl, previewUrl as receptionPreviewUrl, receptionRequest,
 } from './reception.js';
 import { SUSPENSION_STATES, needsFollowUp, statusUrl, suspensionRequest } from './suspension.js';
+import { groupedRoutes, initials, resolve, routeHref, visibleRoutes } from './nav.js';
+import { Icon, Logo } from './icons.jsx';
 
 // ------------------------------------------------------------------ organisation courante
 // Une organisation = un nom d'hôte (org-a.localhost, org-b.localhost, org-d.localhost).
@@ -208,35 +210,6 @@ function LoginForm({ org, onLoggedIn }) {
         {error && <p className="error" role="alert">{error}</p>}
         <button type="submit" disabled={busy}>{busy ? 'Connexion…' : 'Se connecter'}</button>
       </form>
-    </section>
-  );
-}
-
-function UserSpace({ session, onLoggedOut }) {
-  const [error, setError] = useState(null);
-
-  async function logout() {
-    setError(null);
-    const res = await api('/api/v1/auth/logout', { method: 'POST' });
-    if (res.status === 204 || res.status === 401) onLoggedOut();
-    else setError('Déconnexion impossible pour le moment.');
-  }
-
-  return (
-    <section className="panel">
-      <div className="space-header">
-        <h2>Mon espace</h2>
-        <button type="button" onClick={logout}>Se déconnecter</button>
-      </div>
-      <dl className="identity">
-        <dt>Utilisateur</dt><dd data-testid="username">{session.username ?? session.user_id}</dd>
-        <dt>Organisation courante</dt>
-        <dd data-testid="organization">{session.org_name ?? 'Organisation'} <code title={session.org_id}>{session.org_id.slice(0, 10)}…</code></dd>
-        <dt>Rôle</dt><dd data-testid="role">{ROLE_LABELS[session.role] ?? 'Rôle inconnu'}</dd>
-      </dl>
-      {error && <p className="error" role="alert">{error}</p>}
-      <h3>Actions disponibles</h3>
-      <ActionList role={session.role} />
     </section>
   );
 }
@@ -1799,12 +1772,264 @@ function CatalogPanel({ canReceive = false }) {
   );
 }
 
+// ------------------------------------------------------------------ coque applicative (US-061)
+// Navigation par fragment (#/…) : aucune dépendance de routage, retour/avant du navigateur conservés.
+const ROUTE_INFO = {
+  dashboard: { title: 'Tableau de bord', text: 'Vue d’ensemble de votre organisation et de vos droits.' },
+  intel: { title: 'Renseignements', text: 'Événements de votre MISP local : création, enrichissement ATT&CK et préparation du partage.' },
+  catalog: { title: 'Catalogue partagé', text: 'Publications que le registre vous autorise à recevoir, vérifiées avant tout import.' },
+  directory: { title: 'Annuaire et clés', text: 'Clé publique de chiffrement de votre organisation et annuaire des destinataires du consortium.' },
+  blockchain: { title: 'Blockchain', text: 'Réseau Besu QBFT du consortium, blocs récents et vérification indépendante des preuves.' },
+  team: { title: 'Équipe', text: 'Comptes et rôles des collaborateurs de votre organisation.' },
+  consortium: { title: 'Adhésions au consortium', text: 'Instruction des demandes d’adhésion, admission et suspension des organisations.' },
+  status: { title: 'État des services', text: 'Disponibilité de la passerelle et des services de chaque organisation.' },
+};
+
+function useHash() {
+  const [hash, setHash] = useState(window.location.hash);
+  useEffect(() => {
+    const onChange = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', onChange);
+    return () => window.removeEventListener('hashchange', onChange);
+  }, []);
+  return hash;
+}
+
+function Brand() {
+  return (
+    <div className="brand">
+      <Logo />
+      <div>
+        <strong>ZeroTrustChain</strong>
+        <span>Partage CTI de confiance</span>
+      </div>
+    </div>
+  );
+}
+
+function Sidebar({ session, current, open, onNavigate }) {
+  const sections = groupedRoutes(session.role, can);
+  return (
+    <aside className={`sidebar${open ? ' open' : ''}`} aria-label="Barre latérale">
+      <Brand />
+      <div className="org-card">
+        <span className="org-avatar" aria-hidden="true">{initials(session.org_name ?? 'Org')}</span>
+        <div>
+          <strong data-testid="organization">{session.org_name ?? 'Organisation'}</strong>
+          <code title={session.org_id}>{session.org_id.slice(0, 10)}…</code>
+        </div>
+      </div>
+      <nav aria-label="Navigation principale">
+        {sections.map((section) => (
+          <div className="nav-section" key={section.id}>
+            <p className="nav-title">{section.label}</p>
+            {section.routes.map((route) => (
+              <a key={route.id} href={routeHref(route)} onClick={onNavigate} data-route={route.id}
+                 className={route.id === current ? 'active' : undefined}
+                 aria-current={route.id === current ? 'page' : undefined}>
+                <Icon name={route.icon} />
+                <span>{route.label}</span>
+              </a>
+            ))}
+          </div>
+        ))}
+      </nav>
+      <p className="sidebar-foot">Matrice des rôles v{MATRIX_VERSION}<br />Masquage d’interface : le serveur décide.</p>
+    </aside>
+  );
+}
+
+function Topbar({ session, title, onLogout, onMenu, error }) {
+  return (
+    <header className="topbar">
+      <button type="button" className="icon-button menu-button" onClick={onMenu} aria-label="Ouvrir la navigation">
+        <Icon name="menu" />
+      </button>
+      <p className="topbar-title">{title}</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="user-chip">
+        <span className="avatar" aria-hidden="true">{initials(session.username ?? session.user_id)}</span>
+        <div>
+          <strong data-testid="username">{session.username ?? session.user_id}</strong>
+          <span data-testid="role">{ROLE_LABELS[session.role] ?? 'Rôle inconnu'}</span>
+        </div>
+        <button type="button" className="icon-button" onClick={onLogout} title="Se déconnecter" aria-label="Se déconnecter">
+          <Icon name="logout" />
+        </button>
+      </div>
+    </header>
+  );
+}
+
+function PageHeader({ id }) {
+  const info = ROUTE_INFO[id];
+  return (
+    <div className="page-header">
+      <h1>{info.title}</h1>
+      <p>{info.text}</p>
+    </div>
+  );
+}
+
+function DashboardPage({ session }) {
+  const shortcuts = visibleRoutes(session.role, can).filter((r) => !['dashboard', 'status'].includes(r.id));
+  const hour = new Date().getHours();
+  return (
+    <>
+      <section className="hero-card">
+        <div>
+          <p className="eyebrow">{session.org_name ?? 'Organisation'}</p>
+          <h2>{hour < 18 ? 'Bonjour' : 'Bonsoir'}, {session.username ?? 'utilisateur'}</h2>
+          <p>Vos renseignements restent dans votre MISP ; seuls des paquets chiffrés et leurs empreintes
+            circulent, ancrés dans le registre Besu du consortium.</p>
+        </div>
+        <ul className="hero-facts">
+          <li><Icon name="lock" /> Chiffrement de bout en bout</li>
+          <li><Icon name="chain" /> Preuves immuables on-chain</li>
+          <li><Icon name="shield" /> Accès par rôle et par organisation</li>
+        </ul>
+      </section>
+      <div className="stat-grid">
+        <div className="stat"><span>Rôle</span><strong>{ROLE_LABELS[session.role] ?? 'Rôle inconnu'}</strong></div>
+        <div className="stat"><span>Organisation</span><strong>{session.org_name ?? '—'}</strong></div>
+        <div className="stat"><span>Espaces accessibles</span><strong>{shortcuts.length}</strong></div>
+        <div className="stat"><span>Matrice des rôles</span><strong>v{MATRIX_VERSION}</strong></div>
+      </div>
+      {shortcuts.length > 0 && (
+        <section className="panel">
+          <h2>Accès rapide</h2>
+          <div className="shortcut-grid">
+            {shortcuts.map((route) => (
+              <a key={route.id} href={routeHref(route)} className="shortcut">
+                <span className="shortcut-icon"><Icon name={route.icon} size={22} /></span>
+                <strong>{ROUTE_INFO[route.id].title}</strong>
+                <span>{ROUTE_INFO[route.id].text}</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+      <section className="panel">
+        <h2>Actions disponibles</h2>
+        <ActionList role={session.role} />
+      </section>
+    </>
+  );
+}
+
+function Forbidden({ notFound }) {
+  return (
+    <section className="panel empty-state" role="alert">
+      <Icon name="lock" size={36} />
+      <h2>{notFound ? 'Page introuvable' : 'Accès non autorisé'}</h2>
+      <p className="note">{notFound ? 'Cette adresse ne correspond à aucune page.'
+        : 'Votre rôle ne permet pas d’ouvrir cette page.'}</p>
+      <a className="button" href="#/">Retour au tableau de bord</a>
+    </section>
+  );
+}
+
+function RoutePage({ id, session }) {
+  const [keyPublished, setKeyPublished] = useState(0); // recharge l'annuaire après publication (US-020)
+  const [created, setCreated] = useState(0); // recharge la liste après une création (US-019)
+  const role = session.role;
+  switch (id) {
+    case 'dashboard':
+      return <DashboardPage session={session} />;
+    case 'intel':
+      return (
+        <>
+          {can(role, 'createEvent') && <CreateEventForm onCreated={() => setCreated((n) => n + 1)} />}
+          <EventsBrowser refresh={created} canEnrich={can(role, 'enrichEvent')} canShare={can(role, 'createDraft')} />
+        </>
+      );
+    case 'catalog':
+      return <CatalogPanel canReceive={can(role, 'startReception')} />;
+    case 'directory':
+      return (
+        <>
+          {can(role, 'getOwnEncryptionKey') && <EncryptionKeyPanel onPublished={() => setKeyPublished((n) => n + 1)} />}
+          {can(role, 'listSharingDirectory') && <DirectoryPanel refresh={keyPublished} />}
+        </>
+      );
+    case 'blockchain':
+      return null; // page livrée avec US-062
+    case 'team':
+      return <Collaborators session={session} />;
+    case 'consortium':
+      return <MembershipQueue />;
+    case 'status':
+      return <StatusPanel />;
+    default:
+      return null;
+  }
+}
+
+function Shell({ session, onLoggedOut }) {
+  const hash = useHash();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [error, setError] = useState(null);
+  const resolved = resolve(hash, session.role, can);
+  const { state } = resolved;
+  const route = state === 'ok' ? resolved.route : null; // page interdite : ni titre ni entrée active
+  const current = route?.id ?? null;
+
+  useEffect(() => {
+    document.title = route ? `${ROUTE_INFO[route.id].title} · ZeroTrustChain` : 'ZeroTrustChain';
+    window.scrollTo?.(0, 0);
+  }, [route]);
+
+  async function logout() {
+    setError(null);
+    const res = await api('/api/v1/auth/logout', { method: 'POST' });
+    if (res.status === 204 || res.status === 401) onLoggedOut();
+    else setError('Déconnexion impossible pour le moment.');
+  }
+
+  return (
+    <div className="app-shell">
+      <Sidebar session={session} current={current} open={menuOpen} onNavigate={() => setMenuOpen(false)} />
+      {menuOpen && <button type="button" className="scrim" aria-label="Fermer la navigation" onClick={() => setMenuOpen(false)} />}
+      <div className="workspace">
+        <Topbar session={session} title={route ? ROUTE_INFO[route.id].title : 'ZeroTrustChain'} error={error}
+                onLogout={logout} onMenu={() => setMenuOpen((v) => !v)} />
+        <main className="content" id="contenu">
+          {state === 'ok' ? (
+            <>
+              <PageHeader id={route.id} />
+              <RoutePage key={route.id} id={route.id} session={session} />
+            </>
+          ) : <Forbidden notFound={state === 'not_found'} />}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function PublicLayout({ children }) {
+  return (
+    <div className="public-layout">
+      <section className="public-hero">
+        <Brand />
+        <h1>Partager le renseignement sur les menaces, sans tiers de confiance.</h1>
+        <p>Chaque organisation garde son MISP. Les paquets sont chiffrés pour leurs seuls destinataires et leurs
+          empreintes sont ancrées dans un registre blockchain Besu QBFT géré par le consortium.</p>
+        <ul className="hero-facts">
+          <li><Icon name="lock" /> Chiffrement RSA-OAEP + AES-256-GCM</li>
+          <li><Icon name="chain" /> Registre QBFT à 4 validateurs</li>
+          <li><Icon name="shield" /> Zero Trust : chaque appel est signé et vérifié</li>
+        </ul>
+        <p className="note small">Environnement de démonstration : données CTI synthétiques.</p>
+      </section>
+      <section className="public-panel">{children}</section>
+    </div>
+  );
+}
+
 function App() {
   const org = hostOrg();
-  const [keyPublished, setKeyPublished] = useState(0); // recharge l'annuaire après publication (US-020)
   const [session, setSession] = useState(undefined); // undefined : vérification en cours
   const [activationToken, setActivationToken] = useState(INITIAL_ACTIVATION_TOKEN);
-  const [created, setCreated] = useState(0); // recharge la liste après une création (US-019)
 
   const reload = useCallback(() => {
     if (!org) return setSession(null);
@@ -1813,27 +2038,18 @@ function App() {
 
   useEffect(reload, [reload]);
 
+  if (org && session && !activationToken) return <Shell session={session} onLoggedOut={() => setSession(null)} />;
   return (
-    <main>
-      <h1>ZeroTrustChain</h1>
-      <p className="note">Environnement de développement : aucune donnée CTI ni blockchain réelle.</p>
+    <PublicLayout>
       {!org && <OrgChooser />}
-      {org && session === undefined && <p>Vérification de la session…</p>}
+      {org && session === undefined && <p className="note">Vérification de la session…</p>}
       {org && activationToken && (
         <ActivationForm org={org} token={activationToken} onDone={() => setActivationToken(null)} />
       )}
       {org && !activationToken && session === null && <LoginForm org={org} onLoggedIn={reload} />}
       {org === COORDINATOR_ORG && session === null && <MembershipRequestForm />}
       {org === COORDINATOR_ORG && session === null && <MembershipTracking />}
-      {org && session && <UserSpace session={session} onLoggedOut={() => setSession(null)} />}
-      {org && session && can(session.role, 'createEvent') && <CreateEventForm onCreated={() => setCreated((n) => n + 1)} />}
-      {org && session && can(session.role, 'listEvents') && <EventsBrowser refresh={created} canEnrich={can(session.role, 'enrichEvent')} canShare={can(session.role, 'createDraft')} />}
-      {org && session && can(session.role, 'getOwnEncryptionKey') && <EncryptionKeyPanel onPublished={() => setKeyPublished((n) => n + 1)} />}
-      {org && session && can(session.role, 'listSharingDirectory') && <DirectoryPanel refresh={keyPublished} />}
-      {org && session && can(session.role, 'listCatalog') && <CatalogPanel canReceive={can(session.role, 'startReception')} />}
-      {org && session && can(session.role, 'listMembershipRequests') && <MembershipQueue />}
-      <StatusPanel />
-    </main>
+    </PublicLayout>
   );
 }
 
