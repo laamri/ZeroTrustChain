@@ -91,6 +91,11 @@ class FakeFunctions:
     def governance(self):
         return FakeView(self.chain.governance)
 
+    def isMember(self, account):  # noqa: N802 - US-063 : ConsortiumGovernance
+        if self.chain.members is None:
+            raise ConnectionError("rpc http://user:pass@node down")
+        return FakeView(account in self.chain.members)
+
     def latestVersion(self, publication_id):  # noqa: N802 - nom de la fonction du contrat
         return FakeView(self.chain.latest.get(publication_id, 0))
 
@@ -111,6 +116,7 @@ class FakeChain:
         self.chain_id = CHAIN_ID
         self.gas_price = 0
         self.governance = governance
+        self.members: set | None = set()  # US-063 : membres de ConsortiumGovernance
         self.estimate_revert: str | None = None
         self.sent: list[dict] = []
         self.receipts: dict[str, dict] = {}
@@ -645,3 +651,62 @@ def test_http_sans_adaptateur_configure(monkeypatch, tmp_path):
     with TestClient(main.create_app()) as client:
         r = post(client, admin.headers("blockchain"), register("0x" + "ab" * 20))
     assert r.status_code == 503 and r.json()["code"] == "CHAIN_UNREACHABLE"
+
+
+# --------------------------------------------------------------------------- US-063 : vote multi-signatures
+CONSORTIUM = "0x" + "77" * 20
+
+
+def consortium_ledger(tmp_path, keys):
+    ledger, chain = make_ledger(tmp_path, keys)
+    chain.governance = CONSORTIUM  # le registre est gouverné par le contrat du consortium
+    ledger.manifest["contracts"]["ConsortiumGovernance"] = {"address": CONSORTIUM, "abi": [], "mock": False}
+    return ledger, chain
+
+
+def test_membre_du_consortium_vote_par_support(tmp_path, keys):
+    ledger, chain = consortium_ledger(tmp_path, keys)
+    chain.members = {keys["governance"][1].address}
+    account = keys["publisher"][1].address
+    task = ledger.submit(op(), register(account), ADMIN)
+    assert task.state == "submitted"
+    sent = chain.sent[0]
+    assert sent["from"] == keys["governance"][1].address
+    assert sent["fn"] == "support" and sent["args"] == (1, ORG_X, account)
+
+
+def test_suspension_par_vote_sans_compte(tmp_path, keys):
+    ledger, chain = consortium_ledger(tmp_path, keys)
+    chain.members = {keys["governance"][1].address}
+    ledger.submit(op(), {"action": "suspend_org", "org_id": ORG_X}, ADMIN)
+    assert chain.sent[0]["fn"] == "support" and chain.sent[0]["args"] == (2, ORG_X, "0x" + "00" * 20)
+
+
+def test_non_membre_du_consortium_refuse_sans_envoi(tmp_path, keys):
+    from ztc_auth import ProblemError
+
+    ledger, chain = consortium_ledger(tmp_path, keys)
+    with pytest.raises(ProblemError) as exc:
+        ledger.submit(op(), register(keys["publisher"][1].address), ADMIN)
+    assert exc.value.code == "ROLE_FORBIDDEN" and not chain.sent
+
+
+def test_gouvernance_inconnue_du_manifeste_refusee(tmp_path, keys):
+    from ztc_auth import ProblemError
+
+    ledger, chain = consortium_ledger(tmp_path, keys)
+    chain.members = {keys["governance"][1].address}
+    del ledger.manifest["contracts"]["ConsortiumGovernance"]  # contrat de gouvernance non déployé par le socle
+    with pytest.raises(ProblemError) as exc:
+        ledger.submit(op(), register(keys["publisher"][1].address), ADMIN)
+    assert exc.value.code == "ROLE_FORBIDDEN" and not chain.sent
+
+
+def test_appartenance_illisible_echec_ferme(tmp_path, keys):
+    from ztc_auth import ProblemError
+
+    ledger, chain = consortium_ledger(tmp_path, keys)
+    chain.members = None
+    with pytest.raises(ProblemError) as exc:
+        ledger.submit(op(), register(keys["publisher"][1].address), ADMIN)
+    assert exc.value.code == "CHAIN_UNREACHABLE" and "user:pass" not in str(exc.value.detail) and not chain.sent

@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const files = await readdir(path.join(root, "artifacts"), { recursive: true });
-const contracts = ["OrganizationRegistry", "PublicationRegistry"];
+const contracts = ["OrganizationRegistry", "PublicationRegistry", "ConsortiumGovernance"];
 
 for (const name of contracts) {
   const candidates = files.filter((file) => path.basename(file) === `${name}.json`);
