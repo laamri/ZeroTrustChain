@@ -20,6 +20,7 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | blockchain | GET | `/api/v1/chain/network` | — | ✅ | ✅ | ✅ |  |
 | blockchain | GET | `/api/v1/chain/organizations/{org_id}` | — | ✅ | ✅ | ✅ | service:* |
 | blockchain | GET | `/api/v1/chain/proofs/{publication_id}/history` | — | ✅ | ✅ | ✅ |  |
+| blockchain | GET | `/api/v1/chain/proofs/{publication_id}/timeline` | — | ✅ | ✅ | ✅ |  |
 | blockchain | GET | `/api/v1/chain/proofs/{publication_id}/versions/{version}` | — | ✅ | ✅ | ✅ | service:sharing |
 | blockchain | GET | `/internal/chain/health` | — | — | — | — | service:* |
 | blockchain | GET | `/internal/chain/index/publications` | — | — | — | — | service:sharing |

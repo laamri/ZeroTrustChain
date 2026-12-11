@@ -138,8 +138,10 @@ class Ledger:
         now = utc_now()
         task = Task(operation_id, digest, command.action, principal.role, signer.address, "pending",
                     None, None, None, None, None, now, now)
+        # US-041 : une commande de publication est rattachée à sa publication pour la chronologie.
+        subject = (command.publication_id, command.version) if command.action in cmd.PUBLICATION_ACTIONS else None
         try:
-            self.store.insert(task)
+            self.store.insert(task, subject)
         except TaskExists:  # même operation_id soumis en parallèle
             return self._replay(self.store.get(operation_id), digest)
         return self._send(task, signer, call)

@@ -150,6 +150,17 @@
       ]
     },
     {
+      "operation_id": "getPublicationTimeline",
+      "service": "blockchain",
+      "method": "GET",
+      "path": "/api/v1/chain/proofs/{publication_id}/timeline",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
       "operation_id": "getProof",
       "service": "blockchain",
       "method": "GET",

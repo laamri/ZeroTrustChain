@@ -747,3 +747,10 @@ def test_evaluation_reservee_au_service_de_partage(tmp_path, keys):
     with pytest.raises(ProblemError) as exc:
         ledger.submit(op(), assess(), ADMIN)
     assert exc.value.code == "ROLE_FORBIDDEN" and not chain.sent
+
+
+def test_commande_de_publication_rattachee_a_sa_publication(tmp_path, keys):
+    """US-041 : la chronologie retrouve les opérations en cours de cette publication (références publiques)."""
+    ledger, _ = make_ledger(tmp_path, keys)
+    task = ledger.submit(op(), publish(), SHARING)
+    assert [(t.operation_id, v) for t, v in ledger.store.tasks_for(PUB)] == [(task.operation_id, 1)]
