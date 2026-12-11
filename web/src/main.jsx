@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 import { MATRIX_VERSION, can, visibleActions } from './roles.js';
@@ -44,6 +44,10 @@ import {
   ACCESS_LABELS, ACTION_LABELS, STATUS_LABELS as TIMELINE_STATUS, TASK_LABELS, describeTimelineProblem, entrySummary, entryTitle,
   indexNotice, publicationFromHash, timelineHref, timelineUrl,
 } from './timeline.js';
+import {
+  MAX_REASON, WITHDRAWAL_STATES, canRetry as canRetryWithdrawal, describeWithdrawProblem, latestVersion, normalizeReason, reasonError,
+  withdrawUrl, withdrawalUrl,
+} from './withdrawal.js';
 import { Icon, Logo } from './icons.jsx';
 import {
   BLOCKS_PATH, HEALTH_LABELS, NETWORK_PATH, ageLabel, blocksUrl, describeChainProblem, faultTolerance, networkHealth,
@@ -2030,7 +2034,105 @@ function TimelineEntry({ entry }) {
   );
 }
 
-function TimelinePage() {
+// US-039 : retrait par le producteur, depuis la chronologie de sa publication.
+function WithdrawPanel({ publicationId, version, active, canWithdraw, onChanged }) {
+  const [task, setTask] = useState(null);
+  const lastState = useRef(null);
+  const [reason, setReason] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const refresh = useCallback(() => {
+    api(withdrawalUrl(publicationId))
+      .then(async (res) => {
+        if (res.status === 200) {
+          const next = await res.json();
+          // Rechargement de la chronologie seulement sur une transition observée ici (jamais au montage).
+          const seen = lastState.current;
+          lastState.current = next.state;
+          setTask(next);
+          if (seen && seen !== 'confirmed' && next.state === 'confirmed') onChanged?.();
+        } else if (res.status === 404) setTask(null);
+      })
+      .catch(() => {});
+  }, [publicationId, onChanged]);
+
+  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    if (!task || WITHDRAWAL_STATES[task.state]?.final) return undefined;
+    const timer = setInterval(refresh, 3000); // un retrait en cours est relu jusqu'à son issue
+    return () => clearInterval(timer);
+  }, [task, refresh]);
+
+  async function submit(event) {
+    event.preventDefault();
+    const problem = reasonError(reason);
+    if (problem) return setError(problem);
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api(withdrawUrl(publicationId, version), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': newIdempotencyKey() },
+        body: JSON.stringify({ reason: normalizeReason(reason) }),
+      });
+      if (res.status === 202) {
+        const created = await res.json();
+        lastState.current = created.state;
+        setTask(created); setConfirming(false); setReason(''); return;
+      }
+      setError(describeWithdrawProblem(res.status, (await problemOf(res))?.code));
+    } catch {
+      setError('Passerelle injoignable : rien n’a été envoyé.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const info = task ? WITHDRAWAL_STATES[task.state] : null;
+  return (
+    <section className="panel" data-testid="withdraw-panel">
+      <h2>Retrait de la publication</h2>
+      {task && (
+        <div className="withdrawal-status">
+          <span className={`badge ${info?.tone ?? 'pending'}`}>{info?.label ?? task.state}</span>
+          <dl className="kv small">
+            <dt>Motif</dt><dd>{task.reason}</dd>
+            <dt>Version citée</dt><dd>v{task.version}</dd>
+            {task.tx && <><dt>Transaction</dt><dd><code title={task.tx.tx_hash}>{shortHash(task.tx.tx_hash, 14, 8)}</code>
+              {Number.isInteger(task.tx.block_number) && <> · bloc #{task.tx.block_number}</>}</dd></>}
+            {task.failure && <><dt>Raison</dt><dd>{task.failure}</dd></>}
+          </dl>
+        </div>
+      )}
+      {active && canWithdraw && canRetryWithdrawal(task) && version && (
+        confirming ? (
+          <form className="withdraw-form" onSubmit={submit}>
+            <p className="note warn">Le registre retirera la publication <strong>entière</strong> (dernière version : v{version}).
+              Les destinataires ne pourront plus la récupérer, mais les copies déjà importées ne sont pas supprimées.
+              La preuve de publication et l’événement de retrait restent consultables.</p>
+            <label>Motif (conservé dans votre instance, jamais inscrit on-chain)
+              <textarea rows="3" maxLength={MAX_REASON} value={reason} onChange={(e) => setReason(e.target.value)}
+                        placeholder="Ex. : indicateurs obsolètes après analyse" />
+            </label>
+            <div className="actions">
+              <button type="submit" className="danger" disabled={busy}>{busy ? 'Envoi…' : 'Confirmer le retrait'}</button>
+              <button type="button" className="secondary" onClick={() => { setConfirming(false); setError(null); }}>Annuler</button>
+            </div>
+          </form>
+        ) : (
+          <button type="button" className="danger" onClick={() => setConfirming(true)}>Retirer cette publication…</button>
+        )
+      )}
+      {!task && !active && <p className="note">Publication déjà retirée dans le registre.</p>}
+      {active && !canWithdraw && !task && <p className="note small">Votre rôle ne permet pas de retirer une publication.</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+    </section>
+  );
+}
+
+function TimelinePage({ role }) {
   const hash = useHash();
   const fromHash = publicationFromHash(hash);
   const [input, setInput] = useState(fromHash ?? '');
@@ -2056,6 +2158,7 @@ function TimelinePage() {
   useEffect(() => {
     if (fromHash) { setInput(fromHash); load(fromHash); }
   }, [fromHash, load]);
+  const reload = useCallback(() => { if (fromHash) load(fromHash); }, [fromHash, load]);
 
   function submit(event) {
     event.preventDefault();
@@ -2097,7 +2200,15 @@ function TimelinePage() {
                 {data.author_org_id && <><dt>Producteur</dt><dd><code title={data.author_org_id}>{shortHash(data.author_org_id, 14, 8)}</code></dd></>}
               </dl>
               <p className="note small">{ACCESS_LABELS[data.access]}</p>
+              {latestVersion(data.entries) && (
+                <p className="small"><a href="#/blockchain">Vérifier un paquet contre sa preuve on-chain</a></p>
+              )}
             </section>
+            {data.access === 'producer' && can(role, 'getWithdrawal') && (
+              <WithdrawPanel publicationId={data.publication_id} version={latestVersion(data.entries)}
+                             active={data.current_status === 'active'} canWithdraw={can(role, 'withdrawPublication')}
+                             onChanged={reload} />
+            )}
             <section className="panel">
               <h2>Opérations en cours</h2>
               <p className="note small">Opérations de votre instance pas encore présentes dans l’index : jamais comptées comme confirmées.</p>
@@ -2306,7 +2417,7 @@ function RoutePage({ id, session }) {
     case 'blockchain':
       return <BlockchainPage />;
     case 'timeline':
-      return <TimelinePage />;
+      return <TimelinePage role={role} />;
     case 'team':
       return <Collaborators session={session} />;
     case 'consortium':

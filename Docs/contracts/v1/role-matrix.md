@@ -61,6 +61,7 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | sharing | GET | `/api/v1/sharing/encryption-key` | — | ✅ | — | — |  |
 | sharing | POST | `/api/v1/sharing/encryption-key` | — | ✅ | — | — |  |
 | sharing | POST | `/api/v1/sharing/publications/{publication_id}/versions/{version}/withdraw` | — | ✅ | ✅ | — |  |
+| sharing | GET | `/api/v1/sharing/publications/{publication_id}/withdrawal` | — | ✅ | ✅ | ✅ |  |
 | sharing | POST | `/api/v1/sharing/receptions` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/api/v1/sharing/receptions/{import_id}` | — | ✅ | ✅ | ✅ |  |
 | sharing | POST | `/api/v1/sharing/receptions/{import_id}/import` | — | ✅ | ✅ | — |  |
