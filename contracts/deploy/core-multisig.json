@@ -29,6 +29,15 @@
       "artifact": "src/PublicationRegistry.sol:PublicationRegistry",
       "constructor": ["@OrganizationRegistry"],
       "checks": [{"function": "organizationRegistry", "expect": "@OrganizationRegistry"}]
+    },
+    {
+      "name": "AssessmentRegistry",
+      "artifact": "src/AssessmentRegistry.sol:AssessmentRegistry",
+      "constructor": ["@PublicationRegistry"],
+      "checks": [
+        {"function": "publicationRegistry", "expect": "@PublicationRegistry"},
+        {"function": "organizationRegistry", "expect": "@OrganizationRegistry"}
+      ]
     }
   ]
 }

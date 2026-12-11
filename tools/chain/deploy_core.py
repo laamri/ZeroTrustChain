@@ -25,6 +25,11 @@ Gouvernance multi-signatures (SCRUM-73 / US-063) : `--config contracts/deploy/co
 puis la lie au registre (`after` : `bindRegistry`, idempotent à la reprise grâce à `done_when`).
 Le champ `governance` du manifeste devient alors l'adresse du contrat de gouvernance.
 
+Extension (SCRUM-49 / US-043) : `--extend` ajoute à un manifeste complet les contrats de la configuration
+qui n'y figurent pas encore (ex. AssessmentRegistry), sans redéployer ni remplacer les contrats existants
+ni leurs preuves. Refusé si l'environnement, la chaîne, la gouvernance ou le code déjà déployé diffèrent,
+ou si les contrats existants ne sont pas, dans l'ordre, le début de la configuration.
+
 Codes de sortie : 0 succès, 2 configuration, 3 incompatibilité ou refus, 4 transaction échouée,
 5 nœud injoignable.
 """
@@ -287,6 +292,36 @@ def compatibility_reasons(existing: dict, w3: Web3, *, environment: str, build_i
     return reasons
 
 
+def prepare_extension(existing: dict, w3: Web3, config: dict, *, args, build_id: str, config_sha: str) -> dict:
+    """US-043 : n'accepte que l'ajout de contrats en fin de configuration ; tout le reste reste un refus."""
+    hard = mock_reasons(existing)
+    if existing["environment"] != args.environment:
+        hard.append(f"environnement {existing['environment']} ≠ {args.environment}")
+    try:
+        compat.require_compatible(existing, w3, expected_chain_id=args.expected_chain_id)  # code présent et inchangé
+    except compat.IncompatibleChainError as exc:
+        hard += exc.reasons
+    if args.governance and existing["governance"].lower() != args.governance.lower():
+        hard.append("adresse de gouvernance différente")
+    if existing["status"] != "complete":
+        hard.append("manifeste partiel : reprendre le déploiement sans --extend")
+    names = [c["name"] for c in config["contracts"]]
+    deployed = list(existing["contracts"])
+    if names[:len(deployed)] != deployed:
+        hard.append("les contrats déployés ne sont pas, dans l'ordre, le début de la configuration")
+    if len(names) == len(deployed):
+        hard.append("aucun contrat à ajouter")
+    if hard:
+        for r in hard:
+            log(f"INCOMPATIBLE : {r}")
+        raise DeployError("--extend refusé : aucun contrat ajouté.", 3)
+    extended = {**existing, "status": "partial", "updated_at": now()}
+    commit, dirty = git_version()
+    extended["code_version"] = {**existing["code_version"], "build_id": build_id, "config_sha256": config_sha,
+                                "git_commit": commit, "git_dirty": dirty}
+    return extended
+
+
 def cmd_deploy(args) -> int:
     config_path = Path(args.config)
     config, config_sha = load_config(config_path)
@@ -323,6 +358,10 @@ def cmd_deploy(args) -> int:
                                             expected_chain_id=args.expected_chain_id)
         except mf.ManifestError as exc:
             reasons = [str(exc)]
+        if reasons and getattr(args, "extend", False) and not args.reset:
+            existing = prepare_extension(existing, w3, config, args=args, build_id=build_id, config_sha=config_sha)
+            reasons = []
+            log("--extend : contrats existants conservés, ajout des contrats manquants")
         if reasons and not args.reset:
             for r in reasons:
                 log(f"INCOMPATIBLE : {r}")
@@ -434,6 +473,7 @@ def parser() -> argparse.ArgumentParser:
     d.add_argument("--governance-members", help="US-063 : adresses des membres votants, séparées par des virgules")
     d.add_argument("--governance-threshold", type=int, help="US-063 : nombre d'approbations requises (M sur N)")
     d.add_argument("--skip-compile", action="store_true")
+    d.add_argument("--extend", action="store_true", help="US-043 : ajoute les contrats manquants sans toucher aux existants")
     return p
 
 

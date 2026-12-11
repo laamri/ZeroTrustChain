@@ -185,14 +185,21 @@ class Ledger:
 
     def _prepare_publication(self, command):
         """publish / withdraw sur PublicationRegistry, signées par le compte de publication."""
-        if command.action == "assess":
-            # US-011 ne définit aucune fonction d'évaluation : rien à signer, rien n'est envoyé.
+        if command.action == "assess" and "AssessmentRegistry" not in (self.ensure_ready().get("contracts") or {}):
+            # Socle déployé sans AssessmentRegistry (US-043) : rien à signer, rien n'est envoyé.
             raise ProblemError("CHAIN_UNREACHABLE",
-                               "assess non disponible : PublicationRegistry (US-011) n'a aucune fonction "
-                               "d'évaluation ; aucun envoi.")
+                               "assess non disponible : aucun registre d'évaluation (AssessmentRegistry, US-043) "
+                               "dans le manifeste ; aucun envoi.")
         signer = self.signers["publisher"]
         if signer is None:  # refus avant tout envoi : aucune clé de transaction de l'organisation
             raise ProblemError("ROLE_FORBIDDEN", "Aucun compte de publication sur cette instance.")
+        if command.action == "assess":
+            # L'évaluateur est déduit du compte signataire par le contrat (msg.sender), jamais du corps.
+            assessments = self._contract("AssessmentRegistry")
+            self._require_chain_id()
+            return signer, assessments.functions.submitAssessment(
+                command.publication_id, command.version, cmd.VERDICTS[command.verdict], command.confidence,
+                command.justification_sha256)
         if command.action == "publish":
             cmd.check_publish_versions(command)
         registry = self._contract("PublicationRegistry")

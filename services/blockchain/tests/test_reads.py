@@ -81,6 +81,7 @@ class Chain:
         self.logs_error = False
         self.from_blocks: list = []
         self.garbage = False
+        self.assessments: dict = {}
 
     # -- fonctions du contrat
     def _guard(self):
@@ -98,6 +99,12 @@ class Chain:
                 raise revert("PublicationVersionNotFound(bytes32,uint16)")
             org, account, digest, prev, recipients, ts = self.versions[(pub, version)]
             return (org, account, digest, version, prev, self.status[pub], recipients, ts)
+        return Call(run)
+
+    def assessmentsOf(self, pub: bytes, version: int):  # noqa: N802 - US-043
+        def run():
+            self._guard()
+            return self.assessments.get((pub, version), [])
         return Call(run)
 
     def latestVersion(self, pub: bytes):
@@ -470,3 +477,42 @@ def test_api_index_reserve_au_service_de_partage(api, tmp_path, monkeypatch):
         assert c.get(url, headers=sharing.headers("blockchain")).json()["code"] == "CHAIN_UNREACHABLE"
         fresh.state.indexer = None
         assert c.get(url, headers=sharing.headers("blockchain")).status_code == 503
+
+
+# ------------------------------------------------------------------ US-043 : évaluations dans l'historique
+def with_assessments(reader, chain):
+    reader.ledger.manifest["contracts"]["AssessmentRegistry"] = {"address": "0x" + "ee" * 20, "abi": ABI,
+                                                                 "mock": False, "block_number": 6}
+    chain.publish(1, HASH_V1, [ORG_B], TX_V1, 40)
+    pub = bytes.fromhex(PUB[2:])
+    chain.assessments[(pub, 1)] = [(bytes.fromhex(ORG_B[2:]), "0x" + "b0" * 20, 1, 80, b"\xe1" * 32, 1_765_000_050),
+                                   (bytes.fromhex(ORG_A[2:]), ACCOUNT_A, 3, 30, b"\xe2" * 32, 1_765_000_060)]
+
+
+def test_historique_avec_les_avis_attribues_sans_verdict_global(setup):
+    reader, chain, _ = setup
+    with_assessments(reader, chain)
+    history = reader.history(PUB)
+    assert history["assessments"] == [
+        {"publication_id": PUB, "version": 1, "assessor_org_id": ORG_B, "verdict": "corroborated", "confidence": 80,
+         "justification_sha256": "0x" + "e1" * 32, "created_at": "2025-12-06T05:47:30Z"},
+        {"publication_id": PUB, "version": 1, "assessor_org_id": ORG_A, "verdict": "doubtful", "confidence": 30,
+         "justification_sha256": "0x" + "e2" * 32, "created_at": "2025-12-06T05:47:40Z"}]
+    check = validator()
+    if check is not None:
+        from jsonschema import Draft202012Validator  # noqa: F401
+        schemas = [p for p in Path(__file__).resolve().parents if (p / "Docs/contracts/v1/schemas").is_dir()]
+        if schemas:
+            schema = json.loads((schemas[0] / "Docs/contracts/v1/schemas/assessment.schema.json").read_text("utf-8"))
+            for item in history["assessments"]:
+                assert set(schema["required"]) <= set(item)
+
+
+def test_avis_incoherent_echec_ferme(setup):
+    reader, chain, _ = setup
+    with_assessments(reader, chain)
+    pub = bytes.fromhex(PUB[2:])
+    chain.assessments[(pub, 1)] = [(bytes.fromhex(ORG_B[2:]), "0x" + "b0" * 20, 9, 80, b"\xe1" * 32, 1)]
+    with pytest.raises(ProblemError) as exc:
+        reader.history(PUB)
+    assert exc.value.code == "CHAIN_UNREACHABLE"
