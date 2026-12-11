@@ -486,6 +486,16 @@
       ]
     },
     {
+      "operation_id": "retryDraftPublication",
+      "service": "sharing",
+      "method": "POST",
+      "path": "/api/v1/sharing/drafts/{draft_id}/retry",
+      "roles": [
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
       "operation_id": "getOwnEncryptionKey",
       "service": "sharing",
       "method": "GET",

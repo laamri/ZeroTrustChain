@@ -67,3 +67,10 @@ export function failureText(draft) {
   const retry = draft.failure.retryable ? ' Vous pouvez préparer un nouveau brouillon une fois le service rétabli.' : '';
   return `${draft.failure.message}${retry}`;
 }
+
+// US-037 : relance habilitée d'une publication en échec, ou revérification d'un paquet indisponible.
+export const retryUrl = (id) => publishUrl(id)?.replace(/\/publish$/, '/retry') ?? null;
+export const canRetry = (draft) => draft?.state === 'unavailable'
+  || (draft?.state === 'failed' && draft?.failure?.at_state !== undefined);
+export const retryLabel = (draft) => (draft?.state === 'unavailable'
+  ? 'Revérifier le paquet' : 'Relancer la publication');

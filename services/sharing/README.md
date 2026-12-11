@@ -131,3 +131,9 @@ tâche reste `verified` (nouvel essai sans doublon, UUID d'événement détermin
 Avant toute nouvelle publication ou réception, le service relit le statut de sa propre organisation dans le
 registre (`CHAIN_URL`) et refuse `ORG_NOT_ACTIVE` si elle est suspendue. Une reprise d'opération existante reste
 lisible. Registre illisible : PublicationRegistry et l'API d'échange du producteur appliquent le statut.
+
+## US-037 — Reprise des publications interrompues
+Un worker (`PUBLICATION_RECOVERY_INTERVAL`, 30 s par défaut, 0 = désactivé) reprend les publications non terminées
+sous bail exclusif en base, relit toute transaction connue avant un nouvel envoi et retente les erreurs
+transitoires de façon bornée (5 reprises, attente exponentielle). `POST /api/v1/sharing/drafts/{id}/retry` :
+relance habilitée depuis `failed`, ou revérification du paquet d'une preuve `unavailable` (jamais réécrite).

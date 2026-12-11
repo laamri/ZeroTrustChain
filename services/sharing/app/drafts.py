@@ -145,6 +145,11 @@ class DraftStore:
             for name in ("publish_operation_id", "ledger_operation_id"):
                 if name not in columns:
                     db.execute(f"ALTER TABLE drafts ADD COLUMN {name} TEXT")
+            # US-037 : bail de traitement (un seul worker par tâche) et reprises automatiques bornées.
+            for name, kind in (("lease_owner", "TEXT"), ("lease_until", "REAL"), ("attempts", "INTEGER NOT NULL DEFAULT 0"),
+                               ("next_attempt_at", "REAL")):
+                if name not in columns:
+                    db.execute(f"ALTER TABLE drafts ADD COLUMN {name} {kind}")
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS drafts_publish_operation ON drafts (publish_operation_id)")
 
     def _db(self) -> sqlite3.Connection:
@@ -243,6 +248,61 @@ class DraftStore:
         with self._db() as db:
             row = db.execute("SELECT ledger_operation_id FROM drafts WHERE draft_id = ?", (draft_id,)).fetchone()
         return row[0] if row else None
+
+    # ------------------------------------------------------------------ reprise (US-037)
+    def acquire(self, draft_id: str, owner: str, ttl_s: float, now: float) -> bool:
+        """Bail exclusif sur la tâche : un seul worker (de ce processus ou d'un autre) la traite à la fois."""
+        with self._db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                changed = db.execute(
+                    "UPDATE drafts SET lease_owner = ?, lease_until = ? WHERE draft_id = ? AND "
+                    "(lease_owner IS NULL OR lease_until IS NULL OR lease_until < ? OR lease_owner = ?)",
+                    (owner, now + ttl_s, draft_id, now, owner)).rowcount
+                db.execute("COMMIT")
+            finally:
+                if db.in_transaction:
+                    db.execute("ROLLBACK")
+        return changed == 1
+
+    def release(self, draft_id: str, owner: str) -> None:
+        with self._db() as db:
+            db.execute("UPDATE drafts SET lease_owner = NULL, lease_until = NULL WHERE draft_id = ? AND lease_owner = ?",
+                       (draft_id, owner))
+
+    def lease(self, draft_id: str) -> tuple[str | None, float | None]:
+        with self._db() as db:
+            row = db.execute("SELECT lease_owner, lease_until FROM drafts WHERE draft_id = ?", (draft_id,)).fetchone()
+        return (row[0], row[1]) if row else (None, None)
+
+    def pending_recovery(self, now: float, limit: int = 50) -> list[tuple[str, str, int]]:
+        """Tâches dont la publication a été demandée et qui ne sont pas terminées : (draft_id, état, tentatives)."""
+        with self._db() as db:
+            rows = db.execute(
+                "SELECT draft_id, state, attempts FROM drafts WHERE publish_operation_id IS NOT NULL AND "
+                "(state IN ('draft', 'prepared', 'submitted', 'confirmed') OR "
+                " (state = 'failed' AND next_attempt_at IS NOT NULL AND next_attempt_at <= ?)) "
+                "AND (lease_until IS NULL OR lease_until < ?) ORDER BY created_at LIMIT ?",
+                (now, now, limit)).fetchall()
+        return [(r[0], r[1], r[2]) for r in rows]
+
+    def schedule_retry(self, draft_id: str, next_attempt_at: float | None, *, reset: bool = False) -> int:
+        """Planifie (ou annule, None) la prochaine reprise automatique ; renvoie le nombre de tentatives."""
+        with self._db() as db:
+            if reset:
+                db.execute("UPDATE drafts SET attempts = 0 WHERE draft_id = ?", (draft_id,))
+            db.execute("UPDATE drafts SET next_attempt_at = ? WHERE draft_id = ?", (next_attempt_at, draft_id))
+            return db.execute("SELECT attempts FROM drafts WHERE draft_id = ?", (draft_id,)).fetchone()[0]
+
+    def count_attempt(self, draft_id: str) -> int:
+        with self._db() as db:
+            db.execute("UPDATE drafts SET attempts = attempts + 1, next_attempt_at = NULL WHERE draft_id = ?", (draft_id,))
+            return db.execute("SELECT attempts FROM drafts WHERE draft_id = ?", (draft_id,)).fetchone()[0]
+
+    def clear_ledger_operation(self, draft_id: str) -> None:
+        """Transaction définitivement rejetée : la reprise utilisera une nouvelle opération (jamais l'ancienne)."""
+        with self._db() as db:
+            db.execute("UPDATE drafts SET ledger_operation_id = NULL WHERE draft_id = ? AND state = 'failed'", (draft_id,))
 
     def advance(self, draft_id: str, state: str, *, expect: tuple[str, ...], ledger_operation_id: str | None = None,
                 **fields) -> dict:
