@@ -1,0 +1,34 @@
+{
+  "description": "Socle avec gouvernance multi-signatures du consortium (SCRUM-73 / US-063), déployé par tools/chain/deploy_core.py dans cet ordre. Durée de vie d'une proposition : 43200 blocs (24 h à 2 s par bloc QBFT).",
+  "config_version": 1,
+  "governance_contract": "ConsortiumGovernance",
+  "compiler": {"solc": "0.8.39", "evm_version": "london", "optimizer": {"enabled": true, "runs": 200}},
+  "contracts": [
+    {
+      "name": "ConsortiumGovernance",
+      "artifact": "src/ConsortiumGovernance.sol:ConsortiumGovernance",
+      "constructor": ["$members", "$threshold", 43200],
+      "checks": [{"function": "registry", "expect": "@OrganizationRegistry"}]
+    },
+    {
+      "name": "OrganizationRegistry",
+      "artifact": "src/OrganizationRegistry.sol:OrganizationRegistry",
+      "constructor": ["@ConsortiumGovernance"],
+      "checks": [{"function": "governance", "expect": "$governance"}],
+      "after": [
+        {
+          "contract": "ConsortiumGovernance",
+          "function": "bindRegistry",
+          "args": ["@OrganizationRegistry"],
+          "done_when": {"function": "registry", "expect": "@OrganizationRegistry"}
+        }
+      ]
+    },
+    {
+      "name": "PublicationRegistry",
+      "artifact": "src/PublicationRegistry.sol:PublicationRegistry",
+      "constructor": ["@OrganizationRegistry"],
+      "checks": [{"function": "organizationRegistry", "expect": "@OrganizationRegistry"}]
+    }
+  ]
+}

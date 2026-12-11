@@ -61,6 +61,15 @@ Les scripts npm passent par `scripts/run.mjs`, qui lance Node avec une liste d'a
 | [`abi/`](abi/) | ABI exportées pour les deux contrats |
 | [`deploy/core.json`](deploy/core.json) | Ordre et paramètres du déploiement du socle |
 
+## Gouvernance multi-signatures (US-063)
+
+`src/ConsortiumGovernance.sol` peut remplacer l'adresse unique de gouvernance : M membres sur N doivent approuver
+chaque admission, suspension ou réactivation ([ADR-002](../Docs/adr/ADR-002-gouvernance-multisignatures.md)).
+
+```powershell
+python tools/chain/deploy_core.py deploy --config contracts/deploy/core-multisig.json --deployer-key-file <clé hors dépôt> --governance-members 0x…,0x…,0x…,0x… --governance-threshold 3
+```
+
 ## Limites
 
 Les contrats n'effectuent ni chiffrement, ni transfert de fichiers, ni validation de véracité des IOC. Ils stockent une empreinte et des métadonnées minimales ; les paquets restent hors chaîne. Le contrat ne prouve pas que les IOC sont vrais. Les identifiants opaques réels doivent être générés par CSPRNG hors chaîne.

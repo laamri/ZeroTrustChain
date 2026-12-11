@@ -56,6 +56,8 @@ COMMAND = TypeAdapter(Command)
 
 ORG_ACTIONS = {"register_org": "registerOrganization", "suspend_org": "suspendOrganization",
                "reactivate_org": "reactivateOrganization"}
+# US-063 : codes de l'énumération ConsortiumGovernance.Action (None = 0).
+CONSORTIUM_ACTIONS = {"register_org": 1, "suspend_org": 2, "reactivate_org": 3}
 PUBLICATION_ACTIONS = frozenset({"publish", "withdraw", "assess"})
 # Appelant autorisé par action (en plus des x-roles de la route) : la gouvernance n'est
 # accessible qu'au service d'administration, les publications qu'au service de partage.

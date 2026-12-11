@@ -153,12 +153,35 @@ class Ledger:
                                errors=[{"pointer": "/account", "message": "requis pour register_org"}])
         registry = self._contract("OrganizationRegistry")
         self._require_chain_id()
-        if registry.functions.governance().call().lower() != signer.address.lower():
-            raise ProblemError("ROLE_FORBIDDEN", "Le compte configuré n'est pas la gouvernance du registre.")
+        governance = str(registry.functions.governance().call()).lower()
+        if governance != signer.address.lower():
+            return signer, self._prepare_consortium_vote(command, signer, governance)
         method = getattr(registry.functions, cmd.ORG_ACTIONS[command.action])
         call = method(command.org_id, Web3.to_checksum_address(command.account)) if command.action == "register_org" \
             else method(command.org_id)
         return signer, call
+
+    def _prepare_consortium_vote(self, command, signer, governance: str):
+        """US-063 : registre gouverné par ConsortiumGovernance (M sur N).
+
+        Le compte de gouvernance de l'instance est un membre votant : il appelle `support`, qui ouvre la
+        proposition ou l'approuve ; l'action n'est exécutée qu'à la M-ième approbation. Une transaction
+        confirmée signifie donc « vote enregistré », pas « organisation admise » : le statut effectif se
+        relit dans le registre (getOrgStatus). Toute autre gouvernance reste un refus.
+        """
+        entry = (self.manifest or {}).get("contracts", {}).get("ConsortiumGovernance")
+        if entry is None or str(entry.get("address", "")).lower() != governance:
+            raise ProblemError("ROLE_FORBIDDEN", "Le compte configuré n'est pas la gouvernance du registre.")
+        consortium = self._contract("ConsortiumGovernance")
+        try:
+            member = bool(consortium.functions.isMember(signer.address).call())
+        except Exception:  # noqa: BLE001 - nœud injoignable : détail réseau non renvoyé
+            raise ProblemError("CHAIN_UNREACHABLE", "Nœud du registre injoignable.") from None
+        if not member:
+            raise ProblemError("ROLE_FORBIDDEN", "Le compte configuré n'est pas membre de la gouvernance du consortium.")
+        account = (Web3.to_checksum_address(command.account) if command.action == "register_org"
+                   else "0x" + "00" * 20)
+        return consortium.functions.support(cmd.CONSORTIUM_ACTIONS[command.action], command.org_id, account)
 
     def _prepare_publication(self, command):
         """publish / withdraw sur PublicationRegistry, signées par le compte de publication."""

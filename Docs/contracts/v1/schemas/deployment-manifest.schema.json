@@ -66,7 +66,7 @@
         "runtime_code_hash": {"$ref": "common.schema.json#/$defs/Bytes32", "description": "keccak256 du code présent à l'adresse après déploiement."},
         "deploy_tx": {"$ref": "common.schema.json#/$defs/TxHash"},
         "block_number": {"type": "integer", "minimum": 0},
-        "constructor_args": {"type": "array", "maxItems": 16, "items": {"type": ["string", "boolean", "integer"]}},
+        "constructor_args": {"type": "array", "maxItems": 16, "items": {"anyOf": [{"type": ["string", "boolean", "integer"]}, {"type": "array", "maxItems": 16, "items": {"$ref": "common.schema.json#/$defs/Address"}, "description": "US-063 : membres de ConsortiumGovernance."}]}},
         "mock": {"type": "boolean"},
         "abi": {"type": "array", "items": {"type": "object"}}
       }

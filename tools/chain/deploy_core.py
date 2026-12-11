@@ -19,6 +19,12 @@ Réexécution :
 La clé du déployeur est lue dans un fichier hors du dépôt (clé de transaction US-005) ; elle
 signe localement et n'est jamais affichée, journalisée ni écrite dans le manifeste.
 
+Gouvernance multi-signatures (SCRUM-73 / US-063) : `--config contracts/deploy/core-multisig.json
+--governance-members 0x…,0x…,0x…,0x… --governance-threshold 3` déploie d'abord ConsortiumGovernance
+(`$members`, `$threshold`), puis le registre dont elle est la gouvernance (`@ConsortiumGovernance`),
+puis la lie au registre (`after` : `bindRegistry`, idempotent à la reprise grâce à `done_when`).
+Le champ `governance` du manifeste devient alors l'adresse du contrat de gouvernance.
+
 Codes de sortie : 0 succès, 2 configuration, 3 incompatibilité ou refus, 4 transaction échouée,
 5 nœud injoignable.
 """
@@ -142,9 +148,14 @@ def connect(rpc: str) -> Web3:
     return w3
 
 
-def resolve_arg(value, *, governance: str, deployed: dict[str, dict]):
+def resolve_arg(value, *, governance: str, deployed: dict[str, dict], params: dict | None = None):
     if isinstance(value, str) and value == "$governance":
         return governance
+    if isinstance(value, str) and value in ("$members", "$threshold"):
+        params = params or {}
+        if params.get(value) is None:
+            raise DeployError(f"{value} requis par la configuration : --governance-members et --governance-threshold", 2)
+        return params[value]
     if isinstance(value, str) and value.startswith("@"):
         name = value[1:]
         if name not in deployed:
@@ -159,7 +170,62 @@ def same(a, b) -> bool:
     return a == b
 
 
-def run_checks(w3: Web3, config: dict, manifest: dict) -> list[str]:
+def governance_params(args) -> dict:
+    """US-063 : membres et seuil de la gouvernance multi-signatures, validés avant toute transaction."""
+    members = getattr(args, "governance_members", None)
+    threshold = getattr(args, "governance_threshold", None)
+    if members is None and threshold is None:
+        return {}
+    if members is None or threshold is None:
+        raise DeployError("--governance-members et --governance-threshold vont ensemble", 2)
+    items = [m.strip() for m in members.split(",") if m.strip()]
+    if not items or len(items) > 16 or any(not Web3.is_address(m) for m in items):
+        raise DeployError("--governance-members : 1 à 16 adresses séparées par des virgules", 2)
+    checksummed = [Web3.to_checksum_address(m) for m in items]
+    if len({m.lower() for m in checksummed}) != len(checksummed):
+        raise DeployError("--governance-members : adresse en double", 2)
+    if not 1 <= threshold <= len(checksummed):
+        raise DeployError(f"--governance-threshold : entre 1 et {len(checksummed)}", 2)
+    return {"$members": checksummed, "$threshold": threshold}
+
+
+def config_params(config: dict) -> set[str]:
+    used = set()
+    for spec in config["contracts"]:
+        for value in spec.get("constructor", []):
+            if value in ("$members", "$threshold"):
+                used.add(value)
+    return used
+
+
+def run_after(w3: Web3, account, spec: dict, manifest: dict, params: dict) -> None:
+    """Appels de liaison après déploiement (ex. bindRegistry) ; sautés s'ils sont déjà effectifs."""
+    for step in spec.get("after", []):
+        entry = manifest["contracts"][step["contract"]]
+        contract = w3.eth.contract(address=Web3.to_checksum_address(entry["address"]), abi=entry["abi"])
+        done = step.get("done_when")
+        if done:
+            want = resolve_arg(done["expect"], governance=manifest["governance"], deployed=manifest["contracts"], params=params)
+            if same(getattr(contract.functions, done["function"])().call(), want):
+                log(f"{step['contract']}.{step['function']} déjà effectif : aucune transaction")
+                continue
+        call_args = [resolve_arg(v, governance=manifest["governance"], deployed=manifest["contracts"], params=params)
+                     for v in step.get("args", [])]
+        tx = getattr(contract.functions, step["function"])(*call_args).build_transaction({
+            "from": account.address, "nonce": w3.eth.get_transaction_count(account.address, "pending"),
+            "gasPrice": w3.eth.gas_price, "chainId": w3.eth.chain_id,
+        })
+        try:
+            tx_hash = w3.eth.send_raw_transaction(account.sign_transaction(tx).raw_transaction)
+            receipt = w3.eth.wait_for_transaction_receipt(tx_hash, timeout=RECEIPT_TIMEOUT)
+        except Web3Exception as exc:
+            raise DeployError(f"{step['contract']}.{step['function']} : refusée par le nœud ({type(exc).__name__})", 4) from None
+        if receipt["status"] != 1:
+            raise DeployError(f"{step['contract']}.{step['function']} : transaction annulée (revert)", 4)
+        log(f"{step['contract']}.{step['function']} : bloc {receipt['blockNumber']}")
+
+
+def run_checks(w3: Web3, config: dict, manifest: dict, params: dict | None = None) -> list[str]:
     """Smoke test de lecture : chaque contrat répond et pointe vers les bonnes références."""
     lines = []
     for spec in config["contracts"]:
@@ -167,7 +233,8 @@ def run_checks(w3: Web3, config: dict, manifest: dict) -> list[str]:
         contract = w3.eth.contract(address=Web3.to_checksum_address(entry["address"]), abi=entry["abi"])
         for chk in spec.get("checks", []):
             got = getattr(contract.functions, chk["function"])().call()
-            want = resolve_arg(chk["expect"], governance=manifest["governance"], deployed=manifest["contracts"])
+            want = resolve_arg(chk["expect"], governance=manifest["governance"], deployed=manifest["contracts"],
+                               params=params)
             if not same(got, want):
                 raise DeployError(f"{spec['name']}.{chk['function']}() = {got} ≠ {want}", 3)
             lines.append(f"{spec['name']}.{chk['function']}() = {got}")
@@ -229,6 +296,14 @@ def cmd_deploy(args) -> int:
                           "seuls les vrais contrats du socle sont déployables.", 2)
     if not args.skip_compile:
         compile_contracts()
+    params = governance_params(args)
+    needed = config_params(config)
+    if needed and not params:
+        raise DeployError(f"{config_path.name} exige --governance-members et --governance-threshold", 2)
+    if params and not needed:
+        raise DeployError(f"--governance-members/--governance-threshold sans effet avec {config_path.name}", 2)
+    if params and args.governance:
+        raise DeployError("--governance est incompatible avec une gouvernance multi-signatures", 2)
     artifacts = {c["name"]: load_artifact(c["artifact"]) for c in config["contracts"]}
     build_id = check_build(config, artifacts)
     commit, dirty = git_version()
@@ -285,9 +360,11 @@ def cmd_deploy(args) -> int:
         name = spec["name"]
         if name in manifest["contracts"]:
             log(f"{name} déjà déployé à {manifest['contracts'][name]['address']} : conservé")
+            run_after(w3, account, spec, manifest, params)  # liaison interrompue : reprise idempotente
             continue
         artifact = artifacts[name]
-        ctor = [resolve_arg(v, governance=governance, deployed=manifest["contracts"]) for v in spec.get("constructor", [])]
+        ctor = [resolve_arg(v, governance=manifest["governance"], deployed=manifest["contracts"], params=params)
+                for v in spec.get("constructor", [])]
         log(f"déploiement de {name}")
         try:
             tx_hash, receipt = send_deploy(w3, account, artifact, ctor)
@@ -304,9 +381,12 @@ def cmd_deploy(args) -> int:
             "deploy_tx": tx_hash, "block_number": int(receipt["blockNumber"]),
             "constructor_args": ctor, "mock": False, "abi": artifact["abi"],
         }
+        if config.get("governance_contract") == name:  # US-063 : la gouvernance est ce contrat
+            manifest["governance"] = address
         manifest["updated_at"] = now()
         mf.write_atomic(manifest_path, manifest)  # état partiel conservé si la suite échoue
         log(f"{name} : {address} (bloc {receipt['blockNumber']})")
+        run_after(w3, account, spec, manifest, params)
 
     for line in run_checks(w3, config, manifest):
         log(f"lecture OK : {line}")
@@ -351,6 +431,8 @@ def parser() -> argparse.ArgumentParser:
     d.add_argument("--deployer-key-file", help="clé de transaction du coordinateur (US-005), hors du dépôt")
     d.add_argument("--governance", help="adresse de gouvernance (défaut : adresse du déployeur)")
     d.add_argument("--reset", action="store_true", help="archive le manifeste existant et redéploie")
+    d.add_argument("--governance-members", help="US-063 : adresses des membres votants, séparées par des virgules")
+    d.add_argument("--governance-threshold", type=int, help="US-063 : nombre d'approbations requises (M sur N)")
     d.add_argument("--skip-compile", action="store_true")
     return p
 
