@@ -388,7 +388,7 @@ def test_evaluation_refusee_avant_envoi(tmp_path, keys):
     from ztc_auth import ProblemError
 
     ledger, chain = make_ledger(tmp_path, keys)
-    body = {"action": "assess", "publication_id": PUB, "version": 1, "verdict": "confirmed", "confidence": 80,
+    body = {"action": "assess", "publication_id": PUB, "version": 1, "verdict": "corroborated", "confidence": 80,
             "justification_sha256": HASH_1}
     with pytest.raises(ProblemError) as exc:
         ledger.submit(op(), body, SHARING)
@@ -710,3 +710,40 @@ def test_appartenance_illisible_echec_ferme(tmp_path, keys):
     with pytest.raises(ProblemError) as exc:
         ledger.submit(op(), register(keys["publisher"][1].address), ADMIN)
     assert exc.value.code == "CHAIN_UNREACHABLE" and "user:pass" not in str(exc.value.detail) and not chain.sent
+
+
+# --------------------------------------------------------------------------- US-043 : évaluations
+def assess(verdict="corroborated", confidence=80) -> dict:
+    return {"action": "assess", "publication_id": PUB, "version": 1, "verdict": verdict, "confidence": confidence,
+            "justification_sha256": HASH_2}
+
+
+def test_evaluation_signee_par_le_compte_de_publication(tmp_path, keys):
+    ledger, chain = make_ledger(tmp_path, keys)
+    ledger.manifest["contracts"]["AssessmentRegistry"] = {"address": "0x" + "ee" * 20, "abi": [], "mock": False}
+    task = ledger.submit(op(), assess("false_positive", 65), SHARING)
+    assert task.state == "submitted"
+    sent = chain.sent[0]
+    assert sent["from"] == keys["publisher"][1].address  # évaluateur = msg.sender, jamais un champ du corps
+    assert sent["fn"] == "submitAssessment" and sent["args"] == (PUB, 1, 4, 65, HASH_2)
+
+
+@pytest.mark.parametrize("body", [assess(verdict="vrai"), assess(confidence=101), assess(confidence=-1)])
+def test_evaluation_hors_bornes_refusee_avant_envoi(tmp_path, keys, body):
+    from ztc_auth import ProblemError
+
+    ledger, chain = make_ledger(tmp_path, keys)
+    ledger.manifest["contracts"]["AssessmentRegistry"] = {"address": "0x" + "ee" * 20, "abi": [], "mock": False}
+    with pytest.raises(ProblemError) as exc:
+        ledger.submit(op(), body, SHARING)
+    assert exc.value.code == "VALIDATION_FAILED" and not chain.sent
+
+
+def test_evaluation_reservee_au_service_de_partage(tmp_path, keys):
+    from ztc_auth import ProblemError
+
+    ledger, chain = make_ledger(tmp_path, keys)
+    ledger.manifest["contracts"]["AssessmentRegistry"] = {"address": "0x" + "ee" * 20, "abi": [], "mock": False}
+    with pytest.raises(ProblemError) as exc:
+        ledger.submit(op(), assess(), ADMIN)
+    assert exc.value.code == "ROLE_FORBIDDEN" and not chain.sent

@@ -40,8 +40,8 @@ class Assess(_Strict):
     action: Literal["assess"]
     publication_id: Bytes32
     version: Version
-    verdict: str
-    confidence: int
+    verdict: Literal["corroborated", "plausible", "doubtful", "false_positive"]
+    confidence: Annotated[int, Field(ge=0, le=100)]
     justification_sha256: Bytes32
 
 
@@ -58,6 +58,9 @@ ORG_ACTIONS = {"register_org": "registerOrganization", "suspend_org": "suspendOr
                "reactivate_org": "reactivateOrganization"}
 # US-063 : codes de l'énumération ConsortiumGovernance.Action (None = 0).
 CONSORTIUM_ACTIONS = {"register_org": 1, "suspend_org": 2, "reactivate_org": 3}
+# US-043 : codes de l'énumération AssessmentRegistry.Verdict (None = 0) ; mêmes valeurs que assessment.schema.json.
+VERDICTS = {"corroborated": 1, "plausible": 2, "doubtful": 3, "false_positive": 4}
+VERDICT_NAMES = {code: name for name, code in VERDICTS.items()}
 PUBLICATION_ACTIONS = frozenset({"publish", "withdraw", "assess"})
 # Appelant autorisé par action (en plus des x-roles de la route) : la gouvernance n'est
 # accessible qu'au service d'administration, les publications qu'au service de partage.

@@ -25,6 +25,8 @@ from ztc_auth import ProblemError
 BYTES32 = re.compile(r"^0x[0-9a-f]{64}$")
 PUBLICATION_STATUS = {1: "active", 2: "withdrawn"}   # 0 = Unknown
 ORG_STATUS = {1: "active", 2: "suspended"}           # 0 = Unknown
+from app.ledger.commands import VERDICT_NAMES  # noqa: E402
+
 NOT_FOUND_ERRORS = {"PublicationNotFound", "PublicationVersionNotFound"}
 
 
@@ -152,8 +154,33 @@ class RegistryReader:
         latest = int(self._call(registry.functions.latestVersion(pub), not_found=NOT_FOUND_ERRORS))
         if latest == 0:
             raise ProblemError("NOT_FOUND", "Aucune preuve confirmée pour cette référence.")
-        # Évaluations : registre dédié livré par US-043 ; liste vide d'ici là.
-        return {"versions": [self._proof(registry, pub, v) for v in range(1, latest + 1)], "assessments": []}
+        versions = [self._proof(registry, pub, v) for v in range(1, latest + 1)]
+        return {"versions": versions, "assessments": self._assessments(pub, latest)}
+
+    def _assessments(self, pub: bytes, latest: int) -> list[dict]:
+        """US-043 : avis attribués lus dans AssessmentRegistry ; socle sans ce registre → liste vide.
+
+        Un avis n'est jamais une preuve de véracité : il est renvoyé tel quel (organisation, verdict borné,
+        confiance, empreinte de justification), sans agrégat présenté comme un verdict du consortium.
+        """
+        if "AssessmentRegistry" not in ((self.ledger.manifest or {}).get("contracts") or {}):
+            return []
+        contract = self._registry("AssessmentRegistry")
+        items = []
+        for version in range(1, latest + 1):
+            rows = self._call(contract.functions.assessmentsOf(pub, version))
+            try:
+                for org, _account, verdict, confidence, justification, recorded_at in rows:
+                    if int(verdict) not in VERDICT_NAMES or not 0 <= int(confidence) <= 100:
+                        raise ValueError("verdict")
+                    items.append({
+                        "publication_id": "0x" + pub.hex(), "version": version, "assessor_org_id": _hex32(org),
+                        "verdict": VERDICT_NAMES[int(verdict)], "confidence": int(confidence),
+                        "justification_sha256": _hex32(justification), "created_at": _timestamp(recorded_at),
+                    })
+            except (TypeError, ValueError):
+                raise ProblemError("CHAIN_UNREACHABLE", "Réponse du registre incohérente.") from None
+        return items
 
     # ------------------------------------------------------------------ organisations
     def org_status(self, org_id: str) -> dict:
