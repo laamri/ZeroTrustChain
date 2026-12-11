@@ -40,6 +40,10 @@ import {
 } from './reception.js';
 import { SUSPENSION_STATES, needsFollowUp, statusUrl, suspensionRequest } from './suspension.js';
 import { groupedRoutes, initials, resolve, routeHref, visibleRoutes } from './nav.js';
+import {
+  ACCESS_LABELS, ACTION_LABELS, STATUS_LABELS as TIMELINE_STATUS, TASK_LABELS, describeTimelineProblem, entrySummary, entryTitle,
+  indexNotice, publicationFromHash, timelineHref, timelineUrl,
+} from './timeline.js';
 import { Icon, Logo } from './icons.jsx';
 import {
   BLOCKS_PATH, HEALTH_LABELS, NETWORK_PATH, ageLabel, blocksUrl, describeChainProblem, faultTolerance, networkHealth,
@@ -1646,7 +1650,7 @@ function ReceptionPanel({ publication }) {
   );
 }
 
-function CatalogEntry({ item, onClose, canReceive = false }) {
+function CatalogEntry({ item, onClose, canReceive = false, canTimeline = false }) {
   const ref = item.publication;
   const [entry, setEntry] = useState(null);
   const [error, setError] = useState(null);
@@ -1680,6 +1684,9 @@ function CatalogEntry({ item, onClose, canReceive = false }) {
           <dt>Preuve</dt><dd><code className="small">{pubn.tx.tx_hash}</code> (bloc {pubn.tx.block_number})</dd>
         </dl>
       )}
+      {pubn && canTimeline && (
+        <p><a href={timelineHref(pubn.publication_id)}>Voir la chronologie de cette publication</a></p>
+      )}
       <p className="note small">
         Métadonnées du registre uniquement. Le contenu ne sera obtenu qu’auprès du producteur, par l’échange autorisé.
       </p>
@@ -1689,7 +1696,7 @@ function CatalogEntry({ item, onClose, canReceive = false }) {
   );
 }
 
-function CatalogPanel({ canReceive = false }) {
+function CatalogPanel({ canReceive = false, canTimeline = false }) {
   const [filters, setFilters] = useState({ producer: '', status: '' });
   const [pages, setPages] = useState([null]); // curseurs des pages visitées
   const [page, setPage] = useState(null);
@@ -1771,7 +1778,7 @@ function CatalogPanel({ canReceive = false }) {
           Page suivante
         </button>
       </div>
-      {open && <CatalogEntry item={open} onClose={() => setOpen(null)} canReceive={canReceive} />}
+      {open && <CatalogEntry item={open} onClose={() => setOpen(null)} canReceive={canReceive} canTimeline={canTimeline} />}
     </section>
   );
 }
@@ -1997,6 +2004,124 @@ function BlockchainPage() {
   );
 }
 
+// ------------------------------------------------------------------ chronologie (US-041)
+function TimelineEntry({ entry }) {
+  return (
+    <li className={`tl-item ${entry.kind}`}>
+      <span className="tl-dot" aria-hidden="true" />
+      <div className="tl-body">
+        <strong>{entryTitle(entry)}</strong>
+        {entrySummary(entry) && <span className="note">{entrySummary(entry)}</span>}
+        <dl className="kv small">
+          {entry.author_org_id && <><dt>Auteur</dt><dd><code title={entry.author_org_id}>{shortHash(entry.author_org_id, 14, 8)}</code></dd></>}
+          {entry.assessor_org_id && <><dt>Évaluateur</dt><dd><code title={entry.assessor_org_id}>{shortHash(entry.assessor_org_id, 14, 8)}</code></dd></>}
+          {entry.ciphertext_hash && <><dt>Empreinte</dt><dd><code>{entry.ciphertext_hash}</code></dd></>}
+          {entry.justification_sha256 && <><dt>Justification</dt><dd><code>{shortHash(entry.justification_sha256, 14, 8)}</code></dd></>}
+          {Array.isArray(entry.recipients) && (
+            <><dt>Destinataires</dt><dd>{entry.recipients.length === 0 ? 'aucun'
+              : entry.recipients.map((r) => <code key={r} title={r}>{shortHash(r, 10, 4)} </code>)}</dd></>
+          )}
+          <dt>Transaction</dt>
+          <dd><code title={entry.tx.tx_hash}>{shortHash(entry.tx.tx_hash, 14, 8)}</code> · bloc #{entry.tx.block_number}
+            {entry.tx.confirmed_at && <> · {new Date(entry.tx.confirmed_at).toLocaleString('fr-FR')}</>}</dd>
+        </dl>
+      </div>
+    </li>
+  );
+}
+
+function TimelinePage() {
+  const hash = useHash();
+  const fromHash = publicationFromHash(hash);
+  const [input, setInput] = useState(fromHash ?? '');
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback((publicationId) => {
+    const url = timelineUrl(publicationId);
+    setData(null);
+    setError(null);
+    if (!url) return;
+    setBusy(true);
+    api(url)
+      .then(async (res) => {
+        if (res.status === 200) return setData(await res.json());
+        setError(describeTimelineProblem(res.status, (await problemOf(res))?.code));
+      })
+      .catch(() => setError('Passerelle injoignable.'))
+      .finally(() => setBusy(false));
+  }, []);
+
+  useEffect(() => {
+    if (fromHash) { setInput(fromHash); load(fromHash); }
+  }, [fromHash, load]);
+
+  function submit(event) {
+    event.preventDefault();
+    if (!timelineUrl(input)) return setError('Identifiant de publication invalide (0x + 64 hexadécimaux).');
+    const href = timelineHref(input);
+    if (window.location.hash === href) load(input); else window.location.hash = href; // lien partageable
+  }
+
+  const notice = indexNotice(data?.index);
+  return (
+    <>
+      <section className="panel">
+        <h2>Rechercher une publication</h2>
+        <form className="verifier" onSubmit={submit}>
+          <label className="wide">Identifiant de publication
+            <input value={input} placeholder="0x…" spellCheck="false" onChange={(e) => setInput(e.target.value)} />
+          </label>
+          <button type="submit" disabled={busy}>{busy ? 'Lecture…' : 'Afficher la chronologie'}</button>
+        </form>
+        {error && <p className="error" role="alert">{error}</p>}
+      </section>
+      {data && (
+        <div className="two-col">
+          <section className="panel" data-testid="timeline">
+            <h2>Entrées confirmées</h2>
+            {notice && <p className="warning" role="status">{notice}</p>}
+            {data.entries.length === 0 ? <p className="note">Aucune entrée confirmée pour l’instant.</p> : (
+              <ol className="timeline">
+                {data.entries.map((entry) => <TimelineEntry key={`${entry.tx.tx_hash}/${entry.tx.log_index}`} entry={entry} />)}
+              </ol>
+            )}
+          </section>
+          <div className="stack">
+            <section className="panel">
+              <h2>Publication</h2>
+              <dl className="kv">
+                <dt>Identifiant</dt><dd><code>{data.publication_id}</code></dd>
+                <dt>Statut courant</dt><dd>{TIMELINE_STATUS[data.current_status] ?? '—'}</dd>
+                {data.author_org_id && <><dt>Producteur</dt><dd><code title={data.author_org_id}>{shortHash(data.author_org_id, 14, 8)}</code></dd></>}
+              </dl>
+              <p className="note small">{ACCESS_LABELS[data.access]}</p>
+            </section>
+            <section className="panel">
+              <h2>Opérations en cours</h2>
+              <p className="note small">Opérations de votre instance pas encore présentes dans l’index : jamais comptées comme confirmées.</p>
+              {data.tasks.length === 0 ? <p className="note">Aucune.</p> : (
+                <ul className="status users">
+                  {data.tasks.map((task) => (
+                    <li key={task.operation_id}>
+                      <span><strong>{ACTION_LABELS[task.action] ?? task.action}</strong>{task.version ? ` v${task.version}` : ''}
+                        {task.tx_hash && <span className="note small"> · <code>{shortHash(task.tx_hash, 10, 6)}</code></span>}</span>
+                      <span className={`badge ${['reverted', 'failed'].includes(task.state) ? 'down' : 'pending'}`}>
+                        {TASK_LABELS[task.state] ?? task.state}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 // ------------------------------------------------------------------ coque applicative (US-061)
 // Navigation par fragment (#/…) : aucune dépendance de routage, retour/avant du navigateur conservés.
 const ROUTE_INFO = {
@@ -2004,6 +2129,7 @@ const ROUTE_INFO = {
   intel: { title: 'Renseignements', text: 'Événements de votre MISP local : création, enrichissement ATT&CK et préparation du partage.' },
   catalog: { title: 'Catalogue partagé', text: 'Publications que le registre vous autorise à recevoir, vérifiées avant tout import.' },
   directory: { title: 'Annuaire et clés', text: 'Clé publique de chiffrement de votre organisation et annuaire des destinataires du consortium.' },
+  timeline: { title: 'Chronologie d’une publication', text: 'Historique on-chain d’une publication : versions, destinataires, évaluations et retrait, filtré selon vos droits courants.' },
   blockchain: { title: 'Blockchain', text: 'Réseau Besu QBFT du consortium, blocs récents et vérification indépendante des preuves.' },
   team: { title: 'Équipe', text: 'Comptes et rôles des collaborateurs de votre organisation.' },
   consortium: { title: 'Adhésions au consortium', text: 'Instruction des demandes d’adhésion, admission et suspension des organisations.' },
@@ -2169,7 +2295,7 @@ function RoutePage({ id, session }) {
         </>
       );
     case 'catalog':
-      return <CatalogPanel canReceive={can(role, 'startReception')} />;
+      return <CatalogPanel canReceive={can(role, 'startReception')} canTimeline={can(role, 'getPublicationTimeline')} />;
     case 'directory':
       return (
         <>
@@ -2179,6 +2305,8 @@ function RoutePage({ id, session }) {
       );
     case 'blockchain':
       return <BlockchainPage />;
+    case 'timeline':
+      return <TimelinePage />;
     case 'team':
       return <Collaborators session={session} />;
     case 'consortium':

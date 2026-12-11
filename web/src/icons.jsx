@@ -18,6 +18,7 @@ const PATHS = {
   arrow: 'M5 12h14M13 6l6 6-6 6',
   file: 'M7 3h7l5 5v13H7zM14 3v5h5',
   vote: 'M4 20h16M6 16V9l6-5 6 5v7M10 13l2 2 3-3',
+  clock: 'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3 2',
 };
 
 export function Icon({ name, size = 20, className = '' }) {

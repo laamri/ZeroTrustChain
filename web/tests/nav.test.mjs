@@ -9,6 +9,7 @@ const RULES = {
   listSharingDirectory: ['reader', 'contributor', 'org_admin'],
   getOwnEncryptionKey: ['org_admin'],
   getChainNetwork: ['reader', 'contributor', 'org_admin'],
+  getPublicationTimeline: ['reader', 'contributor', 'org_admin'],
   listUsers: ['org_admin'],
   listMembershipRequests: ['coordinator'],
 };
@@ -32,7 +33,7 @@ test('chaque route a un identifiant, un chemin et un lien uniques', () => {
 });
 
 test('un lecteur voit la consultation, pas l’administration', () => {
-  assert.deepEqual(ids(visibleRoutes('reader', can)), ['dashboard', 'intel', 'catalog', 'directory', 'blockchain', 'status']);
+  assert.deepEqual(ids(visibleRoutes('reader', can)), ['dashboard', 'intel', 'catalog', 'directory', 'blockchain', 'timeline', 'status']);
 });
 
 test('un administrateur voit aussi son équipe ; le coordinateur voit les adhésions', () => {

@@ -22,12 +22,14 @@ from app.config import SERVICE_NAME, load_settings
 from app.ledger import build_ledger
 from app.ledger.indexer import build_indexer
 from app.ledger.network import MAX_BLOCKS, NetworkReader
-from app.ledger.reads import RegistryReader, _bytes32, _version
+from app.ledger.reads import BYTES32, RegistryReader, _bytes32, _version
+from app.ledger.timeline import TimelineReader
 
 HEALTH_PATH = "/internal/chain/health"
 TX_PATH = "/internal/chain/transactions"
 PROOF_PATH = "/api/v1/chain/proofs/{publication_id}/versions/{version}"
 HISTORY_PATH = "/api/v1/chain/proofs/{publication_id}/history"
+TIMELINE_PATH = "/api/v1/chain/proofs/{publication_id}/timeline"
 ORG_STATUS_PATH = "/api/v1/chain/organizations/{org_id}"
 INDEX_PATH = "/internal/chain/index/publications"
 NETWORK_PATH = "/api/v1/chain/network"
@@ -120,6 +122,15 @@ def create_app() -> FastAPI:
         current_principal(request)
         _bytes32(publication_id, "/publication_id")
         return RegistryReader(require_ledger()).history(publication_id)
+
+    # US-041 : chronologie filtrée selon les droits courants de l'organisation appelante (jeton, jamais la requête).
+    @app.get(TIMELINE_PATH)
+    def get_timeline(publication_id: str, request: Request):
+        principal = current_principal(request)
+        _bytes32(publication_id, "/publication_id")
+        if not isinstance(principal.org_id, str) or not BYTES32.fullmatch(principal.org_id.lower()):
+            raise ProblemError("ROLE_FORBIDDEN", "Identité d'organisation non reconnue pour la chronologie.")
+        return TimelineReader(require_ledger(), app.state.indexer, principal.org_id).timeline(publication_id)
 
     @app.get(ORG_STATUS_PATH)
     def get_org_status(org_id: str, request: Request):

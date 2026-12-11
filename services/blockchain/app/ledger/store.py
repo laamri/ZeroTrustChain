@@ -27,6 +27,13 @@ CREATE TABLE IF NOT EXISTS tx_tasks (
     updated_at     TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS tx_tasks_open ON tx_tasks(state) WHERE state IN ('pending', 'submitted');
+-- US-041 : publication visée par une tâche (références publiques seulement), pour la chronologie.
+CREATE TABLE IF NOT EXISTS tx_subjects (
+    operation_id   TEXT PRIMARY KEY REFERENCES tx_tasks(operation_id),
+    publication_id TEXT NOT NULL,
+    version        INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS tx_subjects_publication ON tx_subjects(publication_id);
 """
 COLUMNS = ("operation_id", "request_sha256", "action", "caller", "signer", "state", "tx_hash", "nonce",
            "block_number", "confirmed_at", "revert_reason", "created_at", "updated_at")
@@ -78,14 +85,34 @@ class TxStore:
                                    (operation_id,)).fetchone()
         return Task(*row) if row else None
 
-    def insert(self, task: Task) -> None:
+    def insert(self, task: Task, subject: tuple[str, int] | None = None) -> None:
+        """Insère la tâche et, pour une commande de publication, sa référence (US-041) dans une même transaction."""
         values = asdict(task)
         with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
             try:
                 self._db.execute(f"INSERT INTO tx_tasks ({','.join(COLUMNS)}) VALUES ({','.join('?' * len(COLUMNS))})",
                                  tuple(values[c] for c in COLUMNS))
+                if subject is not None:
+                    self._db.execute("INSERT INTO tx_subjects VALUES (?, ?, ?)",
+                                     (task.operation_id, subject[0].lower(), int(subject[1])))
             except sqlite3.IntegrityError:
+                self._db.execute("ROLLBACK")
                 raise TaskExists(task.operation_id) from None
+            except BaseException:
+                self._db.execute("ROLLBACK")
+                raise
+            self._db.execute("COMMIT")
+
+    def tasks_for(self, publication_id: str, limit: int = 100) -> list[tuple[Task, int]]:
+        """US-041 : tâches de cette instance visant une publication, avec la version visée, plus anciennes d'abord."""
+        cols = ",".join(f"t.{c}" for c in COLUMNS)
+        with self._lock:
+            rows = self._db.execute(
+                f"SELECT {cols}, s.version FROM tx_tasks t JOIN tx_subjects s ON s.operation_id = t.operation_id "
+                "WHERE s.publication_id = ? ORDER BY t.created_at, t.operation_id LIMIT ?",
+                (publication_id.lower(), limit)).fetchall()
+        return [(Task(*r[:-1]), int(r[-1])) for r in rows]
 
     def update(self, operation_id: str, **fields) -> None:
         if not fields or not set(fields) <= set(COLUMNS) - {"operation_id"}:
