@@ -28,6 +28,7 @@ from app.receptions import ExchangeClient, Receiver, ReceptionStore, keyring_fro
 from app.drafts import UUID4, DraftInvalid, DraftStore, parse_draft_request
 from app.publications import HttpLedger, Publisher, RecoveryWorker, UnconfiguredLedger
 from app.storage import PacketStore
+from app.withdrawals import BYTES32 as PUBLICATION_ID, WithdrawalStore, Withdrawer, parse_request as parse_withdrawal
 from app.provisioned_directory import DirectoryClient, register as register_directory
 
 HEALTH_PATH = "/internal/sharing/health"
@@ -44,6 +45,9 @@ RECEPTIONS_PATH = "/api/v1/sharing/receptions"
 RECEPTION_PATH = RECEPTIONS_PATH + "/{import_id}"
 RECEPTION_PREVIEW_PATH = RECEPTION_PATH + "/preview"
 RECEPTION_IMPORT_PATH = RECEPTION_PATH + "/import"
+PUBLICATION_PATH = "/api/v1/sharing/publications/{publication_id}"
+WITHDRAW_PATH = PUBLICATION_PATH + "/versions/{version}/withdraw"
+WITHDRAWAL_PATH = PUBLICATION_PATH + "/withdrawal"
 # Jeton aud=ztc:admin émis par la passerelle pour declareOwnEncryptionKey uniquement (US-020).
 DELEGATION_HEADER = "X-ZTC-Admin-Delegation"
 
@@ -141,6 +145,9 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
             raise ProblemError("ORG_NOT_ACTIVE", f"Organisation suspendue dans le registre : impossible de {action}.")
 
     app.state.ensure_self_active = ensure_self_active
+    # US-039 : retrait par le producteur, via la même transaction que la publication (service blockchain).
+    app.state.withdrawer = Withdrawer(WithdrawalStore(settings.data_dir), lambda: app.state.publisher.ledger,
+                                      _Late(app, "chain"), org_id=settings.org_id)
 
     def owned(draft_id: str, principal: Principal) -> None:
         if not UUID4.fullmatch(draft_id):
@@ -393,6 +400,36 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         if schemas.errors("import.schema.json", view):
             raise ProblemError("INTERNAL", "Tâche de réception non conforme au contrat.")
         return view
+
+    @app.post(WITHDRAW_PATH, status_code=202)
+    def withdraw_publication(publication_id: str, version: str, response: Response, payload: object = Body(default=None),
+                             idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+                             principal: Principal = Depends(current_principal)) -> dict:
+        """US-039 : retrait motivé. Auteur et statut relus dans le registre ; la réponse n'annonce un retrait
+        confirmé qu'après le reçu confirmé de la transaction."""
+        if principal.org_id != settings.org_id:
+            raise ProblemError("ACCESS_DENIED", "Action limitée à votre organisation.")
+        if not idempotency_key or not UUID4.fullmatch(idempotency_key):
+            raise ProblemError("VALIDATION_FAILED", "En-tête Idempotency-Key absent ou invalide (UUID v4).")
+        publication_id, number, reason = parse_withdrawal(publication_id, version, payload)
+        latest = app.state.withdrawer.store.latest(publication_id)
+        if latest is None or latest["operation_id"] != idempotency_key:
+            ensure_self_active("retirer une publication")
+        view, started = app.state.withdrawer.request(publication_id, number, reason, idempotency_key,
+                                                     principal.username or principal.user_id)
+        response.headers["Idempotency-Replayed"] = str(not started).lower()
+        response.headers["Location"] = WITHDRAWAL_PATH.format(publication_id=publication_id)
+        response.headers["Cache-Control"] = "no-store"
+        return view
+
+    @app.get(WITHDRAWAL_PATH)
+    def get_withdrawal(publication_id: str, response: Response, principal: Principal = Depends(current_principal)) -> dict:
+        if principal.org_id != settings.org_id:
+            raise ProblemError("ACCESS_DENIED", "Action limitée à votre organisation.")
+        if not PUBLICATION_ID.fullmatch(publication_id):
+            raise ProblemError("VALIDATION_FAILED", "publication_id attendu (0x + 64 hexadécimaux minuscules).")
+        response.headers["Cache-Control"] = "no-store"
+        return app.state.withdrawer.current(publication_id)
 
     @app.get(RECEPTION_PATH)
     def get_reception(import_id: str, principal: Principal = Depends(current_principal)) -> dict:

@@ -243,3 +243,13 @@ form.verifier input[spellcheck] { font-family: ui-monospace, monospace; font-siz
 .tl-body { display: grid; gap: .3rem; min-width: 0; }
 .tl-body .kv { margin: .2rem 0 0; }
 .tl-body code { overflow-wrap: anywhere; }
+
+/* Retrait d'une publication (US-039) */
+button.danger { background: #c4372f; color: #fff; }
+button.danger:hover:not(:disabled) { background: #a92c25; }
+.withdrawal-status { display: grid; gap: .5rem; margin-bottom: 1rem; }
+.withdrawal-status .badge { justify-self: start; }
+.withdraw-form { display: grid; gap: .8rem; }
+.withdraw-form label { display: grid; gap: .35rem; font-weight: 600; }
+.withdraw-form textarea { font: inherit; font-weight: 400; padding: .55rem .7rem; border: 1px solid #c9d1e1; border-radius: 8px; resize: vertical; }
+.withdraw-form .actions { display: flex; gap: .6rem; flex-wrap: wrap; }

@@ -557,6 +557,17 @@
       ]
     },
     {
+      "operation_id": "getWithdrawal",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/publications/{publication_id}/withdrawal",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
       "operation_id": "startReception",
       "service": "sharing",
       "method": "POST",
