@@ -44,3 +44,14 @@ test('messages d’erreur de la demande de publication', () => {
   assert.equal(describePublishProblem(422, { detail: 'En-tête Idempotency-Key absent.' }), 'En-tête Idempotency-Key absent.');
   assert.match(describePublishProblem(500), /état réel/);
 });
+
+test('a failed or unavailable publication can be retried (US-037)', async () => {
+  const { canRetry, retryLabel, retryUrl, publishUrl } = await import('../src/publication.js');
+  const id = '6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b';
+  assert.equal(retryUrl(id), publishUrl(id).replace('/publish', '/retry'));
+  assert.equal(canRetry({ state: 'failed', failure: { code: 'TX_FAILED', at_state: 'submitted' } }), true);
+  assert.equal(canRetry({ state: 'unavailable' }), true);
+  assert.equal(canRetry({ state: 'available' }), false);
+  assert.equal(canRetry({ state: 'submitted' }), false);
+  assert.match(retryLabel({ state: 'unavailable' }), /Revérifier/);
+});

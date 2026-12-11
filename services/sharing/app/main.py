@@ -7,6 +7,7 @@ contrôle d'accès commun (libs/ztc_auth).
 from __future__ import annotations
 
 import os
+import threading
 import sqlite3
 
 from fastapi import Body, Depends, FastAPI, Header, Request, Response
@@ -25,7 +26,7 @@ from app.exchange import ChainReader, DirectorySigningKeys, ExchangeService, Unc
 from app.catalog import Catalog, parse_query
 from app.receptions import ExchangeClient, Receiver, ReceptionStore, keyring_from_env, public as reception_view
 from app.drafts import UUID4, DraftInvalid, DraftStore, parse_draft_request
-from app.publications import HttpLedger, Publisher, UnconfiguredLedger
+from app.publications import HttpLedger, Publisher, RecoveryWorker, UnconfiguredLedger
 from app.storage import PacketStore
 from app.provisioned_directory import DirectoryClient, register as register_directory
 
@@ -34,6 +35,7 @@ DRAFTS_PATH = "/api/v1/sharing/drafts"
 DRAFT_PATH = DRAFTS_PATH + "/{draft_id}"
 PREVIEW_PATH = DRAFT_PATH + "/preview"
 PUBLISH_PATH = DRAFT_PATH + "/publish"
+RETRY_PATH = DRAFT_PATH + "/retry"
 DIRECTORY_PATH = "/api/v1/sharing/directory"
 KEY_PATH = "/api/v1/sharing/encryption-key"
 CATALOG_PATH = "/api/v1/sharing/catalog"
@@ -101,6 +103,12 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         drafts, app.state.packet_store, _Late(app, "directory"),
         ledger if ledger is not None else ledger_from_env(settings.org_slug, settings.data_dir),
         org_id=settings.org_id)
+    # US-037 : reprise automatique des publications interrompues (0 = désactivée).
+    recovery_interval = float(os.environ.get("PUBLICATION_RECOVERY_INTERVAL", "30") or 0)
+    app.state.recovery = RecoveryWorker(app.state.publisher, interval_s=recovery_interval or 30.0)
+    if recovery_interval > 0:
+        app.add_event_handler("startup", app.state.recovery.start_thread)
+        app.add_event_handler("shutdown", app.state.recovery.stop)
     # US-029 : API d'échange producteur. Signature, nonce et statut du demandeur (US-028), puis droits
     # de la version relus dans le registre avant toute transmission.
     app.state.chain = chain if chain is not None else chain_from_env(settings.org_slug, settings.data_dir)
@@ -352,6 +360,28 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         return app.state.catalog.entry(publication_id, version)
 
     # ------------------------------------------------------------ réception (US-031)
+    @app.post(RETRY_PATH, status_code=202)
+    def retry_publication(draft_id: str, response: Response, principal: Principal = Depends(current_principal)) -> dict:
+        """US-037 : relance habilitée d'une publication en échec, ou revérification d'un paquet indisponible.
+        Ne resoumet jamais une preuve confirmée ; une transaction rejetée repart d'une nouvelle opération."""
+        owned(draft_id, principal)
+        document = drafts.get(draft_id)
+        if document is None:
+            raise ProblemError("NOT_FOUND", "Brouillon introuvable.")
+        if document["state"] not in ("failed", "unavailable"):
+            raise ProblemError("CONFLICT", "Seule une publication en échec ou indisponible peut être relancée.")
+        if document["state"] == "failed":
+            ensure_self_active("relancer une publication")
+        publisher = app.state.publisher
+        if publisher.background:
+            threading.Thread(target=publisher.resume, args=(draft_id,), kwargs={"manual": True},
+                             name=f"retry-{draft_id[:8]}", daemon=True).start()
+        else:
+            publisher.resume(draft_id, manual=True)
+        response.headers["Location"] = f"{DRAFTS_PATH}/{draft_id}"
+        response.headers["Cache-Control"] = "no-store"
+        return drafts.get(draft_id)
+
     @app.post(RECEPTIONS_PATH, status_code=202)
     def start_reception(response: Response, body: dict = Body(...), principal: Principal = Depends(current_principal),
                         idempotency_key: str | None = Header(default=None, alias="Idempotency-Key")) -> dict:

@@ -26,6 +26,7 @@ import {
 } from './drafts.js';
 import {
   STATE_LABELS as PUBLICATION_LABELS, describePublishProblem, failureText, isFinal, isSuccess, publishUrl, steps,
+  canRetry, retryLabel, retryUrl,
 } from './publication.js';
 import {
   DIRECTORY_PATH, KEY_PATH, canPublish, describeKeyProblem, groupFingerprint, keyStateLabel, sortDirectory,
@@ -841,6 +842,22 @@ function PublicationPanel({ initial }) {
     }
   }
 
+  // US-037 : relance habilitée (la preuve confirmée n'est jamais resoumise ; seul le paquet est revérifié).
+  async function retry() {
+    if (sending) return;
+    setSending(true);
+    setMessage(null);
+    try {
+      const res = await api(retryUrl(draft.draft_id), { method: 'POST' });
+      if (res.status === 202) setDraft(await res.json());
+      else setMessage(describePublishProblem(res.status, await problemOf(res)));
+    } catch {
+      setMessage('Passerelle injoignable : relance non envoyée.');
+    } finally {
+      setSending(false);
+    }
+  }
+
   const failure = failureText(draft);
   return (
     <div className="publication" data-testid="publication">
@@ -866,6 +883,9 @@ function PublicationPanel({ initial }) {
             au registre. Il n’est présenté comme disponible qu’après confirmation.</p>
           <div className="toolbar"><button type="button" onClick={publish} disabled={sending}>{sending ? 'Envoi…' : 'Publier'}</button></div>
         </>
+      )}
+      {canRetry(draft) && (
+        <div className="toolbar"><button type="button" onClick={retry} disabled={sending}>{sending ? 'Relance…' : retryLabel(draft)}</button></div>
       )}
       {message && <p className="error" role="alert">{message}</p>}
     </div>

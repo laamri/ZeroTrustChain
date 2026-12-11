@@ -26,6 +26,8 @@ from __future__ import annotations
 
 import hmac
 import logging
+import os
+import socket
 import threading
 import time
 import uuid
@@ -127,22 +129,47 @@ class PublicationFailed(Exception):
 class Publisher:
     def __init__(self, drafts: DraftStore, store: PacketStore, directory, ledger, *, org_id: str,
                  poll_interval: float = 2.0, poll_timeout: float = 300.0,
-                 sleep: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.monotonic):
+                 sleep: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.monotonic,
+                 wall: Callable[[], float] = time.time, max_attempts: int = 5, backoff_s: float = 15.0,
+                 owner: str | None = None):
         self.drafts, self.store, self.directory, self.ledger = drafts, store, directory, ledger
         self.org_id = org_id
         self.poll_interval, self.poll_timeout, self.sleep, self.clock = poll_interval, poll_timeout, sleep, clock
+        # US-037 : bail en base (plusieurs processus), reprises automatiques bornées avec attente exponentielle.
+        self.wall, self.max_attempts, self.backoff_s = wall, max_attempts, backoff_s
+        self.owner = owner or f"{socket.gethostname()[:40]}-{os.getpid()}-{uuid.uuid4().hex[:8]}"
         self._running: set[str] = set()
         self._guard = threading.Lock()
         self.background = True  # les tests exécutent le flux dans le thread de la requête
+
+    @property
+    def lease_ttl(self) -> float:
+        return self.poll_timeout + 60.0
+
+    def _take(self, draft_id: str) -> bool:
+        """Réserve la tâche dans ce processus puis en base ; False si un autre worker la traite."""
+        with self._guard:
+            if draft_id in self._running:
+                return False
+            self._running.add(draft_id)
+        if self.drafts.acquire(draft_id, self.owner, self.lease_ttl, self.wall()):
+            return True
+        with self._guard:
+            self._running.discard(draft_id)
+        log.info("tache de publication %s deja traitee par un autre worker", draft_id[:8])
+        return False
+
+    def _drop(self, draft_id: str) -> None:
+        self.drafts.release(draft_id, self.owner)
+        with self._guard:
+            self._running.discard(draft_id)
 
     # -------------------------------------------------------------- points d'entrée
     def start(self, draft_id: str, *, background: bool | None = None) -> None:
         """Lance le flux une seule fois par brouillon (les validations suivantes le trouvent en cours)."""
         background = self.background if background is None else background
-        with self._guard:
-            if draft_id in self._running:
-                return
-            self._running.add(draft_id)
+        if not self._take(draft_id):
+            return
         if background:
             threading.Thread(target=self._run_guarded, args=(draft_id,), name=f"publish-{draft_id[:8]}",
                              daemon=True).start()
@@ -154,10 +181,8 @@ class Publisher:
         document = self.drafts.get(draft_id)
         if document is None or document["state"] not in ("submitted", "confirmed"):
             return
-        with self._guard:
-            if draft_id in self._running:
-                return
-            self._running.add(draft_id)
+        if not self._take(draft_id):
+            return
         try:
             self._follow(draft_id, document, once=True)
         except PublicationFailed as exc:
@@ -165,8 +190,7 @@ class Publisher:
         except Exception as exc:  # noqa: BLE001 - lecture : l'état enregistré reste la référence
             log.warning("suivi de publication interrompu : %s", type(exc).__name__)
         finally:
-            with self._guard:
-                self._running.discard(draft_id)
+            self._drop(draft_id)
 
     def _run_guarded(self, draft_id: str) -> None:
         try:
@@ -176,8 +200,7 @@ class Publisher:
             self._fail(draft_id, PublicationFailed("INTERNAL", "Erreur interne : publication interrompue.",
                                                    discard=False))
         finally:
-            with self._guard:
-                self._running.discard(draft_id)
+            self._drop(draft_id)
 
     # -------------------------------------------------------------- étapes
     def run(self, draft_id: str) -> None:
@@ -241,6 +264,15 @@ class Publisher:
             # Enregistré avant l'envoi : toute relecture suit la même transaction, jamais une seconde.
             operation_id = str(uuid.uuid4())
             document = self.drafts.advance(draft_id, "prepared", expect=("prepared",), ledger_operation_id=operation_id)
+        else:
+            # US-037 : reprise après un arrêt — relire la transaction connue avant tout nouvel envoi.
+            try:
+                known = self.ledger.get(operation_id)
+            except LedgerUnavailable:
+                raise PublicationFailed("CHAIN_UNREACHABLE", "Service blockchain injoignable : issue de la "
+                                        "transaction inconnue, paquet conservé.", retryable=True, discard=False) from None
+            if known is not None:
+                return self._apply(draft_id, document, known)
         version = document["version"]
         body = {"action": "publish", "publication_id": document["publication_id"], "version": version,
                 "previous_version": None if version == 1 else version - 1,
@@ -304,7 +336,7 @@ class Publisher:
             return self.drafts.advance(draft_id, "submitted", expect=("prepared",), tx={"tx_hash": tx_hash})
         return document
 
-    def _make_available(self, draft_id: str, document: dict) -> None:
+    def _make_available(self, draft_id: str, document: dict, *, expect: tuple[str, ...] = ("confirmed",)) -> None:
         """Disponible seulement si le paquet est présent, intact, et marqué confirmé dans le stockage."""
         try:
             stored = self.store.confirm(document["publication_id"], document["version"])
@@ -313,9 +345,9 @@ class Publisher:
         except StorageError:
             present = False
         if present:
-            self.drafts.advance(draft_id, "available", expect=("confirmed",))
-        else:
-            self.drafts.advance(draft_id, "unavailable", expect=("confirmed",))
+            self.drafts.advance(draft_id, "available", expect=expect)
+        elif "unavailable" not in expect:
+            self.drafts.advance(draft_id, "unavailable", expect=expect)
 
     def _fail(self, draft_id: str, exc: PublicationFailed) -> None:
         document = self.drafts.get(draft_id)
@@ -326,12 +358,125 @@ class Publisher:
                 self.store.delete(document["publication_id"], document["version"])
             except (StorageError, OSError):
                 pass  # rien de stocké, ou déjà retiré
+        retryable, message = exc.retryable, exc.message
+        attempts = self.drafts.schedule_retry(draft_id, None)
+        if retryable and attempts >= self.max_attempts:
+            # US-037 : reprise bornée — au-delà, échec explicite qui attend une relance humaine.
+            retryable, message = False, (message + f" Abandon après {attempts} reprises automatiques.")[:500]
         try:
             self.drafts.advance(draft_id, "failed", expect=(document["state"],),
-                                failure={"code": exc.code, "message": exc.message, "retryable": exc.retryable,
+                                failure={"code": exc.code, "message": message, "retryable": retryable,
                                          "at_state": document["state"]})
         except StateConflict:
-            pass  # la tâche a avancé entre-temps : son nouvel état fait foi
+            return  # la tâche a avancé entre-temps : son nouvel état fait foi
+        if exc.discard:
+            # Rien d'envoyé (ou transaction rejetée) et paquet retiré : l'opération est close, une reprise
+            # repartira d'une nouvelle opération avec un nouveau paquet — jamais de l'ancienne.
+            self.drafts.clear_ledger_operation(draft_id)
+        if retryable:
+            self.drafts.schedule_retry(draft_id, self.wall() + self.backoff_s * (2 ** attempts))
+
+    # -------------------------------------------------------------- reprise (US-037)
+    def resume(self, draft_id: str, *, manual: bool) -> dict | None:
+        """Reprend une tâche en échec, ou revérifie le paquet d'une preuve confirmée indisponible.
+
+        - `unavailable` : seul le stockage est relu ; la preuve n'est jamais resoumise ni réécrite.
+        - `failed` : automatique seulement si l'erreur est transitoire ; manuelle (relance habilitée) sinon.
+          Transaction rejetée : nouvelle opération et nouveau paquet. Issue inconnue : même opération, relue
+          d'abord. Paquet conservé : on repart de l'étape atteinte ; sinon de la préparation.
+        """
+        if not self._take(draft_id):
+            return self.drafts.get(draft_id)
+        try:
+            document = self.drafts.get(draft_id)
+            if document is None:
+                return None
+            if document["state"] == "unavailable":
+                self._make_available(draft_id, document, expect=("unavailable",))
+                return self.drafts.get(draft_id)
+            if document["state"] != "failed":
+                return document
+            failure = document.get("failure") or {}
+            if not manual and not failure.get("retryable"):
+                self.drafts.schedule_retry(draft_id, None)
+                return document
+            if manual:
+                self.drafts.schedule_retry(draft_id, None, reset=True)
+            else:
+                self.drafts.count_attempt(draft_id)
+            restart = self._restart_state(draft_id, document, failure)
+            try:
+                self.drafts.advance(draft_id, restart, expect=("failed",))
+            except StateConflict:
+                return self.drafts.get(draft_id)
+            log.info("reprise de publication %s depuis %s (%s)", draft_id[:8], restart,
+                     "manuelle" if manual else "automatique")
+            self.run(draft_id)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("reprise de publication interrompue : %s", type(exc).__name__)
+            self._fail(draft_id, PublicationFailed("INTERNAL", "Erreur interne : reprise interrompue.", discard=False))
+        finally:
+            self._drop(draft_id)
+        return self.drafts.get(draft_id)
+
+    def _restart_state(self, draft_id: str, document: dict, failure: dict) -> str:
+        if failure.get("code") == "TX_FAILED" and self.drafts.ledger_operation(draft_id) is None:
+            return "draft"  # transaction rejetée : paquet déjà retiré, nouvelle opération
+        at_state = failure.get("at_state")
+        if at_state in ("prepared", "submitted") and document.get("ciphertext_sha256") and self._stored(document):
+            return at_state
+        self._discard(document)  # rien d'envoyé avec ce paquet : il sera préparé à nouveau
+        return "draft"
+
+    def _stored(self, document: dict) -> bool:
+        try:
+            stored = self.store.get(document["publication_id"], document["version"])
+        except StorageError:
+            return False
+        return hmac.compare_digest(stored.sha256, document["ciphertext_sha256"])
+
+    def _discard(self, document: dict) -> None:
+        try:
+            self.store.delete(document["publication_id"], document["version"])
+        except (StorageError, OSError):
+            pass
+
+
+class RecoveryWorker:
+    """US-037 : reprend périodiquement les tâches de publication interrompues (redémarrage, panne).
+
+    Chaque tâche est prise sous bail exclusif (DraftStore.acquire) : deux workers, dans un ou plusieurs
+    processus, ne la traitent jamais en même temps. Les échecs transitoires sont repris avec une attente
+    exponentielle, au plus `Publisher.max_attempts` fois ; les échecs définitifs ne le sont jamais.
+    """
+
+    def __init__(self, publisher: Publisher, *, interval_s: float = 30.0, batch: int = 20):
+        self.publisher, self.interval_s, self.batch = publisher, interval_s, batch
+        self._stop = threading.Event()
+
+    def tick(self) -> list[str]:
+        handled = []
+        for draft_id, state, _attempts in self.publisher.drafts.pending_recovery(self.publisher.wall(), self.batch):
+            if state == "failed":
+                self.publisher.resume(draft_id, manual=False)
+            else:
+                self.publisher.start(draft_id, background=False)
+            handled.append(draft_id)
+        return handled
+
+    def run_forever(self) -> None:
+        while not self._stop.is_set():
+            try:
+                self.tick()
+            except Exception as exc:  # noqa: BLE001 - le worker survit ; l'état en base fait foi
+                log.warning("reprise des publications : %s", type(exc).__name__)
+            self._stop.wait(self.interval_s)
+
+    def start_thread(self) -> None:
+        threading.Thread(target=self.run_forever, name="publication-recovery", daemon=True).start()
+
+    def stop(self) -> None:
+        self._stop.set()
 
 
 _KNOWN = frozenset({"VALIDATION_FAILED", "CONFLICT", "IDEMPOTENCY_CONFLICT", "ROLE_FORBIDDEN", "ACCESS_DENIED",
