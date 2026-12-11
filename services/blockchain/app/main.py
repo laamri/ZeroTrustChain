@@ -21,6 +21,7 @@ from ztc_auth.fastapi_support import current_principal
 from app.config import SERVICE_NAME, load_settings
 from app.ledger import build_ledger
 from app.ledger.indexer import build_indexer
+from app.ledger.network import MAX_BLOCKS, NetworkReader
 from app.ledger.reads import RegistryReader, _bytes32, _version
 
 HEALTH_PATH = "/internal/chain/health"
@@ -29,6 +30,8 @@ PROOF_PATH = "/api/v1/chain/proofs/{publication_id}/versions/{version}"
 HISTORY_PATH = "/api/v1/chain/proofs/{publication_id}/history"
 ORG_STATUS_PATH = "/api/v1/chain/organizations/{org_id}"
 INDEX_PATH = "/internal/chain/index/publications"
+NETWORK_PATH = "/api/v1/chain/network"
+BLOCKS_PATH = "/api/v1/chain/blocks"
 OPERATION_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 log = logging.getLogger("ztc.blockchain")
 
@@ -123,6 +126,21 @@ def create_app() -> FastAPI:
         current_principal(request)
         _bytes32(org_id, "/org_id")
         return RegistryReader(require_ledger()).org_status(org_id)
+
+    # ------------------------------------------------------------------ réseau (US-062)
+    # Lecture seule pour tout utilisateur de l'organisation (matrice : getChainNetwork, listChainBlocks).
+    @app.get(NETWORK_PATH)
+    def get_network(request: Request):
+        current_principal(request)
+        return NetworkReader(require_ledger(), app.state.indexer).overview()
+
+    @app.get(BLOCKS_PATH)
+    def list_blocks(request: Request, limit: str = "10"):
+        current_principal(request)
+        if not limit.isdigit() or not 1 <= int(limit) <= MAX_BLOCKS:
+            raise ProblemError("VALIDATION_FAILED", f"limit : entier de 1 à {MAX_BLOCKS}.",
+                               errors=[{"pointer": "/limit", "message": f"1 à {MAX_BLOCKS}"}])
+        return {"items": NetworkReader(require_ledger(), app.state.indexer).blocks(int(limit))}
 
     # ------------------------------------------------------------------ index (US-027 → US-030)
     @app.get(INDEX_PATH)

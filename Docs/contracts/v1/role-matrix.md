@@ -16,6 +16,8 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | admin | PATCH | `/api/v1/admin/organizations/{org_id}/status` | ✅ | — | — | — |  |
 | admin | GET | `/api/v1/directory/organizations` | — | — | — | — | org:member |
 | admin | GET | `/api/v1/directory/organizations/{org_id}` | — | — | — | — | org:member |
+| blockchain | GET | `/api/v1/chain/blocks` | — | ✅ | ✅ | ✅ |  |
+| blockchain | GET | `/api/v1/chain/network` | — | ✅ | ✅ | ✅ |  |
 | blockchain | GET | `/api/v1/chain/organizations/{org_id}` | — | ✅ | ✅ | ✅ | service:* |
 | blockchain | GET | `/api/v1/chain/proofs/{publication_id}/history` | — | ✅ | ✅ | ✅ |  |
 | blockchain | GET | `/api/v1/chain/proofs/{publication_id}/versions/{version}` | — | ✅ | ✅ | ✅ | service:sharing |
