@@ -9,6 +9,7 @@ export const ROUTES = [
   { id: 'catalog', path: '/catalogue', label: 'Catalogue partagé', icon: 'inbox', section: 'main', requires: ['listCatalog'] },
   { id: 'directory', path: '/annuaire', label: 'Annuaire et clés', icon: 'key', section: 'main', requires: ['listSharingDirectory', 'getOwnEncryptionKey'] },
   { id: 'blockchain', path: '/blockchain', label: 'Blockchain', icon: 'chain', section: 'trust', requires: ['getChainNetwork'] },
+  { id: 'timeline', path: '/chronologie', label: 'Chronologie', icon: 'clock', section: 'trust', requires: ['getPublicationTimeline'] },
   { id: 'team', path: '/equipe', label: 'Équipe', icon: 'users', section: 'admin', requires: ['listUsers'] },
   { id: 'consortium', path: '/consortium', label: 'Adhésions', icon: 'shield', section: 'admin', requires: ['listMembershipRequests'] },
   { id: 'status', path: '/etat', label: 'État des services', icon: 'pulse', section: 'admin', requires: [] },
