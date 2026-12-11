@@ -207,6 +207,149 @@ paths:
         required: true
         schema:
           $ref: ../schemas/common.schema.json#/$defs/OrgId
+  /api/v1/chain/network:
+    get:
+      operationId: getChainNetwork
+      summary: État du réseau QBFT (US-062)
+      description: Valeurs lues sur le nœud uniquement ; échec fermé (503) si le nœud est injoignable. validators vaut null
+        si l'API QBFT n'est pas ouverte sur le nœud.
+      x-roles:
+      - reader
+      - contributor
+      - org_admin
+      responses:
+        '200':
+          description: État du réseau
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [chain_id, consensus, block_number, block_hash, block_time, block_age_seconds, validators, peer_count, gas_price_wei, contracts, index]
+                properties:
+                  chain_id:
+                    type: integer
+                  consensus:
+                    const: QBFT
+                  block_number:
+                    type: integer
+                    minimum: 0
+                  block_hash:
+                    type: string
+                    pattern: ^0x[0-9a-f]{64}$
+                  block_time:
+                    $ref: ../schemas/common.schema.json#/$defs/Timestamp
+                  block_age_seconds:
+                    type: integer
+                    minimum: 0
+                  validators:
+                    type: [array, 'null']
+                    items:
+                      $ref: ../schemas/common.schema.json#/$defs/Address
+                  peer_count:
+                    type: integer
+                    minimum: 0
+                  gas_price_wei:
+                    type: string
+                    pattern: ^[0-9]+$
+                  contracts:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, address, mock]
+                      properties:
+                        name:
+                          type: string
+                        address:
+                          type: string
+                        deployed_at_block:
+                          type: [integer, 'null']
+                        mock:
+                          type: boolean
+                  index:
+                    type: [object, 'null']
+                    properties:
+                      checkpoint:
+                        type: [integer, 'null']
+                      events:
+                        type: [integer, 'null']
+                      degraded:
+                        type: boolean
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '503':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+  /api/v1/chain/blocks:
+    get:
+      operationId: listChainBlocks
+      summary: Derniers blocs du registre (US-062)
+      x-roles:
+      - reader
+      - contributor
+      - org_admin
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 20
+          default: 10
+      responses:
+        '200':
+          description: Blocs, du plus récent au plus ancien
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 20
+                    items:
+                      type: object
+                      required: [number, hash, timestamp, time, tx_count, proposer]
+                      properties:
+                        number:
+                          type: integer
+                        hash:
+                          type: string
+                        timestamp:
+                          type: integer
+                        time:
+                          $ref: ../schemas/common.schema.json#/$defs/Timestamp
+                        tx_count:
+                          type: integer
+                        proposer:
+                          $ref: ../schemas/common.schema.json#/$defs/Address
+        '401':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '503':
+          description: Erreur (RFC 9457)
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
   /internal/chain/transactions:
     post:
       operationId: submitTransaction

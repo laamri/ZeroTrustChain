@@ -105,6 +105,28 @@
       ]
     },
     {
+      "operation_id": "listChainBlocks",
+      "service": "blockchain",
+      "method": "GET",
+      "path": "/api/v1/chain/blocks",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "getChainNetwork",
+      "service": "blockchain",
+      "method": "GET",
+      "path": "/api/v1/chain/network",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
       "operation_id": "getOrgStatus",
       "service": "blockchain",
       "method": "GET",

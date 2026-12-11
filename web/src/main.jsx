@@ -41,6 +41,10 @@ import {
 import { SUSPENSION_STATES, needsFollowUp, statusUrl, suspensionRequest } from './suspension.js';
 import { groupedRoutes, initials, resolve, routeHref, visibleRoutes } from './nav.js';
 import { Icon, Logo } from './icons.jsx';
+import {
+  BLOCKS_PATH, HEALTH_LABELS, NETWORK_PATH, ageLabel, blocksUrl, describeChainProblem, faultTolerance, networkHealth,
+  proofUrl, sha256Hex, shortHash, verdict,
+} from './chain.js';
 
 // ------------------------------------------------------------------ organisation courante
 // Une organisation = un nom d'hôte (org-a.localhost, org-b.localhost, org-d.localhost).
@@ -1772,6 +1776,227 @@ function CatalogPanel({ canReceive = false }) {
   );
 }
 
+// ------------------------------------------------------------------ explorateur du registre (US-062)
+// Toutes les valeurs viennent du nœud via le service blockchain ; en cas d'échec, rien n'est inventé.
+function usePolling(load, intervalMs) {
+  useEffect(() => {
+    let alive = true;
+    const run = () => alive && load();
+    run();
+    const timer = setInterval(run, intervalMs);
+    return () => { alive = false; clearInterval(timer); };
+  }, [load, intervalMs]);
+}
+
+function NetworkOverview({ network, error }) {
+  if (error) return <p className="error" role="alert">{error}</p>;
+  if (!network) return <p className="note">Lecture du réseau…</p>;
+  const health = networkHealth(network);
+  const tolerance = faultTolerance(network.validators);
+  return (
+    <>
+      <div className="chain-banner">
+        <span className={`health-dot ${health}`} aria-hidden="true" />
+        <strong>{HEALTH_LABELS[health]}</strong>
+        <span className="note">Consensus {network.consensus} · chain_id {network.chain_id} · dernier bloc {ageLabel(network.block_age_seconds)}</span>
+      </div>
+      <div className="stat-grid">
+        <div className="stat accent"><span>Hauteur de bloc</span><strong data-testid="block-number">#{network.block_number.toLocaleString('fr-FR')}</strong></div>
+        <div className="stat"><span>Validateurs QBFT</span><strong>{network.validators ? network.validators.length : 'inconnu'}</strong></div>
+        <div className="stat"><span>Tolérance aux pannes</span><strong>{tolerance === null ? '—' : `${tolerance} nœud${tolerance > 1 ? 's' : ''}`}</strong></div>
+        <div className="stat"><span>Pairs connectés</span><strong>{network.peer_count}</strong></div>
+        <div className="stat"><span>Prix du gaz</span><strong>{network.gas_price_wei === '0' ? 'Gratuit (0 wei)' : `${network.gas_price_wei} wei`}</strong></div>
+        <div className="stat"><span>Index local</span><strong>{network.index ? (network.index.degraded ? 'Dégradé' : `bloc #${network.index.checkpoint}`) : 'non configuré'}</strong></div>
+      </div>
+    </>
+  );
+}
+
+function ValidatorsCard({ network, blocks }) {
+  const validators = network?.validators;
+  const proposed = Object.fromEntries((validators ?? []).map((v) => [v, 0]));
+  (blocks ?? []).forEach((b) => { if (b.proposer in proposed) proposed[b.proposer] += 1; });
+  return (
+    <section className="panel">
+      <h2>Validateurs</h2>
+      {!network && <p className="note">—</p>}
+      {network && validators === null && <p className="note warn">API QBFT non ouverte sur ce nœud : liste inconnue.</p>}
+      {validators && (
+        <ul className="validators">
+          {validators.map((v, i) => (
+            <li key={v}>
+              <span className="node-badge">V{i + 1}</span>
+              <code title={v}>{shortHash(v, 12, 8)}</code>
+              <span className="note small">{proposed[v]} bloc{proposed[v] > 1 ? 's' : ''} proposé{proposed[v] > 1 ? 's' : ''} récemment</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="note small">QBFT finalise chaque bloc dès que 2/3 des validateurs l’ont signé : pas de fork ni de réorganisation.</p>
+    </section>
+  );
+}
+
+function BlocksCard({ blocks, error }) {
+  return (
+    <section className="panel">
+      <div className="space-header">
+        <h2>Derniers blocs</h2>
+        <span className="live-pill"><span className="health-dot live" aria-hidden="true" /> en direct</span>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      {blocks && (
+        <div className="table-wrap">
+          <table className="blocks">
+            <thead><tr><th>Bloc</th><th>Hash</th><th>Transactions</th><th>Proposeur</th><th>Heure</th></tr></thead>
+            <tbody>
+              {blocks.map((b) => (
+                <tr key={b.number}>
+                  <td><strong>#{b.number}</strong></td>
+                  <td><code title={b.hash}>{shortHash(b.hash)}</code></td>
+                  <td>{b.tx_count > 0 ? <span className="tx-pill">{b.tx_count} tx</span> : <span className="note small">vide</span>}</td>
+                  <td><code title={b.proposer}>{shortHash(b.proposer, 8, 4)}</code></td>
+                  <td>{new Date(b.timestamp * 1000).toLocaleTimeString('fr-FR')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ContractsCard({ network }) {
+  if (!network) return null;
+  return (
+    <section className="panel">
+      <h2>Contrats déployés</h2>
+      <ul className="contracts">
+        {network.contracts.map((c) => (
+          <li key={c.name}>
+            <span className="shortcut-icon"><Icon name="cube" /></span>
+            <div>
+              <strong>{c.name}</strong>{c.mock && <span className="badge down"> substitut</span>}
+              <code title={c.address}>{c.address}</code>
+              {Number.isInteger(c.deployed_at_block) && <span className="note small">déployé au bloc #{c.deployed_at_block}</span>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ProofVerifier() {
+  const [form, setForm] = useState({ publicationId: '', version: '1' });
+  const [file, setFile] = useState(null);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  async function verify(event) {
+    event.preventDefault();
+    setResult(null);
+    setError(null);
+    const url = proofUrl(form.publicationId, form.version);
+    if (!url) return setError('Identifiant de publication (0x + 64 hexadécimaux) ou version invalide.');
+    if (!file) return setError('Choisissez le fichier du paquet à vérifier.');
+    setBusy(true);
+    try {
+      const fileHash = await sha256Hex(await file.arrayBuffer()); // calcul local : le fichier n'est jamais envoyé
+      const res = await api(url);
+      if (res.status === 200) {
+        const proof = await res.json();
+        setResult({ fileHash, proof, ...verdict(fileHash, proof) });
+      } else if (res.status === 404) {
+        setResult({ fileHash, proof: null, ...verdict(fileHash, null) });
+      } else {
+        setError(describeChainProblem(res.status, (await problemOf(res))?.code));
+      }
+    } catch {
+      setError('Passerelle injoignable.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="panel">
+      <h2>Vérifier une preuve</h2>
+      <p className="note">L’empreinte SHA-256 du fichier est calculée <strong>dans votre navigateur</strong> puis comparée
+        à celle enregistrée dans le registre. Le fichier ne quitte jamais votre poste.</p>
+      <form className="verifier" onSubmit={verify}>
+        <label className="wide">Identifiant de publication
+          <input value={form.publicationId} placeholder="0x…" spellCheck="false"
+                 onChange={(e) => setForm({ ...form, publicationId: e.target.value })} />
+        </label>
+        <label>Version
+          <input type="number" min="1" max="65535" value={form.version}
+                 onChange={(e) => setForm({ ...form, version: e.target.value })} />
+        </label>
+        <label className="file-drop">
+          <Icon name="file" size={22} />
+          <span>{file ? file.name : 'Choisir le paquet chiffré…'}</span>
+          <input type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+        </label>
+        <button type="submit" disabled={busy}>{busy ? 'Vérification…' : 'Vérifier'}</button>
+      </form>
+      {error && <p className="error" role="alert">{error}</p>}
+      {result && (
+        <div className={`verdict ${result.state}`} role="status">
+          <strong><Icon name={result.state === 'match' ? 'check' : 'lock'} /> {result.label}</strong>
+          <dl className="kv">
+            <dt>Empreinte du fichier</dt><dd><code>{result.fileHash}</code></dd>
+            {result.proof && <><dt>Empreinte on-chain</dt><dd><code>{result.proof.ciphertext_hash}</code></dd></>}
+            {result.proof?.tx && <><dt>Transaction</dt><dd><code>{shortHash(result.proof.tx.tx_hash, 14, 8)}</code> · bloc #{result.proof.tx.block_number}</dd></>}
+            {result.proof && <><dt>Auteur</dt><dd><code>{shortHash(result.proof.author_org_id, 14, 8)}</code></dd></>}
+          </dl>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function BlockchainPage() {
+  const [network, setNetwork] = useState(null);
+  const [networkError, setNetworkError] = useState(null);
+  const [blocks, setBlocks] = useState(null);
+  const [blocksError, setBlocksError] = useState(null);
+
+  const loadNetwork = useCallback(() => {
+    api(NETWORK_PATH)
+      .then(async (res) => {
+        if (res.status === 200) { setNetwork(await res.json()); setNetworkError(null); return; }
+        setNetwork(null);
+        setNetworkError(describeChainProblem(res.status, (await problemOf(res))?.code));
+      })
+      .catch(() => { setNetwork(null); setNetworkError('Passerelle injoignable.'); });
+  }, []);
+  const loadBlocks = useCallback(() => {
+    api(blocksUrl(8))
+      .then(async (res) => {
+        if (res.status === 200) { setBlocks((await res.json()).items); setBlocksError(null); return; }
+        setBlocksError(describeChainProblem(res.status, (await problemOf(res))?.code));
+      })
+      .catch(() => setBlocksError('Passerelle injoignable.'));
+  }, []);
+  usePolling(loadNetwork, 5000);
+  usePolling(loadBlocks, 4000);
+
+  return (
+    <>
+      <NetworkOverview network={network} error={networkError} />
+      <div className="two-col">
+        <BlocksCard blocks={blocks} error={blocksError} />
+        <ValidatorsCard network={network} blocks={blocks} />
+      </div>
+      <ProofVerifier />
+      <ContractsCard network={network} />
+    </>
+  );
+}
+
 // ------------------------------------------------------------------ coque applicative (US-061)
 // Navigation par fragment (#/…) : aucune dépendance de routage, retour/avant du navigateur conservés.
 const ROUTE_INFO = {
@@ -1953,7 +2178,7 @@ function RoutePage({ id, session }) {
         </>
       );
     case 'blockchain':
-      return null; // page livrée avec US-062
+      return <BlockchainPage />;
     case 'team':
       return <Collaborators session={session} />;
     case 'consortium':
