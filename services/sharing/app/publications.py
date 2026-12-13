@@ -34,6 +34,7 @@ import uuid
 from typing import Callable
 
 import httpx
+from ztc_auth import ProblemError
 
 from app import envelopes, packets
 from app.directory import DirectoryUnavailable, RecipientRejected
@@ -141,6 +142,7 @@ class Publisher:
         self._running: set[str] = set()
         self._guard = threading.Lock()
         self.background = True  # les tests exécutent le flux dans le thread de la requête
+        self.correction_guard = None  # US-038 : contrôle de la base confirmée avant une nouvelle soumission
 
     @property
     def lease_ttl(self) -> float:
@@ -273,6 +275,12 @@ class Publisher:
                                         "transaction inconnue, paquet conservé.", retryable=True, discard=False) from None
             if known is not None:
                 return self._apply(draft_id, document, known)
+        if document.get("previous") is not None and self.correction_guard is not None:
+            try:
+                self.correction_guard(document)
+            except ProblemError as exc:
+                raise PublicationFailed(exc.code, "Correction non envoyée : " + (exc.detail or "droits du registre illisibles."),
+                                        retryable=exc.code == "CHAIN_UNREACHABLE") from None
         version = document["version"]
         body = {"action": "publish", "publication_id": document["publication_id"], "version": version,
                 "previous_version": None if version == 1 else version - 1,

@@ -107,6 +107,32 @@ class FakeDirectory:
         return VerifiedKey(org_id, "Org " + org_id[2], "org-enc-2026", "0x" + "e" * 64)
 
 
+class FakeChain:
+    """Métadonnées confirmées simulées ; aucune version implicite à partir d'un brouillon local."""
+    def __init__(self):
+        self.proofs, self.down = {}, False
+
+    def status(self, _):
+        if self.down:
+            raise ProblemError("CHAIN_UNREACHABLE")
+        return "active"
+
+    def proof(self, pub, version):
+        if self.down:
+            raise ProblemError("CHAIN_UNREACHABLE")
+        if (pub, version) not in self.proofs:
+            raise ProblemError("NOT_FOUND")
+        return copy.deepcopy(self.proofs[(pub, version)])
+
+    def confirm(self, draft):
+        self.proofs[(draft["publication_id"], draft["version"])] = {
+            "publication_id": draft["publication_id"], "version": draft["version"],
+            "previous_version": draft["previous"]["version"] if draft.get("previous") else None,
+            "author_org_id": ORG_A, "status": "active", "recipients": list(draft["recipients"]),
+            "ciphertext_hash": draft.get("ciphertext_sha256", "0x" + "1" * 64),
+            "tx": draft.get("tx", {})}
+
+
 @pytest.fixture
 def gateway(tmp_path):
     return FakeGateway(tmp_path / "gw", "org-a", ORG_A)
@@ -119,7 +145,7 @@ def env(monkeypatch, tmp_path, gateway):
     if ROOT and (ROOT / "Docs/contracts/v1/role-matrix.v1.json").exists():  # image : variable déjà définie
         monkeypatch.setenv("ZTC_ROLE_MATRIX_FILE", str(ROOT / "Docs/contracts/v1/role-matrix.v1.json"))
     cti, directory = FakeCti(), FakeDirectory()
-    client = TestClient(main.create_app(cti=cti, directory=directory), raise_server_exceptions=False)
+    client = TestClient(main.create_app(cti=cti, directory=directory, chain=FakeChain()), raise_server_exceptions=False)
     return client, cti, directory
 
 
@@ -222,13 +248,14 @@ def test_instantane_non_conforme_rejete(env, gateway):
 
 def test_version_suivante(env, gateway):
     first = post(env, gateway).json()
+    env[0].app.state.chain.confirm(first)
     previous = {"publication_id": first["publication_id"], "version": 1}
-    second = post(env, gateway, body(previous=previous))
+    second = post(env, gateway, body(previous=previous, confirm_recipients=True))
     assert second.status_code == 201 and second.json()["version"] == 2
     assert second.json()["publication_id"] == first["publication_id"]
-    assert post(env, gateway, body(previous=previous)).status_code == 409  # v2 existe déjà
+    assert post(env, gateway, body(previous=previous, confirm_recipients=True)).status_code == 409  # v2 existe déjà
     unknown = {"publication_id": "0x" + "9" * 64, "version": 1}
-    assert post(env, gateway, body(previous=unknown)).status_code == 404
+    assert post(env, gateway, body(previous=unknown, confirm_recipients=True)).status_code == 404
 
 
 def test_lecteur_ne_cree_pas(env, gateway):

@@ -1,0 +1,27 @@
+{
+  "story": "US-038",
+  "issue": "SCRUM-50",
+  "date": "2026-12-13",
+  "branch": "SCRUM-50-us-038-correction",
+  "initial_develop_commit": "ffbb6ba",
+  "integration_parent_commit": "400e2cc",
+  "merge_order": ["US-040 PR #51", "US-038 PR"],
+  "standalone_validation": {
+    "targeted_sharing": {"passed": 90, "failed": 0},
+    "full_sharing": {"passed": 511, "skipped": 3, "failed": 0},
+    "frontend": {"passed": 100, "failed": 0, "production_build": "passed"}
+  },
+  "integration_validation": {
+    "full_sharing": {"passed": 551, "skipped": 3, "failed": 0},
+    "additional_recipient_change_then_correction_test": {"passed": 1, "failed": 0, "run_separately_after_full_suite": true},
+    "frontend": {"passed": 106, "failed": 0, "production_build": "passed"},
+    "contracts_and_secret_scan": {"passed": 108, "failed": 0},
+    "browser": {"passed": 8, "failed": 0, "report": "ui-smoke.json", "api_responses": "scripted"},
+    "merge_after_us040": "clean"
+  },
+  "solidity": {"passed": 75, "failed": 0, "runtime": "Hardhat local network", "published_abis_match": true},
+  "docker_compose_config": "passed",
+  "real_besu": false,
+  "peer_review": "pending",
+  "jira_status_modified": false
+}

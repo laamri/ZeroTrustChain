@@ -66,7 +66,8 @@ class DraftRequest:
 def parse_draft_request(raw: object, own_org_id: str) -> DraftRequest:
     if not isinstance(raw, dict):
         raise DraftInvalid([{"pointer": "", "message": "objet JSON attendu"}])
-    allowed = {"source_event_uuid", "selected_attribute_uuids", "include_tags", "include_attack", "recipients", "previous"}
+    allowed = {"source_event_uuid", "selected_attribute_uuids", "include_tags", "include_attack", "recipients", "previous",
+               "confirm_recipients"}
     errors = [{"pointer": f"/{k}", "message": "champ inconnu"} for k in sorted(set(raw) - allowed)]
     event_uuid = str(raw.get("source_event_uuid", "")).lower()
     if not UUID_ANY.fullmatch(event_uuid):
@@ -117,6 +118,10 @@ def parse_draft_request(raw: object, own_org_id: str) -> DraftRequest:
             previous = None
         else:
             previous = {"publication_id": previous["publication_id"], "version": previous["version"]}
+        if raw.get("confirm_recipients") is not True:
+            errors.append({"pointer": "/confirm_recipients", "message": "Confirmez explicitement les destinataires de la correction."})
+    elif "confirm_recipients" in raw:
+        errors.append({"pointer": "/confirm_recipients", "message": "Confirmation réservée aux corrections."})
     if errors:
         raise DraftInvalid(errors[:50])
     return DraftRequest(event_uuid, tuple(picked), flags[0], flags[1], tuple(chosen), previous)
@@ -163,6 +168,12 @@ class DraftStore:
     def get(self, draft_id: str) -> dict | None:
         with self._db() as db:
             row = db.execute("SELECT document FROM drafts WHERE draft_id = ?", (draft_id,)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def by_version(self, publication_id: str, version: int) -> dict | None:
+        with self._db() as db:
+            row = db.execute("SELECT document FROM drafts WHERE publication_id = ? AND version = ?",
+                             (publication_id, version)).fetchone()
         return json.loads(row[0]) if row else None
 
     def preview(self, draft_id: str) -> dict | None:

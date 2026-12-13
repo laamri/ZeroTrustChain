@@ -24,6 +24,7 @@ import {
 import {
   DRAFTS_PATH, attributeBlock, buildDraft, describeDraftProblem, draftUrl, errorTarget, eventBlock, previewUrl,
 } from './drafts.js';
+import { correctionUrl, describeCorrectionProblem, initialCorrectionSelection } from './corrections.js';
 import {
   STATE_LABELS as PUBLICATION_LABELS, describePublishProblem, failureText, isFinal, isSuccess, publishUrl, steps,
   canRetry, retryLabel, retryUrl,
@@ -652,13 +653,14 @@ function EventDetail({ uuid, onClose, canEnrich = false, canShare = false }) {
 }
 
 // ------------------------------------------------------------------ brouillon de partage (US-021)
-function DraftForm({ event }) {
+function DraftForm({ event, correction = null }) {
   const blocked = eventBlock(event);
   const selectable = event.attributes.filter((a) => !attributeBlock(a));
-  const [selected, setSelected] = useState([]);
-  const [recipientsText, setRecipientsText] = useState('');
-  const [includeTags, setIncludeTags] = useState(true);
-  const [includeAttack, setIncludeAttack] = useState(true);
+  const [selected, setSelected] = useState(() => correction ? initialCorrectionSelection(event, correction, attributeBlock) : []);
+  const [recipientsText, setRecipientsText] = useState(() => correction?.recipients.join('\n') ?? '');
+  const [includeTags, setIncludeTags] = useState(correction?.include_tags ?? true);
+  const [includeAttack, setIncludeAttack] = useState(correction?.include_attack ?? true);
+  const [confirmRecipients, setConfirmRecipients] = useState(false);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -673,7 +675,8 @@ function DraftForm({ event }) {
   async function submit(e) {
     e.preventDefault();
     if (submitting) return;
-    const { body, errors: found } = buildDraft({ eventUuid: event.uuid, selected, recipientsText, includeTags, includeAttack });
+    const { body, errors: found } = buildDraft({ eventUuid: event.uuid, selected, recipientsText, includeTags, includeAttack,
+      previous: correction?.previous, confirmRecipients });
     setErrors(found);
     setMessage(Object.keys(found).length ? 'Corrigez les champs signalés.' : null);
     if (Object.keys(found).length) return;
@@ -709,12 +712,14 @@ function DraftForm({ event }) {
     }
   }
 
-  if (preview) return <DraftPreview preview={preview} onReset={() => { setPreview(null); setSelected([]); }} />;
+  if (preview) return <DraftPreview preview={preview} onReset={correction ? undefined : () => { setPreview(null); setSelected([]); }} />;
 
   const recipientErrors = Object.entries(errors).filter(([k]) => k.startsWith('rec:') || k.startsWith('/recipients'));
   return (
-    <form onSubmit={submit} className="create-event draft" aria-label="Préparer un partage" data-testid="draft-form" noValidate>
-      <h3 className="wide">Préparer un partage</h3>
+    <form onSubmit={submit} className="create-event draft" aria-label={correction ? 'Préparer la correction' : 'Préparer un partage'} data-testid="draft-form" noValidate>
+      <h3 className="wide">{correction ? `Préparer la version ${correction.next_version}` : 'Préparer un partage'}</h3>
+      {correction && <p className="note wide">Contenu actuel du MISP local. Choisissez les champs corrigés : un nouvel instantané sera figé.
+        La version {correction.previous.version}, son paquet et sa preuve restent conservés.</p>}
       <p className="note wide">Seuls les attributs cochés sont copiés ; commentaires internes, objets et notes d’analyste ne sont jamais transmis.
         Restrictions d’origine conservées : {restrictionSummary(event.restrictions)}.</p>
       <fieldset className="wide">
@@ -738,13 +743,17 @@ function DraftForm({ event }) {
       </fieldset>
       <label className="inline"><input type="checkbox" checked={includeTags} onChange={(e) => setIncludeTags(e.target.checked)} /> Inclure les étiquettes descriptives (TLP, ATT&amp;CK…)</label>
       <label className="inline"><input type="checkbox" checked={includeAttack} onChange={(e) => setIncludeAttack(e.target.checked)} /> Inclure les techniques ATT&amp;CK</label>
-      <label className="wide">Destinataires (identifiants d’organisation 0x…, un par ligne)
-        <textarea rows={3} value={recipientsText} onChange={(e) => setRecipientsText(e.target.value)} spellCheck={false} />
+      <label className="wide">{correction ? 'Destinataires courants de la version précédente' : 'Destinataires (identifiants d’organisation 0x…, un par ligne)'}
+        <textarea rows={3} value={recipientsText} readOnly={Boolean(correction)} onChange={(e) => setRecipientsText(e.target.value)} spellCheck={false} />
         {recipientErrors.map(([k, v]) => <span key={k} className="error small" role="alert">{k.startsWith('rec:') ? `${k.slice(4, 14)}… : ` : ''}{v}</span>)}
       </label>
+      {correction && <label className="inline wide"><input type="checkbox" checked={confirmRecipients}
+        onChange={(e) => setConfirmRecipients(e.target.checked)} /> Je confirme ces destinataires pour la nouvelle version.
+        {errors['/confirm_recipients'] && <span className="error small" role="alert">{errors['/confirm_recipients']}</span>}
+      </label>}
       <p className="note wide">Chaque destinataire doit avoir une clé de chiffrement vérifiée dans l’annuaire du coordinateur ; sinon rien n’est préparé.</p>
       {message && <p className="error wide" role="alert">{message}</p>}
-      <div className="toolbar wide"><button type="submit" disabled={submitting}>{submitting ? 'Préparation…' : 'Préparer le brouillon'}</button></div>
+      <div className="toolbar wide"><button type="submit" disabled={submitting}>{submitting ? 'Préparation…' : correction ? 'Préparer la correction' : 'Préparer le brouillon'}</button></div>
     </form>
   );
 }
@@ -754,12 +763,13 @@ function DraftPreview({ preview, onReset }) {
   return (
     <section className="draft" data-testid="draft-preview">
       <div className="space-header">
-        <h3>Brouillon préparé</h3>
-        <button type="button" className="secondary" onClick={onReset}>Nouveau brouillon</button>
+        <h3>{draft.previous ? `Correction v${draft.version} préparée` : 'Brouillon préparé'}</h3>
+        {onReset && <button type="button" className="secondary" onClick={onReset}>Nouveau brouillon</button>}
       </div>
       <dl className="identity">
         <dt>Brouillon</dt><dd><code>{draft.draft_id}</code></dd>
         <dt>Publication</dt><dd><code>{draft.publication_id}</code> · version {draft.version}</dd>
+        {draft.previous && <><dt>Version précédente conservée</dt><dd>v{draft.previous.version} · <a href={timelineHref(draft.publication_id)}>Consulter la chronologie</a></dd></>}
         {filtered && <><dt>Restrictions</dt><dd>TLP:{filtered.restrictions.tlp.toUpperCase()} · distribution MISP {filtered.restrictions.misp_distribution}</dd></>}
         {digest && <><dt>Empreinte de l’aperçu</dt><dd><code>{digest}</code></dd></>}
       </dl>
@@ -785,7 +795,7 @@ function DraftPreview({ preview, onReset }) {
           {filtered.attack_techniques?.length > 0 && <p>ATT&amp;CK : {filtered.attack_techniques.join(', ')}</p>}
         </>
       )}
-      <PublicationPanel initial={draft} />
+      <PublicationPanel key={draft.draft_id} initial={draft} />
     </section>
   );
 }
@@ -849,6 +859,8 @@ function PublicationPanel({ initial }) {
   return (
     <div className="publication" data-testid="publication">
       <h4>Publication</h4>
+      {draft.previous && <p className="note">Suivi de v{draft.version}. La version v{draft.previous.version} conserve son propre paquet et sa preuve,
+        y compris si cette correction échoue.</p>}
       <p>État : <strong data-testid="publication-state">{PUBLICATION_LABELS[draft.state] ?? draft.state}</strong></p>
       {started && (
         <ol className="steps">
@@ -876,6 +888,54 @@ function PublicationPanel({ initial }) {
       )}
       {message && <p className="error" role="alert">{message}</p>}
     </div>
+  );
+}
+
+function CorrectionPanel({ publicationId, version, onChanged }) {
+  const [context, setContext] = useState(null);
+  const [event, setEvent] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  async function open() {
+    setBusy(true); setError(null); setContext(null); setEvent(null); setPreview(null);
+    try {
+      const res = await api(correctionUrl(publicationId, version));
+      if (res.status !== 200) return setError(describeCorrectionProblem(res.status, await problemOf(res)));
+      const data = await res.json();
+      if (data.previous?.publication_id !== publicationId || data.previous?.version !== version) {
+        return setError('Contexte incohérent : actualisez la chronologie.');
+      }
+      setContext(data);
+      if (data.correction) {
+        // La tâche et son instantané existent déjà : reprise, sans nouvelle lecture MISP ni nouvelle version.
+        const state = await api(draftUrl(data.correction.draft_id));
+        const snapshot = await api(previewUrl(data.correction.draft_id));
+        if (state.status !== 200 || snapshot.status !== 200) return setError('Correction existante indisponible. Réessayez.');
+        setPreview({ ...(await snapshot.json()), draft: await state.json() });
+      } else {
+        const source = await api(eventUrl(data.source_event_uuid));
+        if (source.status === 200) setEvent(await source.json());
+        else setError(describeEventsProblem(source.status, await problemOf(source)));
+      }
+    } catch { setError('Service injoignable : aucune nouvelle correction préparée.'); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <section className="panel correction-panel" data-testid="correction-panel">
+      <h3>Corriger la publication</h3>
+      <p className="note small">Après modification de l'événement dans votre MISP, préparez une nouvelle version liée à v{version}.
+        Les anciennes versions restent consultables ; les destinataires n'importent pas automatiquement la correction.</p>
+      <div className="toolbar">
+        <button type="button" onClick={open} disabled={busy}>{busy ? 'Lecture…' : context ? 'Reprendre la correction' : 'Corriger cette publication…'}</button>
+        {context && <button type="button" className="secondary" onClick={onChanged}>Actualiser la chronologie</button>}
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      {preview && <DraftPreview preview={preview} />}
+      {event && context && <DraftForm key={`${publicationId}/${version}`} event={event} correction={context} />}
+    </section>
   );
 }
 
@@ -2170,6 +2230,8 @@ function TimelinePage({ role }) {
   }
 
   const notice = indexNotice(data?.index);
+  const canCorrect = data?.access === 'producer' && data.current_status === 'active' && latestVersion(data.entries)
+    && can(role, 'getCorrectionContext') && can(role, 'createDraft');
   return (
     <>
       <section className="panel">
@@ -2182,6 +2244,8 @@ function TimelinePage({ role }) {
         </form>
         {error && <p className="error" role="alert">{error}</p>}
       </section>
+      {canCorrect && <CorrectionPanel key={`${data.publication_id}/${latestVersion(data.entries)}`}
+        publicationId={data.publication_id} version={latestVersion(data.entries)} onChanged={reload} />}
       {data && (
         <div className="two-col">
           <section className="panel" data-testid="timeline">

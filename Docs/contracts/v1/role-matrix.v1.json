@@ -547,6 +547,16 @@
       ]
     },
     {
+      "operation_id": "getCorrectionContext",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/publications/{publication_id}/versions/{version}/correction",
+      "roles": [
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
       "operation_id": "getPublicationRecipients",
       "service": "sharing",
       "method": "GET",

@@ -153,3 +153,16 @@ pour reprendre un envoi incertain. Les enveloppes supplémentaires ne sont servi
 L'échange relit les droits à chaque récupération : un destinataire retiré ne reçoit plus ni paquet ni enveloppe.
 Les preuves et les copies déjà reçues restent conservées. Le contrat interdit une liste vide ; utiliser le retrait
 de publication pour arrêter tout partage. [Preuves, tests et limites](../../Docs/evidence/US-040/README.md).
+
+## US-038 — Corriger une publication du producteur
+
+Dans la chronologie, **Corriger cette publication…** charge le MISP local actuel et propose les anciens
+attributs encore partageables. Les destinataires courants sont repris avec une confirmation explicite.
+`GET /api/v1/sharing/publications/{id}/versions/{version}/correction` vérifie l'auteur et la dernière version
+confirmée ; une tâche de correction existante est retrouvée pour suivre ou reprendre le même brouillon.
+
+`POST /api/v1/sharing/drafts` avec `previous` exige `confirm_recipients: true`, la même source et les mêmes
+destinataires que le registre courant. La séquence et les droits sont revérifiés avant une nouvelle soumission.
+Le pipeline existant produit un nouvel instantané et un nouveau paquet, puis appelle `publishNextVersion`.
+La tâche V2 reste séparée de V1 ; un échec ne modifie ni l'ancien paquet ni sa preuve. Aucun import automatique
+chez le destinataire. [Preuves, tests et commandes](../../Docs/evidence/US-038/README.md).

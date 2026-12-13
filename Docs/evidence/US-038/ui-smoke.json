@@ -1,0 +1,19 @@
+{
+  "story": "US-038",
+  "issue": "SCRUM-50",
+  "generated_at": "2026-12-13T16:01:11.463Z",
+  "environment": "msedge headless / Playwright, real React, scripted APIs",
+  "real_besu": false,
+  "passed": 8,
+  "checks": [
+    "fresh MISP fields and previous selection shown; no request without explicit recipient confirmation",
+    "V2 pending is shown separately; confirmed timeline retains V1 only",
+    "confirmed V1 and V2 each keep their own proof hash and sequence",
+    "failed V2 resumes same persisted draft without replacing V1 or rereading MISP",
+    "network retry reuses identical operation key and correction body",
+    "stale correction base is explained and no draft form is offered",
+    "reader and other producer/recipient cannot open the correction action",
+    "correction form fits mobile width"
+  ],
+  "uncaught_page_errors": []
+}

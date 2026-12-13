@@ -39,7 +39,7 @@ export function parseRecipients(text) {
   return [...new Set(text.split(/[\s,;]+/).map((s) => s.trim().toLowerCase()).filter(Boolean))];
 }
 
-export function buildDraft({ eventUuid, selected, recipientsText, includeTags, includeAttack }, ownOrgId = null) {
+export function buildDraft({ eventUuid, selected, recipientsText, includeTags, includeAttack, previous, confirmRecipients }, ownOrgId = null) {
   const errors = {};
   const recipients = parseRecipients(recipientsText);
   if (selected.length === 0) errors['/selected_attribute_uuids'] = 'Cochez au moins un attribut.';
@@ -56,6 +56,13 @@ export function buildDraft({ eventUuid, selected, recipientsText, includeTags, i
     include_attack: Boolean(includeAttack),
     recipients,
   };
+  if (previous) {
+    if (!ORG_ID.test(previous.publication_id ?? '') || !Number.isInteger(previous.version)
+      || previous.version < 1 || previous.version >= 65535) errors['/previous'] = 'Version précédente invalide.';
+    if (confirmRecipients !== true) errors['/confirm_recipients'] = 'Confirmez les destinataires de cette correction.';
+    body.previous = { ...previous };
+    body.confirm_recipients = confirmRecipients === true;
+  }
   return { body, errors };
 }
 
