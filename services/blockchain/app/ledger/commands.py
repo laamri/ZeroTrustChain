@@ -36,6 +36,13 @@ class Withdraw(_Strict):
     version: Version
 
 
+class UpdateRecipients(_Strict):
+    action: Literal["update_recipients"]
+    publication_id: Bytes32
+    version: Version
+    recipients: Annotated[list[Bytes32], Field(min_length=1, max_length=32)]
+
+
 class Assess(_Strict):
     action: Literal["assess"]
     publication_id: Bytes32
@@ -51,7 +58,7 @@ class OrgCommand(_Strict):
     account: Address | None = None
 
 
-Command = Annotated[Union[Publish, Withdraw, Assess, OrgCommand], Field(discriminator="action")]
+Command = Annotated[Union[Publish, Withdraw, UpdateRecipients, Assess, OrgCommand], Field(discriminator="action")]
 COMMAND = TypeAdapter(Command)
 
 ORG_ACTIONS = {"register_org": "registerOrganization", "suspend_org": "suspendOrganization",
@@ -61,7 +68,7 @@ CONSORTIUM_ACTIONS = {"register_org": 1, "suspend_org": 2, "reactivate_org": 3}
 # US-043 : codes de l'énumération AssessmentRegistry.Verdict (None = 0) ; mêmes valeurs que assessment.schema.json.
 VERDICTS = {"corroborated": 1, "plausible": 2, "doubtful": 3, "false_positive": 4}
 VERDICT_NAMES = {code: name for name, code in VERDICTS.items()}
-PUBLICATION_ACTIONS = frozenset({"publish", "withdraw", "assess"})
+PUBLICATION_ACTIONS = frozenset({"publish", "withdraw", "update_recipients", "assess"})
 # Appelant autorisé par action (en plus des x-roles de la route) : la gouvernance n'est
 # accessible qu'au service d'administration, les publications qu'au service de partage.
 ACTION_CALLERS = {**{a: "service:admin" for a in ORG_ACTIONS}, **{a: "service:sharing" for a in PUBLICATION_ACTIONS}}

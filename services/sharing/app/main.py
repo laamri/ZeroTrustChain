@@ -29,6 +29,7 @@ from app.drafts import UUID4, DraftInvalid, DraftStore, parse_draft_request
 from app.publications import HttpLedger, Publisher, RecoveryWorker, UnconfiguredLedger
 from app.storage import PacketStore
 from app.withdrawals import BYTES32 as PUBLICATION_ID, WithdrawalStore, Withdrawer, parse_request as parse_withdrawal
+from app.recipient_access import AccessStore, RecipientAccess, parse_recipients, reference as recipient_reference
 from app.provisioned_directory import DirectoryClient, register as register_directory
 
 HEALTH_PATH = "/internal/sharing/health"
@@ -48,6 +49,7 @@ RECEPTION_IMPORT_PATH = RECEPTION_PATH + "/import"
 PUBLICATION_PATH = "/api/v1/sharing/publications/{publication_id}"
 WITHDRAW_PATH = PUBLICATION_PATH + "/versions/{version}/withdraw"
 WITHDRAWAL_PATH = PUBLICATION_PATH + "/withdrawal"
+RECIPIENTS_PATH = PUBLICATION_PATH + "/versions/{version}/recipients"
 # Jeton aud=ztc:admin émis par la passerelle pour declareOwnEncryptionKey uniquement (US-020).
 DELEGATION_HEADER = "X-ZTC-Admin-Delegation"
 
@@ -124,8 +126,12 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         client=ExchangeClient(lambda: app.state.directory.request_signer(), transport=exchange_transport,
                               ca_file=os.environ.get("EXCHANGE_CA_FILE", "").strip() or None),
         keyring=keyring or keyring_from_env(settings.org_id), cti=lambda: app.state.cti)
+    app.state.recipient_access = RecipientAccess(
+        store=AccessStore(settings.data_dir), packets_store=app.state.packet_store,
+        chain=_Late(app, "chain"), directory=_Late(app, "directory"),
+        ledger=lambda: app.state.publisher.ledger, keyring=lambda: app.state.receiver.keyring(), org_id=settings.org_id)
     app.state.exchange = ExchangeService(org_id=settings.org_id, store=app.state.packet_store,
-                                         chain=_Late(app, "chain"))
+                                         chain=_Late(app, "chain"), recipient_access=app.state.recipient_access)
     install_exchange_auth(app, ExchangeAuthenticator(
         chain_id=chain_id_from_env(), self_org_id=settings.org_id,
         keys=DirectorySigningKeys(_Late(app, "directory")), registry=_Late(app, "chain"),
@@ -430,6 +436,34 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
             raise ProblemError("VALIDATION_FAILED", "publication_id attendu (0x + 64 hexadécimaux minuscules).")
         response.headers["Cache-Control"] = "no-store"
         return app.state.withdrawer.current(publication_id)
+
+    @app.get(RECIPIENTS_PATH)
+    def get_publication_recipients(publication_id: str, version: str, response: Response,
+                                   principal: Principal = Depends(current_principal)) -> dict:
+        if principal.org_id != settings.org_id:
+            raise ProblemError("ACCESS_DENIED")
+        pub, number = recipient_reference(publication_id, version)
+        response.headers["Cache-Control"] = "no-store"
+        return app.state.recipient_access.current(pub, number)
+
+    @app.put(RECIPIENTS_PATH, status_code=202)
+    def update_publication_recipients(publication_id: str, version: str, response: Response,
+                                      payload: object = Body(default=None),
+                                      idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+                                      principal: Principal = Depends(current_principal)) -> dict:
+        if principal.org_id != settings.org_id:
+            raise ProblemError("ACCESS_DENIED")
+        if not idempotency_key or not UUID4.fullmatch(idempotency_key):
+            raise ProblemError("VALIDATION_FAILED", "Idempotency-Key attendu (UUID v4).")
+        pub, number = recipient_reference(publication_id, version)
+        recipients = parse_recipients(payload, settings.org_id)
+        if app.state.recipient_access.store.get(idempotency_key) is None:
+            ensure_self_active("modifier les destinataires")
+        task, started = app.state.recipient_access.request(pub, number, recipients, idempotency_key)
+        response.headers["Idempotency-Replayed"] = str(not started).lower()
+        response.headers["Location"] = RECIPIENTS_PATH.format(publication_id=pub, version=number)
+        response.headers["Cache-Control"] = "no-store"
+        return task
 
     @app.get(RECEPTION_PATH)
     def get_reception(import_id: str, principal: Principal = Depends(current_principal)) -> dict:

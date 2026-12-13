@@ -137,3 +137,19 @@ Un worker (`PUBLICATION_RECOVERY_INTERVAL`, 30 s par défaut, 0 = désactivé) r
 sous bail exclusif en base, relit toute transaction connue avant un nouvel envoi et retente les erreurs
 transitoires de façon bornée (5 reprises, attente exponentielle). `POST /api/v1/sharing/drafts/{id}/retry` :
 relance habilitée depuis `failed`, ou revérification du paquet d'une preuve `unavailable` (jamais réécrite).
+
+## US-040 — Modifier les destinataires d'une version
+
+Depuis la chronologie du producteur : choisir la version et confirmer 1 à 32 destinataires. `GET`/`PUT
+/api/v1/sharing/publications/{id}/versions/{version}/recipients` lisent les droits courants et suivent l'opération ;
+le PUT est réservé aux analystes et administrateurs avec `Idempotency-Key` UUID v4. L'auteur est relu dans le registre.
+
+Un ajout réutilise le paquet inchangé : clé AES récupérée avec le trousseau du producteur
+(`ENCRYPTION_PRIVATE_KEY_DIR`, `<kid>.pem` historique), authentification du paquet, puis nouvelles enveloppes RSA
+avec l'annuaire vérifié. Elles sont persistées dans `DATA_DIR/recipient-access.sqlite3` avant la commande
+`update_recipients` du service blockchain. Une seule opération en cours par version ; même clé et même corps
+pour reprendre un envoi incertain. Les enveloppes supplémentaires ne sont servies qu'après reçu confirmé.
+
+L'échange relit les droits à chaque récupération : un destinataire retiré ne reçoit plus ni paquet ni enveloppe.
+Les preuves et les copies déjà reçues restent conservées. Le contrat interdit une liste vide ; utiliser le retrait
+de publication pour arrêter tout partage. [Preuves, tests et limites](../../Docs/evidence/US-040/README.md).

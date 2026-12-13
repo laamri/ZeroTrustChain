@@ -1,5 +1,7 @@
 # Suivi du backlog ZeroTrustChain
 
+Dernier relevé complet : [13 décembre 2026 — 63 stories, choix et implémentation d'US-040](user-stories-review-2026-12-13.md). Les chiffres et statuts ci-dessous restent historiques.
+
 Date du relevé : **3 décembre 2026**. Révision examinée : `052bea342073d2237c5e8d1fae9d955ea88c8aa4`.
 
 **Relevé initial historique.** L'implémentation du registre et les vérifications MISP réalisées ensuite sont transmises dans le [guide de passation US-006 et US-007](team-handoff-us006-us007.md), les [preuves US-007](../evidence/US-007/README.md) et les [preuves US-006](../evidence/US-006/README.md). Les lignes ci-dessous décrivent le premier relevé et ne constituent pas l'état technique actuel du commit `4f8717c`.

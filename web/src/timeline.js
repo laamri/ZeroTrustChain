@@ -41,7 +41,7 @@ export const TASK_LABELS = {
   failed: 'Échec d’envoi',
 };
 
-export const ACTION_LABELS = { publish: 'Publication', withdraw: 'Retrait', assess: 'Évaluation' };
+export const ACTION_LABELS = { publish: 'Publication', withdraw: 'Retrait', assess: 'Évaluation', update_recipients: 'Destinataires' };
 
 export const ACCESS_LABELS = {
   producer: 'Vous êtes le producteur : détail complet, destinataires compris.',

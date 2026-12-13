@@ -5,6 +5,16 @@
   --brand: #3b6cf6; --brand-ink: #24499e; --brand-soft: #eaf0ff; --mint: #22d3a6;
   --radius: 14px; --shadow: 0 1px 2px #14213d0d, 0 8px 24px #14213d12;
 }
+/* US-040: recipient controls and long public references remain usable on narrow screens. */
+.recipient-access .version-picker { display: flex; align-items: center; gap: .65rem; }
+.recipient-access select { padding: .4rem .65rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+.recipient-access ul { padding-left: 1.2rem; overflow-wrap: anywhere; }
+.recipient-access .recipient-list { display: grid; gap: .5rem; margin: 1rem 0; padding: .75rem; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.recipient-access .check { display: flex; align-items: center; gap: .5rem; overflow-wrap: anywhere; }
+.recipient-access .badge { white-space: normal; }
+.recipient-access .recipient-transaction { overflow-wrap: anywhere; }
+.recipient-access .recipient-transaction code { white-space: normal; }
+.recipient-access .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 * { box-sizing: border-box; }
 body { margin: 0; font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--canvas); color: var(--ink); }
 a { color: var(--brand-ink); }

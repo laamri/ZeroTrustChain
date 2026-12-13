@@ -21,6 +21,30 @@ components:
         application/problem+json:
           schema: {$ref: '../schemas/error.schema.json'}
   schemas:
+    RecipientChange:
+      type: object
+      additionalProperties: false
+      required: [operation_id, publication_id, version, recipients, state, created_at, updated_at]
+      properties:
+        operation_id: {$ref: ../schemas/common.schema.json#/$defs/OperationId}
+        publication_id: {$ref: ../schemas/common.schema.json#/$defs/PublicationId}
+        version: {$ref: ../schemas/common.schema.json#/$defs/Version}
+        recipients: {$ref: ../schemas/publication.schema.json#/properties/recipients}
+        state: {type: string, enum: [pending, submitted, confirmed, reverted, failed]}
+        tx: {$ref: '#/components/schemas/Withdrawal/properties/tx'}
+        failure: {type: string}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    RecipientPolicy:
+      type: object
+      additionalProperties: false
+      required: [publication_id, version, status, recipients]
+      properties:
+        publication_id: {$ref: ../schemas/common.schema.json#/$defs/PublicationId}
+        version: {$ref: ../schemas/common.schema.json#/$defs/Version}
+        status: {type: string, enum: [active, withdrawn]}
+        recipients: {$ref: ../schemas/publication.schema.json#/properties/recipients}
+        operation: {$ref: '#/components/schemas/RecipientChange'}
     Withdrawal:
       type: object
       additionalProperties: false
@@ -69,6 +93,69 @@ components:
       description: Jeton court émis par la passerelle (aud = service cible, org_id, user_id, role). Appels internes uniquement,
         réseau privé de l'organisation.
 paths:
+  /api/v1/sharing/publications/{publication_id}/versions/{version}/recipients:
+    parameters:
+    - {name: publication_id, in: path, required: true, schema: {$ref: '../schemas/common.schema.json#/$defs/PublicationId'}}
+    - {name: version, in: path, required: true, schema: {$ref: '../schemas/common.schema.json#/$defs/Version'}}
+    get:
+      operationId: getPublicationRecipients
+      summary: Lire les destinataires courants et la dernière modification (US-040)
+      description: Réservé au producteur ; droits relus dans le registre, tâche confirmée uniquement après reçu complet.
+      x-roles: [reader, contributor, org_admin]
+      responses:
+        '200':
+          description: Politique courante et dernière opération locale, sans clé ni enveloppe
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecipientPolicy'}
+        '401': {$ref: '#/components/responses/DirectoryError'}
+        '403': {$ref: '#/components/responses/DirectoryError'}
+        '404': {$ref: '#/components/responses/DirectoryError'}
+        '422': {$ref: '#/components/responses/DirectoryError'}
+        '503': {$ref: '#/components/responses/DirectoryError'}
+    put:
+      operationId: updatePublicationRecipients
+      summary: Modifier les destinataires d'une version du producteur (US-040)
+      description: >-
+        Prépare et persiste les nouvelles enveloppes RSA-OAEP avec la clé récupérée depuis l'enveloppe
+        du producteur, puis appelle updateRecipients du contrat existant via le service blockchain.
+        Le paquet chiffré et les preuves restent intacts. Une seule modification en cours par version.
+        L'API d'échange relit les droits courants à chaque récupération ; une nouvelle enveloppe n'est
+        servie qu'après reçu confirmé. Un retrait ne supprime pas les copies déjà reçues.
+        Le contrat exige au moins un destinataire : utiliser le retrait de publication pour arrêter tout partage.
+      x-roles: [contributor, org_admin]
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {$ref: '../schemas/common.schema.json#/$defs/OperationId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [recipients]
+              properties:
+                recipients: {$ref: '../schemas/publication.schema.json#/properties/recipients'}
+      responses:
+        '202':
+          description: Opération persistée ou reprise idempotente ; aucun succès avant reçu confirmé
+          headers:
+            Location: {schema: {type: string}}
+            Idempotency-Replayed: {schema: {type: string, enum: ['true', 'false']}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecipientChange'}
+        '401': {$ref: '#/components/responses/DirectoryError'}
+        '403': {$ref: '#/components/responses/DirectoryError'}
+        '404': {$ref: '#/components/responses/DirectoryError'}
+        '409': {$ref: '#/components/responses/DirectoryError'}
+        '410': {$ref: '#/components/responses/DirectoryError'}
+        '422': {$ref: '#/components/responses/DirectoryError'}
+        '500': {$ref: '#/components/responses/DirectoryError'}
+        '503': {$ref: '#/components/responses/DirectoryError'}
   /api/v1/sharing/drafts:
     post:
       operationId: createDraft
