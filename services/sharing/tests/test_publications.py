@@ -20,7 +20,7 @@ from app import envelopes, main, packets, schemas
 from app.directory import DirectoryUnavailable, RecipientRejected, VerifiedKey, fingerprint
 from app.publications import HttpLedger, LedgerRejected, LedgerUnavailable, UnconfiguredLedger
 from app.storage import StorageError
-from tests.test_drafts import ATTRS, EVENT, FILTERED, ORG_A, ORG_B, ROOT, FakeCti
+from tests.test_drafts import ATTRS, EVENT, FILTERED, ORG_A, ORG_B, ROOT, FakeCti, FakeChain
 
 ORG_E = "0x" + "e" * 64
 KEYS = {org: rsa.generate_private_key(public_exponent=65537, key_size=3072) for org in (ORG_A, ORG_B, ORG_E)}
@@ -77,7 +77,7 @@ def app(monkeypatch, tmp_path, gateway):
     if ROOT and (ROOT / "Docs/contracts/v1/role-matrix.v1.json").exists():  # image : variable déjà définie
         monkeypatch.setenv("ZTC_ROLE_MATRIX_FILE", str(ROOT / "Docs/contracts/v1/role-matrix.v1.json"))
     ledger = FakeLedger()
-    application = main.create_app(cti=FakeCti(), directory=Directory(), ledger=ledger)
+    application = main.create_app(cti=FakeCti(), directory=Directory(), ledger=ledger, chain=FakeChain())
     publisher = application.state.publisher
     publisher.background, publisher.sleep, publisher.poll_timeout = False, lambda _s: None, 0.0
     application.state.ledger_fake = ledger
@@ -172,9 +172,10 @@ def test_cle_deja_utilisee_pour_un_autre_brouillon(client, gateway):
 def test_version_suivante_soumise_avec_la_version_precedente(app, client, gateway):
     v1 = new_draft(client, gateway)
     publish(client, gateway, v1["draft_id"])
+    app.state.chain.confirm(app.state.drafts.get(v1["draft_id"]))
     response = client.post(main.DRAFTS_PATH, headers=headers(gateway, **{"Idempotency-Key": str(uuid.uuid4())}),
                            json={"source_event_uuid": EVENT, "selected_attribute_uuids": ATTRS[:1], "recipients": [ORG_B],
-                                 "previous": {"publication_id": v1["publication_id"], "version": 1}})
+                                 "previous": {"publication_id": v1["publication_id"], "version": 1}, "confirm_recipients": True})
     v2 = response.json()
     assert publish(client, gateway, v2["draft_id"]).json()["state"] == "available"
     body = app.state.ledger_fake.submitted[-1][1]

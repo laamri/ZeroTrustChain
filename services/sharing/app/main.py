@@ -26,6 +26,7 @@ from app.exchange import ChainReader, DirectorySigningKeys, ExchangeService, Unc
 from app.catalog import Catalog, parse_query
 from app.receptions import ExchangeClient, Receiver, ReceptionStore, keyring_from_env, public as reception_view
 from app.drafts import UUID4, DraftInvalid, DraftStore, parse_draft_request
+from app.corrections import Corrections, reference as correction_reference
 from app.publications import HttpLedger, Publisher, RecoveryWorker, UnconfiguredLedger
 from app.storage import PacketStore
 from app.withdrawals import BYTES32 as PUBLICATION_ID, WithdrawalStore, Withdrawer, parse_request as parse_withdrawal
@@ -50,6 +51,8 @@ PUBLICATION_PATH = "/api/v1/sharing/publications/{publication_id}"
 WITHDRAW_PATH = PUBLICATION_PATH + "/versions/{version}/withdraw"
 WITHDRAWAL_PATH = PUBLICATION_PATH + "/withdrawal"
 RECIPIENTS_PATH = PUBLICATION_PATH + "/versions/{version}/recipients"
+
+CORRECTION_PATH = PUBLICATION_PATH + "/versions/{version}/correction"
 # Jeton aud=ztc:admin émis par la passerelle pour declareOwnEncryptionKey uniquement (US-020).
 DELEGATION_HEADER = "X-ZTC-Admin-Delegation"
 
@@ -118,6 +121,8 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
     # US-029 : API d'échange producteur. Signature, nonce et statut du demandeur (US-028), puis droits
     # de la version relus dans le registre avant toute transmission.
     app.state.chain = chain if chain is not None else chain_from_env(settings.org_slug, settings.data_dir)
+    app.state.corrections = Corrections(drafts, _Late(app, "chain"), org_id=settings.org_id)
+    app.state.publisher.correction_guard = app.state.corrections.before_submit
     app.state.catalog = Catalog(org_id=settings.org_id, chain=_Late(app, "chain"), directory=_Late(app, "directory"))
     # US-031 : réception (client d'échange signé, vérification avant affichage).
     app.state.receiver = Receiver(
@@ -191,6 +196,9 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         if (done := replay()) is not None:
             return done
 
+        if request.previous is not None:
+            app.state.corrections.check(request.previous, request.source_event_uuid, request.recipients)
+
         # 1. Destinataires : uniquement des clés de chiffrement vérifiées dans l'annuaire (échec fermé).
         verified, errors = [], []
         for i, org_id in enumerate(request.recipients):
@@ -219,6 +227,8 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         with drafts.lock:
             if (done := replay()) is not None:
                 return done
+            if request.previous is not None:
+                app.state.corrections.check(request.previous, request.source_event_uuid, request.recipients)
             try:
                 document = drafts.create(request, idempotency_key, principal.user_id, snapshot, verified)
             except LookupError as exc:
@@ -464,6 +474,15 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         response.headers["Location"] = RECIPIENTS_PATH.format(publication_id=pub, version=number)
         response.headers["Cache-Control"] = "no-store"
         return task
+
+    @app.get(CORRECTION_PATH)
+    def get_correction_context(publication_id: str, version: str, response: Response,
+                                principal: Principal = Depends(current_principal)) -> dict:
+        if principal.org_id != settings.org_id:
+            raise ProblemError("ACCESS_DENIED")
+        pub, number = correction_reference(publication_id, version)
+        response.headers["Cache-Control"] = "no-store"
+        return app.state.corrections.context(pub, number)
 
     @app.get(RECEPTION_PATH)
     def get_reception(import_id: str, principal: Principal = Depends(current_principal)) -> dict:

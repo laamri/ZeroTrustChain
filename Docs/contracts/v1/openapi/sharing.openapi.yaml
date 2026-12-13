@@ -66,6 +66,19 @@ components:
         failure: {type: string}
         created_at: {type: string, format: date-time}
         updated_at: {type: string, format: date-time}
+    CorrectionContext:
+      type: object
+      additionalProperties: false
+      required: [previous, next_version, source_event_uuid, selected_attribute_uuids, include_tags, include_attack, recipients]
+      properties:
+        previous: {$ref: '../schemas/draft.schema.json#/properties/previous'}
+        next_version: {$ref: '../schemas/common.schema.json#/$defs/Version'}
+        source_event_uuid: {type: string, format: uuid}
+        selected_attribute_uuids: {$ref: '../schemas/draft.schema.json#/properties/selected_attribute_uuids'}
+        include_tags: {type: boolean}
+        include_attack: {type: boolean}
+        recipients: {$ref: '../schemas/publication.schema.json#/properties/recipients'}
+        correction: {$ref: '../schemas/draft.schema.json'}
     ProvisionedEncryptionKey:
       type: object
       additionalProperties: false
@@ -166,6 +179,10 @@ paths:
         filtrée (buildFilteredEvent) et la fige dans le brouillon. Diffusion d'origine trop restreinte
         → 422 DISTRIBUTION_VIOLATION ; destinataire sans clé vérifiée → 422 VALIDATION_FAILED
         (pointeur /recipients/i). Aucun brouillon n'est créé en cas de refus.
+        US-038 : previous désigne la dernière version confirmée d'une publication active du producteur.
+        Sa source et ses destinataires courants doivent être repris et confirm_recipients doit valoir true.
+        Nouvelle lecture MISP, nouvel instantané figé, même publication et version suivante ; refus d'une base
+        périmée, d'un autre auteur ou d'une correction concurrente. Ces droits sont revérifiés avant soumission.
       x-roles:
       - contributor
       - org_admin
@@ -256,6 +273,20 @@ paths:
                   $ref: ../schemas/draft.schema.json#/properties/recipients
                 previous:
                   $ref: ../schemas/draft.schema.json#/properties/previous
+                confirm_recipients:
+                  type: boolean
+                  const: true
+                  description: US-038, obligatoire avec previous ; confirmation explicite des destinataires courants.
+              allOf:
+              - if:
+                  required: [previous]
+                  properties:
+                    previous: {type: object}
+                then:
+                  required: [confirm_recipients]
+                else:
+                  not:
+                    required: [confirm_recipients]
   /api/v1/sharing/drafts/{draft_id}:
     get:
       operationId: getDraft
@@ -1367,6 +1398,29 @@ paths:
         '413': {$ref: '#/components/responses/DirectoryError'}
         '422': {$ref: '#/components/responses/DirectoryError'}
         '500': {$ref: '#/components/responses/DirectoryError'}
+        '503': {$ref: '#/components/responses/DirectoryError'}
+  /api/v1/sharing/publications/{publication_id}/versions/{version}/correction:
+    get:
+      operationId: getCorrectionContext
+      summary: Préparer la correction de la dernière version confirmée (US-038)
+      description: Source locale, sélection précédente et droits courants relus dans le registre. Réservé au producteur
+        d'une publication active ; aucune donnée de MISP n'est modifiée. Une correction locale déjà créée est renvoyée
+        pour suivre ou reprendre la même tâche, sans dupliquer la version.
+      x-roles: [contributor, org_admin]
+      parameters:
+      - {name: publication_id, in: path, required: true, schema: {$ref: '../schemas/common.schema.json#/$defs/PublicationId'}}
+      - {name: version, in: path, required: true, schema: {$ref: '../schemas/common.schema.json#/$defs/Version'}}
+      responses:
+        '200':
+          description: Contexte validé pour une nouvelle lecture du MISP local, ou suivi de la correction existante
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CorrectionContext'}
+        '401': {$ref: '#/components/responses/DirectoryError'}
+        '403': {$ref: '#/components/responses/DirectoryError'}
+        '404': {$ref: '#/components/responses/DirectoryError'}
+        '409': {$ref: '#/components/responses/DirectoryError'}
+        '422': {$ref: '#/components/responses/DirectoryError'}
         '503': {$ref: '#/components/responses/DirectoryError'}
   /api/v1/sharing/directory/organizations/{org_id}/encryption-keys/{kid}:
     parameters:

@@ -1,4 +1,9 @@
 /* ------------------------------------------------------------------ coque applicative (US-061) */
+/* US-038: correction form embedded in the publication timeline. */
+.correction-panel { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+.correction-panel .create-event { grid-template-columns: minmax(0, 1fr); }
+.correction-panel .toolbar { flex-wrap: wrap; }
+.correction-panel code, .correction-panel .identity dd { overflow-wrap: anywhere; }
 :root {
   --navy-950: #0b1226; --navy-900: #111a33; --navy-800: #1a2647; --navy-700: #26355e;
   --ink: #19243a; --muted: #5b6680; --line: #e3e7ef; --surface: #ffffff; --canvas: #f2f5fa;

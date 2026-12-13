@@ -60,6 +60,7 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | sharing | POST | `/api/v1/sharing/drafts/{draft_id}/retry` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/api/v1/sharing/encryption-key` | — | ✅ | — | — |  |
 | sharing | POST | `/api/v1/sharing/encryption-key` | — | ✅ | — | — |  |
+| sharing | GET | `/api/v1/sharing/publications/{publication_id}/versions/{version}/correction` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/api/v1/sharing/publications/{publication_id}/versions/{version}/recipients` | — | ✅ | ✅ | ✅ |  |
 | sharing | PUT | `/api/v1/sharing/publications/{publication_id}/versions/{version}/recipients` | — | ✅ | ✅ | — |  |
 | sharing | POST | `/api/v1/sharing/publications/{publication_id}/versions/{version}/withdraw` | — | ✅ | ✅ | — |  |
