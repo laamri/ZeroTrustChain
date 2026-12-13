@@ -520,6 +520,14 @@ paths:
                     $ref: ../schemas/publication.schema.json#/properties/recipients
               - type: object
                 additionalProperties: false
+                required: [action, publication_id, version, recipients]
+                properties:
+                  action: {const: update_recipients}
+                  publication_id: {$ref: '../schemas/common.schema.json#/$defs/PublicationId'}
+                  version: {$ref: '../schemas/common.schema.json#/$defs/Version'}
+                  recipients: {$ref: '../schemas/publication.schema.json#/properties/recipients'}
+              - type: object
+                additionalProperties: false
                 required:
                 - action
                 - publication_id

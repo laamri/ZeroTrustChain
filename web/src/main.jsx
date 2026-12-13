@@ -49,6 +49,8 @@ import {
   withdrawUrl, withdrawalUrl,
 } from './withdrawal.js';
 import { Icon, Logo } from './icons.jsx';
+import RecipientAccessPanel from './RecipientAccessPanel.jsx';
+import { publishedVersions } from './recipientAccess.js';
 import {
   BLOCKS_PATH, HEALTH_LABELS, NETWORK_PATH, ageLabel, blocksUrl, describeChainProblem, faultTolerance, networkHealth,
   proofUrl, sha256Hex, shortHash, verdict,
@@ -2204,6 +2206,11 @@ function TimelinePage({ role }) {
                 <p className="small"><a href="#/blockchain">Vérifier un paquet contre sa preuve on-chain</a></p>
               )}
             </section>
+            {data.access === 'producer' && can(role, 'getPublicationRecipients') && publishedVersions(data.entries).length > 0 && (
+              <RecipientAccessPanel key={data.publication_id} publicationId={data.publication_id}
+                versions={publishedVersions(data.entries)} canEdit={can(role, 'updatePublicationRecipients')}
+                api={api} onChanged={reload} />
+            )}
             {data.access === 'producer' && can(role, 'getWithdrawal') && (
               <WithdrawPanel publicationId={data.publication_id} version={latestVersion(data.entries)}
                              active={data.current_status === 'active'} canWithdraw={can(role, 'withdrawPublication')}

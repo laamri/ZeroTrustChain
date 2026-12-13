@@ -23,6 +23,7 @@ from __future__ import annotations
 import base64
 import logging
 import re
+import sqlite3
 import threading
 import time
 from dataclasses import dataclass
@@ -161,8 +162,9 @@ class Authorized:
 
 
 class ExchangeService:
-    def __init__(self, *, org_id: str, store, chain):
+    def __init__(self, *, org_id: str, store, chain, recipient_access=None):
         self.org_id, self.store, self.chain = org_id, store, chain
+        self.recipient_access = recipient_access
 
     @staticmethod
     def _reference(publication_id: str, version: str) -> tuple[str, int]:
@@ -207,8 +209,11 @@ class ExchangeService:
     def envelope(self, caller_org: str, publication_id: str, version: str) -> dict:
         allowed, _ = self.package(caller_org, publication_id, version)  # mêmes contrôles, paquet compris
         try:
-            env = envelopes.load_envelope(self.store, allowed.publication_id, allowed.version, caller_org)
-        except (StorageError, packets.PacketError):
+            env = (self.recipient_access.envelope(allowed.publication_id, allowed.version, caller_org)
+                   if self.recipient_access is not None else None)
+            if env is None:
+                env = envelopes.load_envelope(self.store, allowed.publication_id, allowed.version, caller_org)
+        except (StorageError, packets.PacketError, sqlite3.Error):
             raise ProblemError("PACKAGE_UNAVAILABLE", "Enveloppe indisponible chez le producteur.") from None
         return env.manifest_entry()
 

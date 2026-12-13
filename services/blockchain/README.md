@@ -25,6 +25,7 @@ Commandes de publication (vrai PublicationRegistry, SCRUM-21 / US-011), signées
 
 - `publish` : version 1 → `publishV1` (`previous_version` absente) ; version n > 1 → `publishNextVersion` avec `previous_version = n - 1`. Toute autre combinaison est refusée en 422 avant envoi. Le contrat vérifie l'éditeur actif, l'auteur, les destinataires actifs et l'unicité de l'empreinte (refus à la simulation → `failed`, rien n'est envoyé) ;
 - `withdraw` → `withdrawPublication` : le registre retire la publication entière, donc `version` doit être la dernière version enregistrée (409 `CONFLICT` sinon) ;
+- `update_recipients` → `updateRecipients(publication_id, version, recipients)` (US-040) : signé par le compte de publication, réservé à `service:sharing` ; le contrat contrôle l'auteur, le statut et les destinataires. Les enveloppes sont préparées et persistées par sharing avant soumission ; le reçu est suivi comme pour une publication ;
 - `assess` : **non disponible**, US-011 n'a aucune fonction d'évaluation ; refus 503 `CHAIN_UNREACHABLE` avant tout envoi ;
 - un manifeste où `PublicationRegistry` est absent ou marqué `mock` (ancien environnement de préparation) est refusé (503).
 

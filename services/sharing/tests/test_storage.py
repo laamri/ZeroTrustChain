@@ -208,6 +208,7 @@ def test_aucune_route_ne_sert_les_paquets(monkeypatch, tmp_path):
                      main.DIRECTORY_PATH, main.KEY_PATH, main.CATALOG_PATH, main.CATALOG_ENTRY_PATH,
                      main.RECEPTIONS_PATH, main.RECEPTION_PATH, main.RECEPTION_PREVIEW_PATH, main.RECEPTION_IMPORT_PATH,
                      main.WITHDRAW_PATH, main.WITHDRAWAL_PATH,  # US-039 : retrait (état de tâche, aucun fichier)
+                     main.RECIPIENTS_PATH,  # US-040 : droits et état de tâche, aucune clé ni fichier
                      "/api/v1/sharing/directory/encryption-key",
                      "/api/v1/sharing/directory/organizations/{org_id}/encryption-keys/{kid}"}, paths  # aucune route de fichier ni de téléchargement
     with TestClient(app) as client:

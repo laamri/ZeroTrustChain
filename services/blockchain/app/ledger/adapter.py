@@ -207,6 +207,8 @@ class Ledger:
         registry = self._contract("PublicationRegistry")
         self._require_chain_id()
         functions = registry.functions
+        if command.action == "update_recipients":
+            return signer, functions.updateRecipients(command.publication_id, command.version, list(command.recipients))
         if command.action == "publish":
             recipients = list(command.recipients)
             if command.version == 1:

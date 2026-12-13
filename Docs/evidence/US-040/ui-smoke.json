@@ -1,0 +1,19 @@
+{
+  "story": "US-040",
+  "issue": "SCRUM-52",
+  "generated_at": "2026-12-13T15:27:38.297Z",
+  "environment": "msedge headless / Playwright, real React application, scripted API responses",
+  "real_besu": false,
+  "passed": 8,
+  "checks": [
+    "grant remains pending; controls locked; current rights remain B",
+    "confirmation shows new current rights and copy-retention limit",
+    "reverted removal never displays success or removes current B rights",
+    "network interruption retains exact operation id and payload for retry",
+    "reader has current-rights view without modification controls",
+    "other producer/recipient has no recipient-management panel",
+    "late rights response from V1 cannot replace selected V2 rights",
+    "recipient controls fit mobile viewport without horizontal overflow"
+  ],
+  "uncaught_page_errors": []
+}

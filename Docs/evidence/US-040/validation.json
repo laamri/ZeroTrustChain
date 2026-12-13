@@ -1,0 +1,18 @@
+{
+  "story": "US-040",
+  "issue": "SCRUM-52",
+  "date": "2026-12-13",
+  "branch": "SCRUM-52-us-040-destinataires",
+  "base_commit": "ffbb6ba",
+  "sharing": {"passed": 528, "skipped": 3, "failed": 0, "runtime": "Python 3.12 Docker, isolated temporary data, no network"},
+  "blockchain_and_ztc_chain": {"passed": 230, "failed": 0, "runtime": "Python 3.12 Docker, no network"},
+  "frontend": {"passed": 101, "failed": 0, "production_build": "passed", "runtime": "Node 24.15.0"},
+  "solidity": {"passed": 75, "failed": 0, "published_abis_match": true, "runtime": "Hardhat local network, solc 0.8.39"},
+  "contracts_and_secret_scan": {"passed": 108, "failed": 0},
+  "secret_scan_scope_tests": {"passed": 2, "failed": 0},
+  "docker_compose_config": "passed",
+  "browser": {"passed": 8, "failed": 0, "report": "ui-smoke.json", "api_responses": "scripted", "uncaught_page_errors": 0},
+  "real_besu": false,
+  "peer_review": "pending",
+  "jira_status_modified": false
+}
