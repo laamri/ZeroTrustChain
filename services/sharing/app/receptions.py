@@ -43,6 +43,7 @@ from ztc_auth.exchange import sign_headers
 
 from app import envelopes, packets
 from app.directory import DirectoryUnavailable, RecipientRejected
+from app.version_updates import compare_snapshots
 
 BYTES32 = re.compile(r"^0x[0-9a-f]{64}$")
 UUID4 = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
@@ -173,8 +174,15 @@ class ReceptionStore:
         with closing(self._db()) as db:
             found = db.execute(
                 "SELECT * FROM receptions WHERE publication_id = ? AND producer_org_id = ? AND version < ? "
-                "AND state = 'imported' ORDER BY version DESC LIMIT 1",
+                "AND state = 'imported' ORDER BY version DESC, created_at ASC, rowid ASC LIMIT 1",
                 (row["publication_id"], row["producer_org_id"], row["version"])).fetchone()
+        return dict(found) if found else None
+
+    def imported_version(self, row: dict) -> dict | None:
+        with closing(self._db()) as db:
+            found = db.execute("SELECT * FROM receptions WHERE publication_id = ? AND producer_org_id = ? "
+                               "AND version = ? AND state = 'imported' LIMIT 1",
+                               (row["publication_id"], row["producer_org_id"], row["version"])).fetchone()
         return dict(found) if found else None
 
     def get(self, import_id: str) -> dict | None:
@@ -242,6 +250,7 @@ class Receiver:
                  keyring: Callable[[], envelopes.KeyRing], cti=None):
         self.org_id, self.store, self.chain, self.directory = org_id, store, chain, directory
         self.client, self.keyring, self.cti = client, keyring, cti
+        self._import_lock = threading.RLock()
 
     @staticmethod
     def parse(body: object) -> dict:
@@ -300,7 +309,7 @@ class Receiver:
         return public(row), not created
 
     # ------------------------------------------------------------ import MISP (US-032)
-    def confirm_import(self, principal, import_id: str, operation_id: str | None) -> tuple[dict, bool]:
+    def confirm_import(self, principal, import_id: str, operation_id: str | None, acceptance: object = None) -> tuple[dict, bool]:
         if operation_id is None or not UUID4.fullmatch(operation_id):
             raise ProblemError("VALIDATION_FAILED", "Idempotency-Key : UUID v4 attendu.",
                                errors=[{"pointer": "/headers/Idempotency-Key", "message": "UUID v4"}])
@@ -311,14 +320,26 @@ class Receiver:
             return public(row), True  # même événement logique, aucune nouvelle écriture
         if row["state"] != "verified":
             raise ProblemError("CONFLICT", "Seule une réception vérifiée peut être importée.")
-        return public(self._import(row, operation_id)), False
+        if acceptance is not None and (not isinstance(acceptance, dict)
+                or set(acceptance) - {"accept_update", "previous_import_id"}
+                or type(acceptance.get("accept_update")) is not bool
+                or not UUID4.fullmatch(str(acceptance.get("previous_import_id", "")))):
+            raise ProblemError("VALIDATION_FAILED", "Accord attendu : accept_update et previous_import_id.")
+        return public(self._import(row, operation_id, acceptance)), False
 
-    def _import(self, row: dict, operation_id: str) -> dict:
+    def _import(self, row: dict, operation_id: str, acceptance: dict | None = None) -> dict:
+        with self._import_lock:
+            row = self.get(row["import_id"])
+            if row["state"] == "imported":
+                return row
+            return self._write_import(row, operation_id, acceptance)
+
+    def _write_import(self, row: dict, operation_id: str, acceptance: dict | None) -> dict:
         import_id = row["import_id"]
         cti = self.cti() if callable(self.cti) else self.cti
         if cti is None:
             raise ProblemError("MISP_UNREACHABLE", "Service CTI non configuré : rien n'a été importé.")
-        proof = json.loads(row["proof"])
+        proof = self._current(row)
         try:  # le clair n'est jamais conservé : il est reproduit à partir de la copie vérifiée
             blob, envelope = self.store.load_material(import_id)
             verification = self._verify(blob, envelope, proof)
@@ -326,6 +347,20 @@ class Receiver:
         except (Rejected, OSError, ValueError):
             raise ProblemError("CONFLICT", "Copie locale absente ou altérée : relancez la réception.") from None
         previous = self.store.previous_import(row)
+        existing = self.store.imported_version(row)
+        if existing is not None:
+            return self.store.update(import_id, state="imported", misp_event_uuid=existing["misp_event_uuid"],
+                                     previous_import_id=existing.get("previous_import_id"), import_operation_id=operation_id)
+        if previous is not None:
+            if not acceptance or acceptance.get("accept_update") is not True or acceptance.get("previous_import_id") != previous["import_id"]:
+                raise ProblemError("CONFLICT", "Comparez et acceptez explicitement la correction liée à la version importée.")
+            previous_proof = self._current(previous)
+            try:
+                old_blob, old_envelope = self.store.load_material(previous["import_id"])
+                self._verify(old_blob, old_envelope, previous_proof)
+                self._open(old_blob, old_envelope, previous_proof)
+            except (Rejected, OSError, ValueError):
+                raise ProblemError("CONFLICT", "Copie précédente absente ou altérée : comparaison à refaire.") from None
         result = cti.write_import({
             "plaintext": clear, "previous_misp_event_uuid": previous["misp_event_uuid"] if previous else None,
             "ciphertext_sha256": verification["computed_sha256"]})
@@ -422,6 +457,8 @@ class Receiver:
         row = self.get(import_id)
         if row["state"] not in ("verified", "imported"):
             raise ProblemError("CONFLICT", "Aucune prévisualisation : la réception n'est pas vérifiée.")
+        # US-035: a previously received local copy remains readable after suspension.
+        # US-042 applies fresh rights to comparison and new imports, not to this historical view.
         proof = json.loads(row["proof"])
         try:
             blob, envelope = self.store.load_material(import_id)
@@ -431,6 +468,39 @@ class Receiver:
             log.warning("previsualisation refusee import=%s : copie locale absente ou alteree", import_id[:8])
             raise ProblemError("CONFLICT", "Copie locale absente ou altérée : relancez la réception.") from None
         return build_preview(row, proof, verification, clear, self._producer_name(proof["author_org_id"]))
+
+    def _current(self, row: dict) -> dict:
+        proof = self._proof(row["publication_id"], row["version"])
+        if self.chain.status(self.org_id) != "active":
+            raise ProblemError("ORG_NOT_ACTIVE", "Organisation suspendue : comparaison et import refusés.")
+        if proof.get("status") != "active":
+            raise ProblemError("PACKAGE_UNAVAILABLE", "Publication retirée : aucune nouvelle lecture ni import.")
+        stored = json.loads(row["proof"])
+        if any(proof.get(key) != stored.get(key) for key in ("author_org_id", "ciphertext_hash", "previous_version")):
+            raise ProblemError("CHAIN_UNREACHABLE", "Preuve différente de la réception vérifiée.")
+        return proof
+
+    def comparison(self, import_id: str) -> dict:
+        row = self.get(import_id)
+        if row["state"] not in ("verified", "imported"):
+            raise ProblemError("CONFLICT", "La correction doit être vérifiée avant comparaison.")
+        previous = self.store.get(row["previous_import_id"]) if row.get("previous_import_id") else self.store.previous_import(row)
+
+        def clear(item):
+            proof = self._current(item)
+            try:
+                blob, envelope = self.store.load_material(item["import_id"])
+                self._verify(blob, envelope, proof)
+                return self._open(blob, envelope, proof)
+            except (Rejected, OSError, ValueError):
+                raise ProblemError("CONFLICT", "Copie de comparaison absente ou altérée : aucun import autorisé.") from None
+
+        current = clear(row)
+        changes = compare_snapshots(clear(previous), current) if previous else None
+        return {"import_id": import_id, "version": row["version"],
+                "previous": {k: previous[k] for k in ("import_id", "version", "misp_event_uuid")} if previous else None,
+                "requires_acceptance": previous is not None and row["state"] != "imported",
+                "scope": "producer_snapshots", "local_analysis_preserved": True, "changes": changes}
 
     def _producer_name(self, org_id: str) -> str | None:
         try:

@@ -67,6 +67,7 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | sharing | GET | `/api/v1/sharing/publications/{publication_id}/withdrawal` | — | ✅ | ✅ | ✅ |  |
 | sharing | POST | `/api/v1/sharing/receptions` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/api/v1/sharing/receptions/{import_id}` | — | ✅ | ✅ | ✅ |  |
+| sharing | GET | `/api/v1/sharing/receptions/{import_id}/comparison` | — | ✅ | ✅ | ✅ |  |
 | sharing | POST | `/api/v1/sharing/receptions/{import_id}/import` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/api/v1/sharing/receptions/{import_id}/preview` | — | ✅ | ✅ | ✅ |  |
 | sharing | GET | `/exchange/v1/publications/{publication_id}/versions/{version}/key-envelope` | — | — | — | — | org:recipient |

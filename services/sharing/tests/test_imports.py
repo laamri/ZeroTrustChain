@@ -37,8 +37,9 @@ def cti(app):  # noqa: F811
     return fake
 
 
-def confirm(app, client, import_id, role="contributor", op=IMPORT_OP):  # noqa: F811
+def confirm(app, client, import_id, role="contributor", op=IMPORT_OP, acceptance=None):  # noqa: F811
     return client.post(f"{main.RECEPTIONS_PATH}/{import_id}/import",
+                       json=acceptance,
                        headers={**app.state.gateway.headers(role, "sharing"), "Idempotency-Key": op})
 
 
@@ -122,7 +123,8 @@ def test_nouvelle_version_liee_a_la_precedente(app, client, cti):  # noqa: F811
     v1 = verified_task(app, client)
     first = confirm(app, client, v1["import_id"]).json()
     v2 = verified_task(app, client, version=2, op="bb1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b")
-    second = confirm(app, client, v2["import_id"], op="cc1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b").json()
+    second = confirm(app, client, v2["import_id"], op="cc1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b",
+                     acceptance={"accept_update": True, "previous_import_id": v1["import_id"]}).json()
     assert second["previous_import_id"] == v1["import_id"]
     assert cti.calls[1]["previous_misp_event_uuid"] == first["misp_event_uuid"]
     assert second["misp_event_uuid"] != first["misp_event_uuid"]

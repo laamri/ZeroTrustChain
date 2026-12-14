@@ -620,6 +620,17 @@
       ]
     },
     {
+      "operation_id": "compareReceivedVersion",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/receptions/{import_id}/comparison",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
       "operation_id": "confirmImport",
       "service": "sharing",
       "method": "POST",

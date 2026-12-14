@@ -51,9 +51,20 @@ export function importUrl(importId) {
   return `${RECEPTIONS_PATH}/${importId}/import`;
 }
 
-export function importRequest(operationId) {
+export function importRequest(operationId, previousImportId = null) {
   if (!UUID4.test(operationId)) throw new Error('Opération invalide');
-  return { method: 'POST', headers: { 'Idempotency-Key': operationId } };
+  if (previousImportId !== null && !UUID4.test(previousImportId)) throw new Error('Version précédente invalide');
+  return { method: 'POST', headers: { 'Idempotency-Key': operationId, ...(previousImportId ? { 'Content-Type': 'application/json' } : {}) },
+    ...(previousImportId ? { body: JSON.stringify({ accept_update: true, previous_import_id: previousImportId }) } : {}) };
+}
+
+export function comparisonUrl(importId) {
+  if (!UUID4.test(importId)) throw new Error('Réception invalide');
+  return `${RECEPTIONS_PATH}/${importId}/comparison`;
+}
+
+export function attributeSummary(item) {
+  return `${item.type} ${item.value} · ${item.category ?? '—'} · IDS ${item.to_ids ? 'oui' : 'non'}${item.comment ? ` · ${item.comment}` : ''}`;
 }
 
 export function describeImportProblem(status, code) {

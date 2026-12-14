@@ -47,6 +47,7 @@ RECEPTIONS_PATH = "/api/v1/sharing/receptions"
 RECEPTION_PATH = RECEPTIONS_PATH + "/{import_id}"
 RECEPTION_PREVIEW_PATH = RECEPTION_PATH + "/preview"
 RECEPTION_IMPORT_PATH = RECEPTION_PATH + "/import"
+RECEPTION_COMPARISON_PATH = RECEPTION_PATH + "/comparison"
 PUBLICATION_PATH = "/api/v1/sharing/publications/{publication_id}"
 WITHDRAW_PATH = PUBLICATION_PATH + "/versions/{version}/withdraw"
 WITHDRAWAL_PATH = PUBLICATION_PATH + "/withdrawal"
@@ -496,13 +497,20 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
 
     @app.post(RECEPTION_IMPORT_PATH)
     def confirm_import(import_id: str, response: Response, principal: Principal = Depends(current_principal),
-                       idempotency_key: str | None = Header(default=None, alias="Idempotency-Key")) -> dict:
-        view, replayed = app.state.receiver.confirm_import(principal, import_id, idempotency_key)
+                       idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+                       acceptance: object = Body(default=None)) -> dict:
+        view, replayed = app.state.receiver.confirm_import(principal, import_id, idempotency_key, acceptance)
         response.headers["Idempotency-Replayed"] = "true" if replayed else "false"
         response.headers["Cache-Control"] = "no-store"
         if schemas.errors("import.schema.json", view):
             raise ProblemError("INTERNAL", "Tâche d'import non conforme au contrat.")
         return view
+
+    @app.get(RECEPTION_COMPARISON_PATH)
+    def compare_received_version(import_id: str, response: Response,
+                                 principal: Principal = Depends(current_principal)) -> dict:
+        response.headers["Cache-Control"] = "no-store"
+        return app.state.receiver.comparison(import_id)
 
     # ------------------------------------------------------------ échange producteur (US-029)
     @app.get(exchange_api.PACKAGE_PATH)

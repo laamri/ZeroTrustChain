@@ -1,0 +1,19 @@
+{
+  "story": "US-042",
+  "issue": "SCRUM-58",
+  "date": "2026-12-14",
+  "branch": "SCRUM-58-us-042-import-version",
+  "base_commit": "a413f89",
+  "sharing": {"passed": 571, "skipped": 3, "failed": 0},
+  "cti": {"passed": 259, "failed": 0},
+  "frontend": {"passed": 108, "failed": 0, "production_build": "passed"},
+  "contracts_and_secret_scan": {"passed": 108, "failed": 0},
+  "compose_config": "passed",
+  "browser": {"passed": 4, "failed": 0, "report": "ui-smoke.json", "api_responses": "scripted"},
+  "historical_preview_after_suspension": "preserved",
+  "fresh_rights_for_comparison_and_import": true,
+  "real_besu": false,
+  "real_misp": false,
+  "peer_review": "not recorded",
+  "jira_status_modified": false
+}
