@@ -127,6 +127,15 @@ d'échange, facultatif). Seuls paquet chiffré et enveloppe sont conservés (`DA
 CTI le clair reproduit depuis la copie vérifiée ; la tâche passe `imported` avec `misp_event_uuid`. Panne : 503 et la
 tâche reste `verified` (nouvel essai sans doublon, UUID d'événement déterminé côté CTI).
 
+## US-042 — Accepter une nouvelle version reçue
+
+`GET /api/v1/sharing/receptions/{import_id}/comparison` compare les instantanés vérifiés du producteur avec la
+dernière version importée. Les annotations MISP locales restent dans leur événement ; V2 crée un événement distinct
+lié par la provenance US-032. Le POST d'import d'une mise à jour exige `accept_update: true` et `previous_import_id`
+correspondant à la base comparée, même si `auto_import` était demandé. Le premier import n'exige aucun nouveau corps.
+Les droits et le statut actif sont relus avant comparaison/import ; copie altérée ou accès révoqué → refus.
+[Preuves et commandes](../../Docs/evidence/US-042/README.md).
+
 ## US-035 — Statut courant de l'organisation
 Avant toute nouvelle publication ou réception, le service relit le statut de sa propre organisation dans le
 registre (`CHAIN_URL`) et refuse `ORG_NOT_ACTIVE` si elle est suspendue. Une reprise d'opération existante reste

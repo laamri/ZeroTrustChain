@@ -86,6 +86,22 @@ def test_nouvelle_version_evenement_distinct_lie(client, sharing):  # noqa: F811
     assert v1 != v2 and f'ztc:previous-event="{v1}"' in {t["name"] for t in CreatingMISP.created[1]["Tag"]}
 
 
+def test_correction_et_reprise_preservent_les_annotations_locales(client, sharing):
+    first = write(client, sharing, body()).json()["misp_event_uuid"]
+    old = next(raw["Event"] for corpus in CreatingMISP.corpora.values() for raw in corpus if raw["Event"]["uuid"] == first)
+    old["info"] = "Titre enrichi par le destinataire"
+    old["Tag"].append({"name": "analyse-locale"})
+    old["Attribute"].append({"uuid": "ed51313a-e9c0-4fe3-9842-ce9968d76d27", "type": "text", "value": "Observation locale"})
+    preserved = copy.deepcopy(old)
+    update = body(version=2, previous=first)
+    update["plaintext"]["content"]["Event"]["Attribute"][0]["value"] = "corrected.example.org"
+    second = write(client, sharing, update).json()["misp_event_uuid"]
+    assert second != first and old == preserved
+    assert f'ztc:previous-event="{first}"' in {tag["name"] for tag in CreatingMISP.created[-1]["Tag"]}
+    assert write(client, sharing, update).json()["already_imported"] is True
+    assert old == preserved and len(CreatingMISP.created) == 2
+
+
 def test_panne_d_ecriture_puis_reprise_sans_doublon(client, sharing):  # noqa: F811
     CreatingMISP.add_outcome = "errors"
     failed = write(client, sharing, body())

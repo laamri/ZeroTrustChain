@@ -1,0 +1,16 @@
+{
+  "story": "US-042",
+  "issue": "SCRUM-58",
+  "generated_at": "2026-12-14T11:29:52.701Z",
+  "environment": "Playwright, real React, scripted APIs",
+  "real_besu": false,
+  "real_misp": false,
+  "passed": 4,
+  "checks": [
+    "accessible V2 exposes verified changes, annotation-preservation message and disabled acceptance",
+    "explicit agreement binds V1; failed import has no success state and retry preserves operation and body",
+    "revoked comparison offers no import action",
+    "reader can browse metadata but cannot start update import"
+  ],
+  "uncaught_page_errors": []
+}

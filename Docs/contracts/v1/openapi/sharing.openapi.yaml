@@ -79,6 +79,35 @@ components:
         include_attack: {type: boolean}
         recipients: {$ref: '../schemas/publication.schema.json#/properties/recipients'}
         correction: {$ref: '../schemas/draft.schema.json'}
+    VersionComparison:
+      type: object
+      additionalProperties: false
+      required: [import_id, version, previous, requires_acceptance, scope, local_analysis_preserved, changes]
+      properties:
+        import_id: {$ref: '../schemas/common.schema.json#/$defs/LocalId'}
+        version: {$ref: '../schemas/common.schema.json#/$defs/Version'}
+        previous:
+          type: [object, 'null']
+          required: [import_id, version, misp_event_uuid]
+          properties:
+            import_id: {$ref: '../schemas/common.schema.json#/$defs/LocalId'}
+            version: {$ref: '../schemas/common.schema.json#/$defs/Version'}
+            misp_event_uuid: {type: string, format: uuid}
+        requires_acceptance: {type: boolean}
+        scope: {const: producer_snapshots}
+        local_analysis_preserved: {const: true}
+        changes:
+          type: [object, 'null']
+          required: [fields, attributes]
+          properties:
+            fields: {type: array, items: {type: object}}
+            attributes:
+              type: object
+              required: [added, removed, changed]
+              properties:
+                added: {type: array, items: {type: object}}
+                removed: {type: array, items: {type: object}}
+                changed: {type: array, items: {type: object}}
     ProvisionedEncryptionKey:
       type: object
       additionalProperties: false
@@ -895,7 +924,7 @@ paths:
                 auto_import:
                   type: boolean
                   default: false
-                  description: 'false : s''arrête à verified pour validation humaine.'
+                  description: 'false : s''arrête à verified pour validation humaine. US-042 : même true ne dispense pas de l''accord explicite si une version antérieure a déjà été importée.'
   /api/v1/sharing/receptions/{import_id}:
     get:
       operationId: getReception
@@ -1021,11 +1050,26 @@ paths:
       description: 'US-032. Seule une réception `verified` est importée : le clair est reproduit depuis la copie
         vérifiée puis transmis au service CTI (writeMispImport), qui crée un événement local (diffusion organisation)
         conservant source, publication, version, empreinte et restrictions. Une seconde demande renvoie le même
-        événement ; une panne d''écriture (503) laisse la tâche `verified`, reprise sans doublon.'
+        événement ; une panne d''écriture (503) laisse la tâche `verified`, reprise sans doublon.
+        US-042 : droits relus avant écriture ; une mise à jour exige accept_update true et previous_import_id
+        correspondant à la dernière version locale antérieure. V2 est un événement distinct lié, sans écraser V1.'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [accept_update, previous_import_id]
+              properties:
+                accept_update: {type: boolean}
+                previous_import_id: {$ref: '../schemas/common.schema.json#/$defs/LocalId'}
       x-roles:
       - contributor
       - org_admin
       responses:
+        '410': {$ref: '#/components/responses/DirectoryError'}
+        '422': {$ref: '#/components/responses/DirectoryError'}
         '200':
           description: Import
           content:
@@ -1074,6 +1118,27 @@ paths:
         schema:
           $ref: ../schemas/common.schema.json#/$defs/OperationId
         description: 'operation_id : une reprise avec la même clé renvoie la même tâche ; un corps différent → 409 IDEMPOTENCY_CONFLICT.'
+  /api/v1/sharing/receptions/{import_id}/comparison:
+    get:
+      operationId: compareReceivedVersion
+      summary: Comparer une version reçue à la dernière version importée (US-042)
+      description: Droits et preuves relus, copies chiffrées revérifiées puis comparaison des instantanés du producteur.
+        Ne lit ni ne fusionne les annotations MISP locales. Aucun import n'est déclenché ; accord requis pour une mise à jour.
+      x-roles: [reader, contributor, org_admin]
+      parameters:
+      - {name: import_id, in: path, required: true, schema: {$ref: '../schemas/common.schema.json#/$defs/LocalId'}}
+      responses:
+        '200':
+          description: Changements de champs et d'attributs, référence de la version importée et accord nécessaire
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VersionComparison'}
+        '401': {$ref: '#/components/responses/DirectoryError'}
+        '403': {$ref: '#/components/responses/DirectoryError'}
+        '404': {$ref: '#/components/responses/DirectoryError'}
+        '409': {$ref: '#/components/responses/DirectoryError'}
+        '410': {$ref: '#/components/responses/DirectoryError'}
+        '503': {$ref: '#/components/responses/DirectoryError'}
   /api/v1/sharing/assessments:
     post:
       operationId: submitAssessment

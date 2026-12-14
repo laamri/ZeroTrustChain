@@ -1,4 +1,6 @@
 /* ------------------------------------------------------------------ coque applicative (US-061) */
+.version-changes { padding: 1rem; margin: 1rem 0; border: 1px solid var(--line); border-radius: 10px; overflow-wrap: anywhere; }
+.version-changes h6 { font-size: .9rem; margin: .8rem 0 .3rem; }
 /* US-038: correction form embedded in the publication timeline. */
 .correction-panel { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--line); }
 .correction-panel .create-event { grid-template-columns: minmax(0, 1fr); }

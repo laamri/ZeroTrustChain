@@ -37,7 +37,7 @@ import {
 } from './catalog.js';
 import {
   REJECTION_TEXT, RECEPTION_STATES, canImport, canPreview, describeImportProblem, describeReceptionProblem, importRequest,
-  importUrl, previewUrl as receptionPreviewUrl, receptionRequest,
+  importUrl, previewUrl as receptionPreviewUrl, receptionRequest, comparisonUrl, attributeSummary,
 } from './reception.js';
 import { SUSPENSION_STATES, needsFollowUp, statusUrl, suspensionRequest } from './suspension.js';
 import { groupedRoutes, initials, resolve, routeHref, visibleRoutes } from './nav.js';
@@ -1630,6 +1630,8 @@ async function problemCode(res) {
 function ReceptionPanel({ publication }) {
   const [task, setTask] = useState(null);
   const [preview, setPreview] = useState(null);
+  const [comparison, setComparison] = useState(null);
+  const [acceptUpdate, setAcceptUpdate] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [operation] = useState(() => crypto.randomUUID());
@@ -1639,7 +1641,9 @@ function ReceptionPanel({ publication }) {
     setBusy(true);
     setError(null);
     try {
-      const res = await api(importUrl(task.import_id), importRequest(importOperation));
+      if (!comparison || (comparison.requires_acceptance && !acceptUpdate)) return;
+      const res = await api(importUrl(task.import_id), importRequest(importOperation,
+        comparison.requires_acceptance ? comparison.previous.import_id : null));
       if (res.status !== 200) return setError(describeImportProblem(res.status, await problemCode(res)));
       setTask(await res.json());
     } catch {
@@ -1652,6 +1656,7 @@ function ReceptionPanel({ publication }) {
   const run = async () => {
     setBusy(true);
     setError(null);
+    setPreview(null); setComparison(null); setAcceptUpdate(false);
     try {
       const res = await api('/api/v1/sharing/receptions',
         receptionRequest(operation, publication.publication_id, publication.version));
@@ -1660,7 +1665,12 @@ function ReceptionPanel({ publication }) {
       setTask(body);
       if (canPreview(body)) {
         const view = await api(receptionPreviewUrl(body.import_id));
-        if (view.status === 200) setPreview(await view.json());
+        if (view.status === 200) {
+          setPreview(await view.json());
+          const changes = await api(comparisonUrl(body.import_id));
+          if (changes.status === 200) setComparison(await changes.json());
+          else setError(describeReceptionProblem(changes.status, await problemCode(changes)));
+        }
         else setError(describeReceptionProblem(view.status, await problemCode(view)));
       }
     } catch {
@@ -1673,7 +1683,8 @@ function ReceptionPanel({ publication }) {
   return (
     <div className="detail" data-testid="reception">
       <h4>Réception</h4>
-      <button type="button" disabled={busy} onClick={run}>{busy ? 'Vérification…' : 'Récupérer et vérifier'}</button>
+      <button type="button" disabled={busy} onClick={run}>{busy ? 'Vérification…' : publication.previous_version
+        ? `Récupérer et comparer v${publication.version}` : 'Récupérer et vérifier'}</button>
       {error && <p className="error" role="alert">{error}</p>}
       {task && <p>État : <strong>{RECEPTION_STATES[task.state] ?? task.state}</strong></p>}
       {task?.state === 'rejected' && (
@@ -1698,8 +1709,14 @@ function ReceptionPanel({ publication }) {
             Niveau de menace {preview.announced.threat_level_id ?? '—'} · analyse {preview.announced.analysis ?? '—'}
             {preview.announced.attack_techniques.length > 0 && ` · ${preview.announced.attack_techniques.join(', ')}`}
           </p>
-          {canImport(task) && (
-            <button type="button" disabled={busy} onClick={confirmImport}>Importer dans mon MISP</button>
+          {comparison?.previous && <VersionChanges comparison={comparison} />}
+          {canImport(task) && comparison && (
+            <>
+              {comparison.requires_acceptance && <label className="inline"><input type="checkbox" checked={acceptUpdate}
+                onChange={(event) => setAcceptUpdate(event.target.checked)} /> J’accepte cette correction comme nouvelle version liée, en conservant mon analyse locale.</label>}
+              <button type="button" disabled={busy || (comparison.requires_acceptance && !acceptUpdate)} onClick={confirmImport}>
+                {comparison.requires_acceptance ? `Accepter et importer v${publication.version}` : 'Importer dans mon MISP'}</button>
+            </>
           )}
           {task.state === 'imported' && (
             <p className="note small">Importé dans le MISP local (diffusion organisation) : événement <code>{task.misp_event_uuid}</code>.</p>
@@ -1714,6 +1731,27 @@ function ReceptionPanel({ publication }) {
       )}
     </div>
   );
+}
+
+function VersionChanges({ comparison }) {
+  const { previous, changes } = comparison;
+  return <section className="version-changes" data-testid="version-comparison">
+    <h5>Changements depuis la version {previous.version} importée</h5>
+    <p className="note small">Comparaison des instantanés du producteur. Vos annotations locales ne sont pas fusionnées ni effacées :
+      elles restent dans l’événement <code>{previous.misp_event_uuid}</code>. La correction crée un événement distinct lié à celui-ci.</p>
+    {changes.fields.length > 0 && <ul>{changes.fields.map((field) => <li key={field.field}>
+      <strong>{{ info: 'Titre', date: 'Date', threat_level_id: 'Niveau de menace', analysis: 'Analyse', tags: 'Étiquettes',
+        attack_techniques: 'Techniques ATT&CK', restrictions: 'Restrictions' }[field.field] ?? field.field}</strong> : <span>{JSON.stringify(field.before)}</span> → <span>{JSON.stringify(field.after)}</span>
+    </li>)}</ul>}
+    {['added', 'removed', 'changed'].map((kind) => <div key={kind}>
+      <h6>{{ added: 'Attributs ajoutés', removed: 'Attributs retirés', changed: 'Attributs modifiés' }[kind]} ({changes.attributes[kind].length})</h6>
+      <ul>{changes.attributes[kind].map((item) => <li key={item.uuid}>
+        {kind === 'changed' ? `${attributeSummary(item.before)} → ${attributeSummary(item.after)}` : attributeSummary(item)}
+      </li>)}</ul>
+    </div>)}
+    {!changes.fields.length && !Object.values(changes.attributes).some((items) => items.length)
+      && <p>Aucun changement dans le contenu partagé.</p>}
+  </section>;
 }
 
 function CatalogEntry({ item, onClose, canReceive = false, canTimeline = false }) {
