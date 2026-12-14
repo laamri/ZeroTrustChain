@@ -55,6 +55,98 @@ components:
           - $ref: ../schemas/common.schema.json#/$defs/Timestamp
           - type: 'null'
 paths:
+  /api/v1/auth/audit:
+    get:
+      operationId: listUserAudit
+      summary: Consulter le journal utilisateur local de son organisation
+      description: >-
+        US-059. Identité et organisation issues de la session, jamais d'un paramètre client.
+        Mutations authentifiées du navigateur uniquement, avec intentions durables et résultat HTTP.
+        Une réponse 202 reste acceptée/en cours ; service_state est l'état observé au retour,
+        pas une garantie de confirmation blockchain ultérieure. Aucun corps, URL brute, jeton ou texte libre.
+        Conservation bornée (90 jours et 100000 entrées par défaut). Cache-Control no-store.
+        Paramètres supplémentaires refusés ; pagination décroissante stable par event_id.
+      x-roles: [org_admin]
+      parameters:
+      - name: limit
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+      - name: before
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 9223372036854775807}
+      - name: action
+        in: query
+        description: operationId exact du contrat.
+        schema: {type: string, minLength: 1, maxLength: 80, pattern: '^[a-zA-Z][a-zA-Z0-9]*$'}
+      - name: outcome
+        in: query
+        schema: {enum: [started, succeeded, accepted, denied, failed]}
+      - name: user_id
+        in: query
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Entrées locales, les plus récentes en premier.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_before, retention_days, max_events]
+                properties:
+                  next_before: {type: [integer, 'null']}
+                  retention_days: {type: integer, minimum: 1, maximum: 365}
+                  max_events: {type: integer, minimum: 1000, maximum: 1000000}
+                  items:
+                    type: array
+                    maxItems: 100
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [event_id, at, org_id, user_id, role, action, correlation_id, outcome, http_status, metadata]
+                      properties:
+                        event_id: {type: integer}
+                        at: {type: integer, description: Horodatage UTC en secondes Unix.}
+                        org_id:
+                          $ref: ../schemas/common.schema.json#/$defs/OrgId
+                        user_id:
+                          $ref: ../schemas/common.schema.json#/$defs/LocalId
+                        role:
+                          $ref: ../schemas/common.schema.json#/$defs/Role
+                        action: {type: string}
+                        correlation_id: {type: string, format: uuid}
+                        outcome: {enum: [started, succeeded, accepted, denied, failed]}
+                        http_status: {type: [integer, 'null']}
+                        metadata:
+                          type: object
+                          additionalProperties: false
+                          properties:
+                            publication_id: {type: [string, 'null'], pattern: '^0x[0-9a-f]{64}$'}
+                            version: {type: integer}
+                            operation_id: {type: string, format: uuid}
+                            reference_type: {enum: [draft_id, import_id, user_id, request_id, event_uuid]}
+                            reference_id: {type: string, format: uuid}
+                            tx_hash: {type: string, pattern: '^0x[0-9a-f]{64}$'}
+                            service_state: {type: string}
+                            error_code: {type: string}
+        '401':
+          description: Session requise.
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '403':
+          description: Administrateur local requis.
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '422':
+          description: Filtres invalides ou paramètre supplémentaire.
+          content:
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
   /api/v1/auth/login:
     post:
       operationId: login

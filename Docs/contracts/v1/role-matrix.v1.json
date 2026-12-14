@@ -327,6 +327,15 @@
       ]
     },
     {
+      "operation_id": "listUserAudit",
+      "service": "gateway",
+      "method": "GET",
+      "path": "/api/v1/auth/audit",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
       "operation_id": "login",
       "service": "gateway",
       "method": "POST",

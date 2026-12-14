@@ -1,5 +1,7 @@
 # Suivi du backlog ZeroTrustChain
 
+Reprise du [14 décembre 2026 — US-059, audit utilisateur local](us059-handoff-2026-12-14.md).
+
 Reprise du [14 décembre 2026 — US-042, import des corrections reçues](us042-handoff-2026-12-14.md).
 
 Dernier relevé complet : [13 décembre 2026 — 63 stories, choix et implémentation d'US-040](user-stories-review-2026-12-13.md). Les chiffres et statuts ci-dessous restent historiques.

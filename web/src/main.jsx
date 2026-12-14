@@ -51,6 +51,7 @@ import {
 } from './withdrawal.js';
 import { Icon, Logo } from './icons.jsx';
 import RecipientAccessPanel from './RecipientAccessPanel.jsx';
+import AuditPanel from './AuditPanel.jsx';
 import { publishedVersions } from './recipientAccess.js';
 import {
   BLOCKS_PATH, HEALTH_LABELS, NETWORK_PATH, ageLabel, blocksUrl, describeChainProblem, faultTolerance, networkHealth,
@@ -2352,6 +2353,7 @@ const ROUTE_INFO = {
   timeline: { title: 'Chronologie d’une publication', text: 'Historique on-chain d’une publication : versions, destinataires, évaluations et retrait, filtré selon vos droits courants.' },
   blockchain: { title: 'Blockchain', text: 'Réseau Besu QBFT du consortium, blocs récents et vérification indépendante des preuves.' },
   team: { title: 'Équipe', text: 'Comptes et rôles des collaborateurs de votre organisation.' },
+  audit: { title: 'Audit utilisateur', text: 'Attribution locale des actions sensibles et résultat des requêtes de votre organisation.' },
   consortium: { title: 'Adhésions au consortium', text: 'Instruction des demandes d’adhésion, admission et suspension des organisations.' },
   status: { title: 'État des services', text: 'Disponibilité de la passerelle et des services de chaque organisation.' },
 };
@@ -2529,6 +2531,8 @@ function RoutePage({ id, session }) {
       return <TimelinePage role={role} />;
     case 'team':
       return <Collaborators session={session} />;
+    case 'audit':
+      return <AuditPanel request={api} />;
     case 'consortium':
       return <MembershipQueue />;
     case 'status':

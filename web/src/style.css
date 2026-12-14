@@ -262,6 +262,15 @@ form.verifier input[spellcheck] { font-family: ui-monospace, monospace; font-siz
 .tl-body code { overflow-wrap: anywhere; }
 
 /* Retrait d'une publication (US-039) */
+.audit-filters { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin: 1.2rem 0; }
+.audit-filters label { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; }
+.audit-filters input, .audit-filters select { font: inherit; padding: .5rem; border: 1px solid var(--line); border-radius: 8px; max-width: 100%; }
+.audit-entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.audit-entries > li { padding: 1rem; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.audit-heading { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.audit-entries .kv { font-size: .85rem; }
+@media (max-width: 640px) { .audit-entries .kv { grid-template-columns: minmax(0, 1fr); gap: .2rem; } .audit-entries dd { margin-bottom: .5rem; } }
+
 button.danger { background: #c4372f; color: #fff; }
 button.danger:hover:not(:disabled) { background: #a92c25; }
 .withdrawal-status { display: grid; gap: .5rem; margin-bottom: 1rem; }

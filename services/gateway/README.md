@@ -59,6 +59,48 @@ L'administrateur de l'organisation (`org_admin`) gère ses collaborateurs dans l
 
 Chaque passerelle n'a que les comptes de son organisation : un compte d'une autre organisation est introuvable (404) et une session d'une autre organisation est refusée (401).
 
+## Journal utilisateur local (US-059)
+
+L'écran **Audit utilisateur** (`/#/audit`) et `GET /api/v1/auth/audit` sont réservés à `org_admin`.
+L'organisation vient uniquement de la session validée ; le coordinateur n'a pas de droit global de lecture.
+Filtres : `action` (operationId du contrat), `outcome`, `user_id` (UUID local), `limit` (1–100),
+`before` (event_id de la page précédente). Les paramètres supplémentaires sont refusés ; réponse `no-store`.
+
+Chaque mutation HTTP authentifiée du navigateur déclarée dans la matrice (POST/PUT/PATCH/DELETE)
+enregistre une intention avant transmission, y compris les demandes ensuite refusées par rôle.
+Le journal contient uniquement date UTC, utilisateur local, organisation, rôle, action, résultat HTTP,
+UUID de corrélation généré par la passerelle et références typées disponibles (publication/version,
+brouillon/import, opération, transaction). La corrélation part dans `X-Correlation-Id` vers le service
+et revient au navigateur dans `X-Audit-Correlation-Id` ; une corrélation d'erreur propre au service peut être différente.
+Les POST de diagnostic et de déconnexion sont inclus ; les connexions/activations anonymes,
+appels internes et échanges signés inter-organisations ne sont pas attribués à un utilisateur par ce journal.
+
+`succeeded` signifie **requête HTTP réussie**, `accepted` signifie **202, traitement en cours**.
+`service_state` est l'état observé dans cette réponse, qui peut être `failed` malgré un HTTP 200.
+La confirmation ultérieure d'une publication est à consulter dans son suivi et la chronologie existants.
+L'attribution utilisateur locale complète la signature **du compte d'organisation** sur la chaîne :
+elle ne prouve pas qu'un utilisateur possède la clé blockchain, ni que la donnée CTI est vraie.
+
+Les corps de requête, URL brutes, paramètres, cookies, en-têtes d'identité client, mots de passe,
+clés, jetons, invitations, justifications et contenu CTI ne sont jamais enregistrés. Une liste blanche
+de métadonnées est extraite d'au plus 64 Kio de réponse en mémoire ; cette réponse n'est pas stockée.
+La journalisation INFO d'httpx est désactivée car elle inclut les URL complètes. Cette protection porte
+sur le journal applicatif ; les journaux d'accès du proxy/serveur relèvent de leur configuration opérateur.
+
+Le fichier `/data/audit.sqlite3` appartient à l'instance (0600 sur POSIX, volume privé Compose).
+`AUDIT_RETENTION_DAYS` vaut 90 (1–365), `AUDIT_MAX_EVENTS` vaut 100000 (1000–1000000).
+Configurer ces variables dans le fichier d'environnement de l'organisation, puis recréer la passerelle.
+Purge au démarrage, à chaque écriture et consultation ; SQLite secure_delete activé. Une instance arrêtée
+ne purge pas tant qu'elle n'est pas redémarrée. Les sauvegardes ont leur propre politique opérateur.
+L'opérateur ayant accès au volume peut lire/modifier/supprimer ce journal local : aucune immutabilité blockchain
+n'est revendiquée. Aucun endpoint d'effacement ou d'export massif n'est exposé.
+
+Si l'intention ne peut être enregistrée, la mutation n'est pas transmise (500).
+Si l'écriture du résultat échoue après l'action, l'intention reste `started` (**résultat inconnu**)
+et la réponse métier est conservée ; vérifier le suivi métier avant toute reprise. Une interruption de processus
+laisse également cette intention visible. Les reprises HTTP sont des entrées séparées, pas de nouvelles
+preuves blockchain ; l'idempotence métier existante reste appliquée.
+
 ## Tests sans Docker
 
 ```powershell

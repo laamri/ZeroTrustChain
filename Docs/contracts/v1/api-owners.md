@@ -67,6 +67,7 @@ Routes de santé : `GET /internal/{gateway,cti,sharing,chain}/health` renvoient 
 | `POST /api/v1/auth/login` | **gateway** | gateway.openapi.yaml | anonymous | navigateur |
 | `POST /api/v1/auth/logout` | **gateway** | gateway.openapi.yaml | reader, contributor, org_admin, coordinator | navigateur |
 | `GET /api/v1/auth/session` | **gateway** | gateway.openapi.yaml | reader, contributor, org_admin, coordinator | navigateur |
+| `GET /api/v1/auth/audit` | **gateway** | gateway.openapi.yaml | org_admin | navigateur (journal local) |
 | `POST /api/v1/auth/users` | **gateway** | gateway.openapi.yaml | org_admin | navigateur |
 | `PATCH /api/v1/auth/users/{user_id}` | **gateway** | gateway.openapi.yaml | org_admin | navigateur |
 | `GET /api/v1/auth/users` | **gateway** | gateway.openapi.yaml | org_admin | navigateur |

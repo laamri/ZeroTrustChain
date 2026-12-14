@@ -11,6 +11,7 @@ const RULES = {
   getChainNetwork: ['reader', 'contributor', 'org_admin'],
   getPublicationTimeline: ['reader', 'contributor', 'org_admin'],
   listUsers: ['org_admin'],
+  listUserAudit: ['org_admin'],
   listMembershipRequests: ['coordinator'],
 };
 const can = (role, op) => (RULES[op] ?? []).includes(role);
@@ -38,6 +39,8 @@ test('un lecteur voit la consultation, pas l’administration', () => {
 
 test('un administrateur voit aussi son équipe ; le coordinateur voit les adhésions', () => {
   assert.ok(ids(visibleRoutes('org_admin', can)).includes('team'));
+  assert.ok(ids(visibleRoutes('org_admin', can)).includes('audit'));
+  assert.equal(resolve('#/audit', 'reader', can).state, 'forbidden');
   assert.ok(!ids(visibleRoutes('org_admin', can)).includes('consortium'));
   assert.deepEqual(ids(visibleRoutes('coordinator', can)), ['dashboard', 'consortium', 'status']);
 });
