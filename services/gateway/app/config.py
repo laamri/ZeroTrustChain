@@ -45,6 +45,8 @@ class Settings:
     upstreams: dict[str, str] = field(default_factory=dict)
     # Autorité du certificat TLS du service admin du coordinateur (HTTPS obligatoire, US-014).
     admin_ca_file: Path | None = None
+    audit_retention_days: int = 90
+    audit_max_events: int = 100_000
 
 
 def _int_env(name: str, default: int, minimum: int, maximum: int) -> int:
@@ -104,4 +106,6 @@ def load_settings() -> Settings:
         public_key_dir=Path(os.environ["SERVICE_TOKEN_PUBLIC_DIR"]) if os.environ.get("SERVICE_TOKEN_PUBLIC_DIR") else None,
         upstreams=_upstreams(),
         admin_ca_file=Path(os.environ["ADMIN_CA_FILE"]) if os.environ.get("ADMIN_CA_FILE") else None,
+        audit_retention_days=_int_env("AUDIT_RETENTION_DAYS", 90, 1, 365),
+        audit_max_events=_int_env("AUDIT_MAX_EVENTS", 100_000, 1000, 1_000_000),
     )

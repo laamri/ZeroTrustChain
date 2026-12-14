@@ -1,0 +1,17 @@
+{
+  "story": "US-059",
+  "issue": "SCRUM-56",
+  "date": "2026-12-14",
+  "branch": "SCRUM-56-us-059-user-audit",
+  "base_commit": "6801d827709d0c76dfd77952a8cf358065bf7431",
+  "gateway_full_before_final_large_response_case": {"passed": 226, "skipped": 1, "failed": 0},
+  "audit_final": {"passed": 16, "failed": 0},
+  "frontend": {"passed": 110, "failed": 0, "production_build": "passed"},
+  "contracts_and_secret_scan": {"passed": 108, "failed": 0},
+  "compose_config": "passed",
+  "browser": {"passed": 5, "failed": 0, "report": "ui-smoke.json", "api_responses": "scripted"},
+  "real_besu": false,
+  "real_misp": false,
+  "peer_review": "not recorded",
+  "jira_status_modified": false
+}

@@ -42,6 +42,8 @@ def test_pas_de_documentation_exposee_et_route_inconnue_en_problem_json(env):
     ("ORG_SLUG", ""), ("ORG_SLUG", "../org-a"), ("ORG_ID", ""), ("ORG_ID", "0x1234"),
     ("ORG_ID", ORG_A_ID.upper()), ("ORG_KIND", "admin"), ("SESSION_TTL_SECONDS", "0"),
     ("SESSION_TTL_SECONDS", "999999"), ("SESSION_TTL_SECONDS", "abc"),
+    ("AUDIT_RETENTION_DAYS", "0"), ("AUDIT_RETENTION_DAYS", "366"),
+    ("AUDIT_MAX_EVENTS", "999"), ("AUDIT_MAX_EVENTS", "1000001"),
 ])
 def test_demarrage_refuse_configuration_invalide(env, monkeypatch, var, valeur):
     monkeypatch.setenv(var, valeur)

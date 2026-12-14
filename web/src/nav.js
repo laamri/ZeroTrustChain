@@ -11,6 +11,7 @@ export const ROUTES = [
   { id: 'blockchain', path: '/blockchain', label: 'Blockchain', icon: 'chain', section: 'trust', requires: ['getChainNetwork'] },
   { id: 'timeline', path: '/chronologie', label: 'Chronologie', icon: 'clock', section: 'trust', requires: ['getPublicationTimeline'] },
   { id: 'team', path: '/equipe', label: 'Équipe', icon: 'users', section: 'admin', requires: ['listUsers'] },
+  { id: 'audit', path: '/audit', label: 'Audit utilisateur', icon: 'shield', section: 'admin', requires: ['listUserAudit'] },
   { id: 'consortium', path: '/consortium', label: 'Adhésions', icon: 'shield', section: 'admin', requires: ['listMembershipRequests'] },
   { id: 'status', path: '/etat', label: 'État des services', icon: 'pulse', section: 'admin', requires: [] },
 ];

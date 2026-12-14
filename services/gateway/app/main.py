@@ -23,9 +23,11 @@ import logging
 import ssl
 import time
 from typing import Annotated
+from typing import Literal
+from uuid import UUID
 
 import httpx
-from fastapi import Depends, FastAPI, Request, Response
+from fastapi import Depends, FastAPI, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from ztc_auth import (
     Principal,
@@ -37,6 +39,7 @@ from ztc_auth import (
 )
 
 from app import passwords
+from app.audit import AuditMiddleware, AuditStore
 from app.collaborators import install_collaborators
 from app.config import SERVICE_NAME, Settings, load_settings
 from app.keys import load_or_create_session_key
@@ -73,6 +76,15 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=passwords.PASSWORD_MIN, max_length=passwords.PASSWORD_MAX)
 
 
+class AuditQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    limit: int = Field(default=50, ge=1, le=100)
+    before: int | None = Field(default=None, ge=1, le=9223372036854775807)
+    action: str | None = Field(default=None, min_length=1, max_length=80, pattern=r"^[a-zA-Z][a-zA-Z0-9]*$")
+    outcome: Literal["started", "succeeded", "accepted", "denied", "failed"] | None = None
+    user_id: UUID | None = None
+
+
 def client_key(request: Request) -> str:
     # X-Real-IP est posé par le point d'entrée Nginx (le service n'est joignable que par le réseau interne).
     return request.headers.get("x-real-ip") or (request.client.host if request.client else "inconnu")
@@ -82,6 +94,8 @@ def create_app(settings: Settings | None = None, *, upstream_transport: httpx.As
     settings = settings or load_settings()  # lève ConfigError : le conteneur s'arrête au lieu de tourner mal configuré
     if not logging.getLogger().handlers:
         logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    # httpx INFO includes the full upstream URL/query, which is not audit metadata.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     store = Store(settings.data_dir / "gateway.sqlite3")
     sessions = SessionManager(settings, store, load_or_create_session_key(settings.data_dir))
     limiter = LoginRateLimiter(settings, store)
@@ -94,6 +108,9 @@ def create_app(settings: Settings | None = None, *, upstream_transport: httpx.As
     app.state.settings = settings
     app.state.store = store
     app.state.sessions = sessions
+    audit = app.state.audit = AuditStore(settings.data_dir / "audit.sqlite3",
+                                         retention_days=settings.audit_retention_days,
+                                         max_events=settings.audit_max_events)
     install_authz(app, modes=MODES, authenticator=sessions.authenticate, public_paths=(HEALTH_PATH,),
                   path_prefixes=RELAYED_PREFIXES)
 
@@ -104,6 +121,8 @@ def create_app(settings: Settings | None = None, *, upstream_transport: httpx.As
         if request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
         return response
+
+    app.add_middleware(AuditMiddleware, store=audit, sessions=sessions, matrix=app.state.role_matrix)
 
     def set_session_cookie(response: Response, token: str) -> None:
         response.set_cookie(COOKIE_NAME, token, max_age=settings.session_ttl_seconds, path="/",
@@ -155,6 +174,15 @@ def create_app(settings: Settings | None = None, *, upstream_transport: httpx.As
             "org_name": settings.org_name,
         }
 
+    @app.get(f"{AUTH_PREFIX}/audit")
+    def list_audit(query: Annotated[AuditQuery, Query()],
+                   principal: Annotated[Principal, Depends(current_principal)]) -> dict:
+        # No org_id parameter: identity and tenant come exclusively from the verified session.
+        if principal.org_id != settings.org_id:
+            raise ProblemError("ACCESS_DENIED")
+        return audit.page(principal.org_id, limit=query.limit, before=query.before, action=query.action,
+                          outcome=query.outcome, user_id=str(query.user_id) if query.user_id else None)
+
     # Collaborateurs (US-016) : enregistrées avant le relais générique /api/v1/{segment}/...
     install_collaborators(app, settings, store, limiter, client_key)
 
@@ -170,6 +198,8 @@ def create_app(settings: Settings | None = None, *, upstream_transport: httpx.As
         if base is None:
             raise ProblemError("NOT_FOUND")
         headers = {k: v for k, v in request.headers.items() if k.lower() in FORWARD_REQUEST_HEADERS}
+        if correlation := getattr(request.state, "audit_correlation_id", None):
+            headers["X-Correlation-Id"] = correlation
         if not operation.anonymous:
             principal = current_principal(request)
             headers["Authorization"] = f"Bearer {issuer.issue(principal, operation.service)}"

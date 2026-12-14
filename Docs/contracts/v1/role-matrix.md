@@ -38,6 +38,7 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | cti | GET | `/internal/cti/health` | — | — | — | — | service:* |
 | cti | POST | `/internal/cti/misp-imports` | — | — | — | — | service:sharing |
 | gateway | POST | `/api/v1/auth/activations` | — | — | — | — | anonymous |
+| gateway | GET | `/api/v1/auth/audit` | — | ✅ | — | — |  |
 | gateway | POST | `/api/v1/auth/login` | — | — | — | — | anonymous |
 | gateway | POST | `/api/v1/auth/logout` | ✅ | ✅ | ✅ | ✅ |  |
 | gateway | GET | `/api/v1/auth/session` | ✅ | ✅ | ✅ | ✅ |  |

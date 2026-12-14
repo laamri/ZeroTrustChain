@@ -1,0 +1,17 @@
+{
+  "story": "US-059",
+  "issue": "SCRUM-56",
+  "generated_at": "2026-12-14T12:39:25.714Z",
+  "environment": "Playwright Edge, real React, synthetic API",
+  "real_besu": false,
+  "real_misp": false,
+  "passed": 5,
+  "checks": [
+    "administrator sees attribution, references and honest pending/immutability labels",
+    "filters and stable pagination carry no tenant selector",
+    "audit page fits a 390px mobile viewport",
+    "server refusal removes previous audit data",
+    "reader has neither navigation entry nor API request when opening audit URL"
+  ],
+  "uncaught_page_errors": []
+}
