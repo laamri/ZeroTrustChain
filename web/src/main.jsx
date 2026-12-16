@@ -52,6 +52,7 @@ import {
 import { Icon, Logo } from './icons.jsx';
 import RecipientAccessPanel from './RecipientAccessPanel.jsx';
 import AuditPanel from './AuditPanel.jsx';
+import OperationsPanel from './OperationsPanel.jsx';
 import { publishedVersions } from './recipientAccess.js';
 import {
   BLOCKS_PATH, HEALTH_LABELS, NETWORK_PATH, ageLabel, blocksUrl, describeChainProblem, faultTolerance, networkHealth,
@@ -2354,6 +2355,7 @@ const ROUTE_INFO = {
   blockchain: { title: 'Blockchain', text: 'Réseau Besu QBFT du consortium, blocs récents et vérification indépendante des preuves.' },
   team: { title: 'Équipe', text: 'Comptes et rôles des collaborateurs de votre organisation.' },
   audit: { title: 'Audit utilisateur', text: 'Attribution locale des actions sensibles et résultat des requêtes de votre organisation.' },
+  operations: { title: 'Exploitation', text: 'Dépendances, tâches et traces techniques des services de votre organisation.' },
   consortium: { title: 'Adhésions au consortium', text: 'Instruction des demandes d’adhésion, admission et suspension des organisations.' },
   status: { title: 'État des services', text: 'Disponibilité de la passerelle et des services de chaque organisation.' },
 };
@@ -2533,6 +2535,8 @@ function RoutePage({ id, session }) {
       return <Collaborators session={session} />;
     case 'audit':
       return <AuditPanel request={api} />;
+    case 'operations':
+      return <OperationsPanel request={api} role={role} can={can} />;
     case 'consortium':
       return <MembershipQueue />;
     case 'status':

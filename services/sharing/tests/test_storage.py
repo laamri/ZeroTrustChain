@@ -212,6 +212,7 @@ def test_aucune_route_ne_sert_les_paquets(monkeypatch, tmp_path):
 
                      main.CORRECTION_PATH,  # US-038 : source et droits, aucun fichier
                      main.RECEPTION_COMPARISON_PATH,  # US-042 : comparaison vérifiée, aucun fichier
+                     "/api/v1/sharing/operations/status", "/api/v1/sharing/operations/traces/{trace_id}",
                      "/api/v1/sharing/directory/encryption-key",
                      "/api/v1/sharing/directory/organizations/{org_id}/encryption-keys/{kid}"}, paths  # aucune route de fichier ni de téléchargement
     with TestClient(app) as client:

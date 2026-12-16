@@ -22,6 +22,7 @@ le message brut du nœud, l'URL RPC ou une donnée signée.
 from __future__ import annotations
 
 import logging
+from ztc_auth.observability import trace_task
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
@@ -116,6 +117,7 @@ class Ledger:
         return "revert : transaction refusée par le contrat"
 
     # ------------------------------------------------------------------ soumission
+    @trace_task("operation")
     def submit(self, operation_id: str, body: dict, principal: Principal) -> Task:
         try:
             command = cmd.COMMAND.validate_python(body)
@@ -233,6 +235,7 @@ class Ledger:
             raise ProblemError("IDEMPOTENCY_CONFLICT", "Même operation_id avec un corps différent.")
         return self.refresh(task)
 
+    @trace_task("operation", attribute="operation_id")
     def _send(self, task: Task, signer: LocalSigner, call) -> Task:
         with signer.lock:  # sérialise les soumissions de ce compte : un nonce par transaction
             try:
@@ -272,12 +275,14 @@ class Ledger:
         return self.refresh(self.store.get(task.operation_id))
 
     # ------------------------------------------------------------------ suivi
+    @trace_task("operation")
     def get(self, operation_id: str) -> Task:
         task = self.store.get(operation_id)
         if task is None:
             raise ProblemError("NOT_FOUND")
         return self.refresh(task)
 
+    @trace_task("operation", attribute="operation_id")
     def refresh(self, task: Task) -> Task:
         """Lit le reçu : seul un reçu de statut 1 rend la tâche confirmée."""
         pending_send = task.state == "submitted" or (task.state == "failed" and task.tx_hash and task.block_number is None)

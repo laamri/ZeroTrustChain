@@ -31,6 +31,12 @@ Routes de santé : `GET /internal/{gateway,cti,sharing,chain}/health` renvoient 
 
 | Route | Propriétaire | Contrat | Rôles (`x-roles`) | Exposition |
 |---|---|---|---|---|
+| `GET /api/v1/cti/operations/status` | **cti** | cti.openapi.yaml | org_admin | navigateur via passerelle |
+| `GET /api/v1/cti/operations/traces/{trace_id}` | **cti** | cti.openapi.yaml | org_admin | navigateur via passerelle |
+| `GET /api/v1/sharing/operations/status` | **sharing** | sharing.openapi.yaml | org_admin | navigateur via passerelle |
+| `GET /api/v1/sharing/operations/traces/{trace_id}` | **sharing** | sharing.openapi.yaml | org_admin | navigateur via passerelle |
+| `GET /api/v1/chain/operations/status` | **blockchain** | blockchain.openapi.yaml | org_admin, coordinator | navigateur via passerelle |
+| `GET /api/v1/chain/operations/traces/{trace_id}` | **blockchain** | blockchain.openapi.yaml | org_admin, coordinator | navigateur via passerelle |
 | `POST /api/v1/admin/membership-requests` | **admin** | admin.openapi.yaml | anonymous | coordinateur |
 | `GET /api/v1/admin/membership-requests` | **admin** | admin.openapi.yaml | coordinator | coordinateur |
 | `GET /api/v1/admin/membership-requests/{request_id}` | **admin** | admin.openapi.yaml | coordinator | coordinateur |

@@ -48,6 +48,41 @@ components:
           type: string
           maxLength: 200
 paths:
+  /api/v1/chain/operations/status:
+    get:
+      operationId: getChainOperations
+      summary: Diagnostic opérateur local, sans secret ni contenu CTI (US-046)
+      x-roles: [org_admin, coordinator]
+      responses:
+        '200':
+          description: Observation courante, dépendances vérifiées et références techniques seulement
+          content:
+            application/json:
+              schema: {$ref: '../schemas/operations.schema.json'}
+        '401':
+          description: Authentification requise
+        '403':
+          description: Rôle ou organisation interdit
+  /api/v1/chain/operations/traces/{trace_id}:
+    get:
+      operationId: getChainTrace
+      summary: Diagnostic opérateur local, sans secret ni contenu CTI (US-046)
+      x-roles: [org_admin, coordinator]
+      parameters:
+      - in: path
+        name: trace_id
+        required: true
+        schema: {$ref: '../schemas/operations.schema.json#/$defs/TraceId'}
+      responses:
+        '200':
+          description: Observation courante, dépendances vérifiées et références techniques seulement
+          content:
+            application/json:
+              schema: {$ref: '../schemas/operations.schema.json#/$defs/TraceSummary'}
+        '401':
+          description: Authentification requise
+        '403':
+          description: Rôle ou organisation interdit
   /api/v1/chain/proofs/{publication_id}/versions/{version}:
     get:
       operationId: getProof

@@ -35,6 +35,7 @@ from typing import Callable
 
 import httpx
 from ztc_auth import ProblemError
+from ztc_auth.observability import trace_headers, trace_task
 
 from app import envelopes, packets
 from app.directory import DirectoryUnavailable, RecipientRejected
@@ -76,7 +77,7 @@ class HttpLedger:
                                    follow_redirects=False, trust_env=False)
 
     def _headers(self, **extra) -> dict:
-        return {"Authorization": f"Bearer {self.issuer.issue('blockchain')}", "Accept": "application/json", **extra}
+        return {"Authorization": f"Bearer {self.issuer.issue('blockchain')}", "Accept": "application/json", **trace_headers(), **extra}
 
     def submit(self, operation_id: str, body: dict) -> dict:
         try:
@@ -169,6 +170,8 @@ class Publisher:
     # -------------------------------------------------------------- points d'entrée
     def start(self, draft_id: str, *, background: bool | None = None) -> None:
         """Lance le flux une seule fois par brouillon (les validations suivantes le trouvent en cours)."""
+        if telemetry := getattr(self, "telemetry", None):
+            telemetry.bind("draft", draft_id)  # Before spawning a thread: persist the incoming request's trace.
         background = self.background if background is None else background
         if not self._take(draft_id):
             return
@@ -178,6 +181,7 @@ class Publisher:
         else:
             self._run_guarded(draft_id)
 
+    @trace_task("draft")
     def refresh(self, draft_id: str) -> None:
         """Une lecture du brouillon fait avancer une tâche `submitted` laissée sans suivi."""
         document = self.drafts.get(draft_id)
@@ -194,6 +198,7 @@ class Publisher:
         finally:
             self._drop(draft_id)
 
+    @trace_task("draft")
     def _run_guarded(self, draft_id: str) -> None:
         try:
             self.run(draft_id)
@@ -261,12 +266,17 @@ class Publisher:
         return key
 
     def _submit(self, draft_id: str, document: dict) -> dict:
+        if telemetry := getattr(self, "telemetry", None):
+            telemetry.emit("publication_prepared", kind="publication", reference=document["publication_id"], state=document["state"])
         operation_id = self.drafts.ledger_operation(draft_id)
+        is_new_operation = operation_id is None
         if operation_id is None:
             # Enregistré avant l'envoi : toute relecture suit la même transaction, jamais une seconde.
             operation_id = str(uuid.uuid4())
             document = self.drafts.advance(draft_id, "prepared", expect=("prepared",), ledger_operation_id=operation_id)
-        else:
+        if telemetry := getattr(self, "telemetry", None):
+            telemetry.emit("ledger_operation", kind="operation", reference=operation_id)
+        if not is_new_operation:
             # US-037 : reprise après un arrêt — relire la transaction connue avant tout nouvel envoi.
             try:
                 known = self.ledger.get(operation_id)
@@ -385,6 +395,7 @@ class Publisher:
             self.drafts.schedule_retry(draft_id, self.wall() + self.backoff_s * (2 ** attempts))
 
     # -------------------------------------------------------------- reprise (US-037)
+    @trace_task("draft")
     def resume(self, draft_id: str, *, manual: bool) -> dict | None:
         """Reprend une tâche en échec, ou revérifie le paquet d'une preuve confirmée indisponible.
 

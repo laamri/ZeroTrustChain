@@ -32,6 +32,7 @@ from app.storage import PacketStore
 from app.withdrawals import BYTES32 as PUBLICATION_ID, WithdrawalStore, Withdrawer, parse_request as parse_withdrawal
 from app.recipient_access import AccessStore, RecipientAccess, parse_recipients, reference as recipient_reference
 from app.provisioned_directory import DirectoryClient, register as register_directory
+from ztc_auth.observability import install_observability, register_operator, state_counts
 
 HEALTH_PATH = "/internal/sharing/health"
 DRAFTS_PATH = "/api/v1/sharing/drafts"
@@ -242,6 +243,8 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
             raise ProblemError("INTERNAL", "Brouillon non conforme au contrat.")
         response.headers["Location"] = f"{DRAFTS_PATH}/{document['draft_id']}"
         response.headers["Idempotency-Replayed"] = "false"
+        app.state.telemetry.bind("draft", document["draft_id"])
+        app.state.telemetry.emit("draft_prepared", kind="draft", reference=document["draft_id"])
         return document
 
     @app.get(DRAFT_PATH)
@@ -541,6 +544,24 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         response.headers["Cache-Control"] = "no-store"
         return entry
 
+    telemetry = install_observability(app, data_dir=settings.data_dir, service="sharing", organization=settings.org_slug)
+    app.state.publisher.telemetry = app.state.receiver.telemetry = telemetry
+    def operations_probe():
+        registry = "down"
+        try:
+            registry = "up" if app.state.chain.status(settings.org_id) in {"active", "suspended"} else "down"
+        except Exception:
+            pass
+        cti = "unconfigured" if app.state.cti is None else "down"
+        if app.state.cti is not None:
+            try:
+                cti = "up" if app.state.cti.health() else "down"
+            except Exception:
+                pass
+        return {"registry": registry, "cti_process": cti}, {
+            "publications": state_counts(drafts.path, "drafts"),
+            "receptions": state_counts(app.state.receiver.store.path, "receptions")}, None
+    register_operator(app, telemetry, prefix="/api/v1/sharing", probe=operations_probe)
     return app
 
 

@@ -134,6 +134,41 @@ components:
         attribute_count: {type: integer, minimum: 0}
         replayed: {type: boolean, description: Vrai si la clé avait déjà créé cet événement.}
 paths:
+  /api/v1/cti/operations/status:
+    get:
+      operationId: getCtiOperations
+      summary: Diagnostic opérateur local, sans secret ni contenu CTI (US-046)
+      x-roles: [org_admin]
+      responses:
+        '200':
+          description: Observation courante, dépendances vérifiées et références techniques seulement
+          content:
+            application/json:
+              schema: {$ref: '../schemas/operations.schema.json'}
+        '401':
+          description: Authentification requise
+        '403':
+          description: Rôle ou organisation interdit
+  /api/v1/cti/operations/traces/{trace_id}:
+    get:
+      operationId: getCtiTrace
+      summary: Diagnostic opérateur local, sans secret ni contenu CTI (US-046)
+      x-roles: [org_admin]
+      parameters:
+      - in: path
+        name: trace_id
+        required: true
+        schema: {$ref: '../schemas/operations.schema.json#/$defs/TraceId'}
+      responses:
+        '200':
+          description: Observation courante, dépendances vérifiées et références techniques seulement
+          content:
+            application/json:
+              schema: {$ref: '../schemas/operations.schema.json#/$defs/TraceSummary'}
+        '401':
+          description: Authentification requise
+        '403':
+          description: Rôle ou organisation interdit
   /api/v1/cti/events:
     get:
       operationId: listEvents

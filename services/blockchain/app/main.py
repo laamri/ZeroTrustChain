@@ -24,6 +24,7 @@ from app.ledger.indexer import build_indexer
 from app.ledger.network import MAX_BLOCKS, NetworkReader
 from app.ledger.reads import BYTES32, RegistryReader, _bytes32, _version
 from app.ledger.timeline import TimelineReader
+from ztc_auth.observability import install_observability, register_operator, state_counts
 
 HEALTH_PATH = "/internal/chain/health"
 TX_PATH = "/internal/chain/transactions"
@@ -97,7 +98,10 @@ def create_app() -> FastAPI:
     def submit_transaction(request: Request, body: dict = Body(...),
                            idempotency_key: str | None = Header(default=None, alias="Idempotency-Key")):
         operation_id = _operation_id(idempotency_key, "/headers/Idempotency-Key")
-        task = require_ledger().submit(operation_id, body, current_principal(request))
+        with app.state.telemetry.flow("operation", operation_id):
+            task = require_ledger().submit(operation_id, body, current_principal(request))
+            app.state.telemetry.emit("publication_transaction", kind="publication", reference=body.get("publication_id"), state=task.state)
+            app.state.telemetry.emit("transaction_observed", kind="transaction", reference=task.tx_hash, state=task.state)
         return JSONResponse(task.public(), status_code=202)
 
     @app.get(TX_PATH + "/{operation_id}")
@@ -171,6 +175,30 @@ def create_app() -> FastAPI:
             raise ProblemError("CHAIN_UNREACHABLE", "Index des événements illisible.") from None
         return {"items": items, "index": {"degraded": bool(state["degraded"]), "checkpoint": state["checkpoint"]}}
 
+    telemetry = install_observability(app, data_dir=settings.data_dir, service="blockchain", organization=settings.org_slug)
+    if ledger is not None:
+        ledger.telemetry = telemetry
+    def operations_probe():
+        current, indexer = app.state.ledger, app.state.indexer
+        state, head = ("unconfigured" if current is None else "down"), None
+        try:
+            current._require_chain_id()  # Fresh RPC, even when the deployment manifest is cached.
+            head = int(current.w3.eth.block_number)
+            current.ensure_ready()
+            state = "up"
+        except Exception:
+            pass
+        index = None
+        if indexer is not None:
+            observed = indexer.status()
+            checkpoint = observed.get("checkpoint")
+            confirmed_head = max(0, head - indexer.confirmations) if state == "up" else None
+            lag = max(0, confirmed_head - checkpoint) if confirmed_head is not None and checkpoint is not None else None
+            index = {"checkpoint": checkpoint, "head": head, "lag_blocks": lag,
+                     "pending_notifications": observed.get("pending_notifications", 0),
+                     "degraded": bool(observed.get("degraded") or state != "up" or lag is None or lag > 0)}
+        return {"besu": state}, {"transactions": state_counts(settings.data_dir / "ledger.sqlite3", "tx_tasks")}, index
+    register_operator(app, telemetry, prefix="/api/v1/chain", probe=operations_probe)
     return app
 
 

@@ -48,7 +48,8 @@ def install_error_handlers(app: FastAPI) -> None:
     async def on_error(request: Request, exc: Exception):
         correlation_id = new_correlation_id()
         log.error("erreur interne correlation_id=%s type=%s", correlation_id, type(exc).__name__)
-        return problem_response("INTERNAL", correlation_id=correlation_id)
+        return problem_response("INTERNAL", correlation_id=correlation_id,
+                                headers={"X-Trace-Id": request.scope.get("state", {}).get("trace_id", correlation_id)})
 
 
 def install_authz(app: FastAPI, *, modes: dict[str, str], authenticator: Authenticator,

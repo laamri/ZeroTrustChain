@@ -279,3 +279,8 @@ button.danger:hover:not(:disabled) { background: #a92c25; }
 .withdraw-form label { display: grid; gap: .35rem; font-weight: 600; }
 .withdraw-form textarea { font: inherit; font-weight: 400; padding: .55rem .7rem; border: 1px solid #c9d1e1; border-radius: 8px; resize: vertical; }
 .withdraw-form .actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+/* US-046 : diagnostic opérateur */
+.operations-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1rem; }
+.operations-grid .panel { min-width: 0; }
+.operations-grid code, .trace-reference { overflow-wrap: anywhere; }
+.trace-reference { font-family: monospace; font-size: .85rem; text-align: left; }
