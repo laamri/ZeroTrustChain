@@ -136,6 +136,8 @@ function StatusPanel() {
   return (
     <section className="panel">
       <h2>État des composants</h2>
+      <p className="note">Ces contrôles vérifient les processus applicatifs. Les dépendances MISP et Besu
+        sont détaillées dans la vue Exploitation, réservée aux opérateurs habilités.</p>
       <div className="toolbar">
         <button type="button" className="secondary" onClick={refresh}>Actualiser</button>
         {checkedAt && <span>Dernière vérification : {checkedAt.toLocaleTimeString('fr-FR')}</span>}

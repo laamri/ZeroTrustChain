@@ -27,9 +27,11 @@ await page.route('**/api/**', async (route) => {
       events: [{ at: 1797422400, trace_id: TRACE, event: 'transaction_observed', kind: 'transaction',
         reference: `0x${'ab'.repeat(32)}`, state: 'confirmed' }] };
     if (url.pathname.includes('/traces/')) return json(summary);
-    return json({ service: id, organization: 'org-a', process: 'up', status: id === 'cti' ? 'degraded' : 'up',
+    return json({ service: id, organization: 'org-a', process: 'up', status: id === 'sharing' ? 'up' : 'degraded',
       dependencies: id === 'cti' ? { misp: 'down' } : id === 'sharing' ? { registry: 'up', cti_process: 'up' } : { besu: 'up' },
-      tasks: { publications: { submitted: 2, failed: 1 } },
+      tasks: id === 'cti' ? { misp_writes: { pending: 1, created: 12 } } : id === 'sharing'
+        ? { publications: { submitted: 2, failed: 1 }, receptions: { verified: 1 } }
+        : { transactions: { submitted: 2, confirmed: 8 } },
       index: id === 'blockchain' ? { head: 45, checkpoint: 40, lag_blocks: 3, pending_notifications: 2, degraded: true } : null,
       ...summary });
   }

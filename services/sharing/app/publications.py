@@ -168,10 +168,9 @@ class Publisher:
             self._running.discard(draft_id)
 
     # -------------------------------------------------------------- points d'entrée
+    @trace_task("draft")
     def start(self, draft_id: str, *, background: bool | None = None) -> None:
         """Lance le flux une seule fois par brouillon (les validations suivantes le trouvent en cours)."""
-        if telemetry := getattr(self, "telemetry", None):
-            telemetry.bind("draft", draft_id)  # Before spawning a thread: persist the incoming request's trace.
         background = self.background if background is None else background
         if not self._take(draft_id):
             return

@@ -1,4 +1,5 @@
 import uuid
+import threading
 import httpx
 import pytest
 from ztc_auth.observability import CURRENT, trace_headers
@@ -52,6 +53,26 @@ def test_real_internal_clients_propagate_the_same_trace_without_body_logging(tmp
     finally:
         CURRENT.reset(token)
     assert len(observed) == 3 and all(trace == TRACE for _, trace in observed)
+
+
+def test_background_submission_links_the_browser_trace_to_the_original_task(app, client, gateway, monkeypatch):
+    client.headers["X-Trace-Id"] = TRACE
+    draft = new_draft(client, gateway)
+    incoming = str(uuid.uuid4())
+    client.headers["X-Trace-Id"] = incoming
+    done = threading.Event()
+    original = app.state.publisher._drop
+    def dropped(draft_id):
+        try:
+            original(draft_id)
+        finally:
+            done.set()
+    monkeypatch.setattr(app.state.publisher, "_drop", dropped)
+    app.state.publisher.background = True
+    response = publish(client, gateway, draft["draft_id"])
+    assert response.status_code == 202 and done.wait(10)
+    events = app.state.telemetry.snapshot(incoming)["events"]
+    assert any(event.get("kind") == "related_trace" and event.get("reference") == TRACE for event in events)
 
 
 @pytest.mark.parametrize("role", ["reader", "contributor", "coordinator"])
