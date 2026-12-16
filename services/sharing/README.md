@@ -79,6 +79,63 @@ Le profil provisionné `DIRECTORY_IDENTITY_FILE`, `DIRECTORY_KEY_MANIFEST_FILE`,
 
 Sans configuration d'annuaire, les routes historiques répondent 503 `CHAIN_UNREACHABLE` (« annuaire des clés non configuré »). Les refus du coordinateur sont relayés avec leur code du contrat ; ses refus d'authentification inter-organisations deviennent 403 `ACCESS_DENIED` pour ne pas être confondus avec une session expirée.
 
+## Quotas et entretien du stockage privé (US-050)
+
+Les valeurs suivantes se règlent dans `config/org-a.env` ou `config/org-b.env` (voir leurs exemples),
+puis s'appliquent après recréation du service sharing :
+
+| Variable | Défaut | Effet |
+|---|---|---|
+| `PACKET_MAX_BYTES` | 10485760 (10 Mio) | taille maximale du fichier CTI1 ; peut être abaissée, jamais relevée au-delà du format |
+| `PACKET_QUOTA_BYTES` | 1073741824 (1 Gio) | somme des tailles logiques des fichiers sous `packets/` et `tmp/`, métadonnées/enveloppes comprises |
+| `PACKET_QUOTA_COUNT` | 1000 | nombre de paquets finaux, stockés ou confirmés |
+
+Valeurs entières strictement positives. Une configuration invalide empêche le démarrage.
+Le dépassement est refusé **avant la première écriture du paquet** : `PAYLOAD_TOO_LARGE` ou
+`STORAGE_QUOTA_EXCEEDED`. La tâche de publication reste en échec, sans transaction envoyée ni état disponible.
+La relance identique d'un paquet déjà stocké reste possible même si le quota a ensuite été abaissé.
+Ces quotas concernent le stockage de paquets du producteur ; ils n'incluent pas les bases SQLite, les
+instantanés des brouillons, les réceptions du destinataire ni les clés. Ils ne réservent pas l'espace physique du volume.
+
+Simulation, depuis le conteneur de l'organisation concernée :
+
+```powershell
+docker compose exec sharing-org-a python -m app.maintenance --older-than-hours 24 --limit 20 --scan-limit 1000
+```
+
+Après examen du résultat, appliquer avec la même commande et `--apply` :
+
+```powershell
+docker compose exec sharing-org-a python -m app.maintenance --apply --older-than-hours 24 --limit 20 --scan-limit 1000
+```
+
+Le mode par défaut ouvre les fichiers/base existants, sans créer de clé, publier de clé publique,
+migrer la base ni modifier le stockage local. `candidates` contient les seuls orphelins éligibles ; `removed`
+reste vide en simulation. Les diagnostics expliquent les conservations incertaines. En application, les
+conditions sont relues : une simulation précédente n'autorise jamais une suppression ultérieure à elle seule.
+
+Politique :
+
+- Temporaires : répertoires de préparation connus, jamais exposés, expirés et sans liens ni sous-dossiers inattendus.
+- Préparations finales : paquet intact en état `stored`, expiré ; tâche cohérente en échec définitif, sans bail,
+  sans reprise programmée ; absence de transaction envoyée démontrée ou transaction explicitement revertée ;
+  enfin preuve absente du registre (404 vérifié).
+- Paquet confirmé localement, preuve présente même retirée, tâche active, résultat de transaction incertain,
+  registre indisponible, tâche inconnue ou métadonnées illisibles : conservation. Un paquet sans tâche associée
+  ne suffit pas à prouver l'absence d'une transaction en cours : il attend une réconciliation opérateur.
+
+Les écritures, confirmations, reprises de temporaires au démarrage et purges utilisent le même verrou entre
+processus. Pour les préparations finales, la décision de purge et la suppression tiennent aussi le verrou
+transactionnel SQLite qui empêche un nouveau bail pendant cette décision. Un bail présent est conservé même
+s'il paraît expiré. Après une mise à niveau, service et commande doivent utiliser cette même version.
+
+La durée minimale d'expiration est 1 h. `--limit` vaut au plus 100 et borne à la fois les suppressions et les
+tentatives de réconciliation de préparations ; `--scan-limit` vaut au plus 10000 entrées. Si `scan_truncated`
+est vrai, le relevé n'est pas complet. Une conservation incertaine ou une erreur donne un code de sortie 2 et
+un diagnostic sans détail réseau, chemin absolu, secret ou contenu CTI. Les temporaires éligibles peuvent
+être supprimés même si une préparation distincte reste bloquée. Il n'y a pas de purge périodique des paquets
+finaux ; aucune confirmation n'est supprimée automatiquement. [Critères et preuves](../../Docs/evidence/US-050/README.md).
+
 ## Publication d'un brouillon (US-026)
 
 `POST /api/v1/sharing/drafts/{draft_id}/publish` (contributor, org_admin ; en-tête `Idempotency-Key` UUID v4) lance le flux et répond `202` avec le brouillon ; l'état se suit par `GET /api/v1/sharing/drafts/{draft_id}` (en-tête `X-Correlation-Id` = clé de la demande de publication).

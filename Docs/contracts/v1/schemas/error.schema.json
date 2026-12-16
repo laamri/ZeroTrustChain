@@ -31,6 +31,7 @@
         "MISP_INVALID_RESPONSE",
         "CHAIN_UNREACHABLE",
         "PAYLOAD_TOO_LARGE",
+        "STORAGE_QUOTA_EXCEEDED",
         "RATE_LIMITED",
         "INTERNAL"
       ]
