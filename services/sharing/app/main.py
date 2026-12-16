@@ -45,6 +45,7 @@ KEY_PATH = "/api/v1/sharing/encryption-key"
 CATALOG_PATH = "/api/v1/sharing/catalog"
 CATALOG_ENTRY_PATH = CATALOG_PATH + "/{publication_id}/versions/{version}"
 RECEPTIONS_PATH = "/api/v1/sharing/receptions"
+RECEPTION_RETRY_PATH = RECEPTIONS_PATH + "/{import_id}/retry"
 RECEPTION_PATH = RECEPTIONS_PATH + "/{import_id}"
 RECEPTION_PREVIEW_PATH = RECEPTION_PATH + "/preview"
 RECEPTION_IMPORT_PATH = RECEPTION_PATH + "/import"
@@ -429,7 +430,7 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         response.headers["Cache-Control"] = "no-store"
         return {"items": app.state.receiver.store.recent(publication_id, version)}
 
-    @app.post(RECEPTIONS_PATH + "/{import_id}/retry", status_code=202)
+    @app.post(RECEPTION_RETRY_PATH, status_code=202)
     def resume_reception(import_id: str, response: Response,
                          principal: Principal = Depends(current_principal)) -> dict:
         row = app.state.receiver.get(import_id)
