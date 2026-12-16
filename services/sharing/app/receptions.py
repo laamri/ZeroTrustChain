@@ -36,6 +36,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
+from urllib.parse import urlsplit
+import ssl
 
 import httpx
 from ztc_auth import ProblemError
@@ -91,13 +93,24 @@ class ExchangeClient:
         self.ca_file = ca_file
 
     def get(self, endpoint: str, producer_org_id: str, target: str, limit: int) -> tuple[int, bytes, dict]:
+        # Refuse HTTP même si l'appelant contourne la lecture d'annuaire.
+        try:
+            origin = urlsplit(endpoint)
+            valid = (origin.scheme == "https" and origin.hostname and not origin.username and not origin.password
+                     and not origin.query and not origin.fragment and origin.path in ("", "/")
+                     and (origin.port is None or 1 <= origin.port <= 65535)
+                     and not any(c.isspace() for c in endpoint))
+        except ValueError:
+            valid = False
+        if not valid:
+            raise ProblemError("PRODUCER_UNAVAILABLE", "Une origine HTTPS valide est requise.")
         signer = self.signer_source()
         headers = sign_headers(signer.private_key, chain_id=signer.chain_id, org_id=signer.org_id, kid=signer.kid,
                                recipient_org_id=producer_org_id, method="GET", target=target)
         headers["Accept"] = "application/octet-stream, application/json"
         headers.update(trace_headers())
-        verify = True if not self.ca_file else self.ca_file
         try:
+            verify = ssl.create_default_context(cafile=self.ca_file)
             with httpx.Client(transport=self.transport, verify=verify, trust_env=False, follow_redirects=False,
                               timeout=httpx.Timeout(self.timeout, connect=3.0)) as client:
                 with client.stream("GET", endpoint.rstrip("/") + target, headers=headers) as response:
@@ -107,7 +120,7 @@ class ExchangeClient:
                         if len(raw) > limit:
                             raise Rejected("FORMAT_INVALID", "Réponse du producteur trop volumineuse.")
                     return response.status_code, bytes(raw), dict(response.headers)
-        except httpx.HTTPError:
+        except (httpx.HTTPError, OSError):
             raise ProblemError("PRODUCER_UNAVAILABLE", "Producteur injoignable : réessayez plus tard.") from None
 
 

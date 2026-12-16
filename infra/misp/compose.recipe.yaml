@@ -1,0 +1,21 @@
+# Fusionner après misp-a/docker-compose.yml OU misp-b/docker-compose.yml.
+# RECIPE_MISP_SIDE=a|b. Le réseau DB/cache n'est partagé qu'avec MISP.
+services:
+  misp-nginx:
+    ports: !reset []
+    networks:
+      default: {}
+      api:
+        aliases: ["misp-${RECIPE_MISP_SIDE:?a ou b}"]
+    volumes:
+      - ${RECIPE_TLS_DIR:?}/servers/misp-${RECIPE_MISP_SIDE:?}:/etc/nginx/certs:ro
+    environment:
+      BASE_URL: https://misp-${RECIPE_MISP_SIDE:?}:8443
+  misp-core:
+    environment:
+      BASE_URL: https://misp-${RECIPE_MISP_SIDE:?}:8443
+  misp-guard:
+    ports: !reset []
+networks:
+  default: {internal: true}
+  api: {external: true, name: "${RECIPE_NETWORK_PREFIX:-ztc-recipe}-misp-${RECIPE_MISP_SIDE:?}"}

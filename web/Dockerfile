@@ -1,4 +1,4 @@
-FROM node:22-alpine
+FROM node:22-alpine AS development
 WORKDIR /app
 RUN chown node:node /app
 USER node
@@ -22,3 +22,11 @@ ENV CTI_CONTRACT_FILE=/app/contracts/cti.openapi.yaml
 
 EXPOSE 5173
 CMD ["npm", "run", "dev"]
+
+# Profil de recette : seuls les fichiers compilés sont servis, derrière HTTPS.
+FROM development AS build
+RUN npm run build
+
+FROM nginx:1.27-alpine AS recipe
+RUN apk add --no-cache curl
+COPY --from=build /app/dist /usr/share/nginx/html

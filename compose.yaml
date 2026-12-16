@@ -276,7 +276,7 @@ services:
       test: [CMD, wget, -qO-, http://127.0.0.1:8080/status/gateway]
 
   web:
-    build: {context: ./web, additional_contexts: {contracts: ./Docs/contracts/v1}}
+    build: {context: ./web, target: development, additional_contexts: {contracts: ./Docs/contracts/v1}}
     restart: unless-stopped
     environment:
       GATEWAY_URL: http://gateway:8080
