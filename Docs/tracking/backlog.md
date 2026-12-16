@@ -2,6 +2,7 @@
 
 Reprise du [16 décembre 2026 — US-046, traces et vue opérateur](us046-handoff-2026-12-16.md).
 [SCRUM-53](https://zerotrustchain.atlassian.net/browse/SCRUM-53), branche `SCRUM-53-us-046-observability` ;
+[PR #57 vers develop](https://github.com/laamri/ZeroTrustChain/pull/57), statut Jira **In Review** ;
 [preuves et limites](../evidence/US-046/README.md).
 
 Reprise du [16 décembre 2026 — US-050, quotas et purge bornée du stockage](us050-handoff-2026-12-16.md).
