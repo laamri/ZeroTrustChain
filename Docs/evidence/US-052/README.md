@@ -104,3 +104,4 @@ Les versions transitives Python restent résolues par pip ; les versions des deu
 
 Livrables techniques d'US-052 fournis. **Relecture par un autre membre non enregistrée**, et CA1 limité par
 SCRUM-75 : conserver la story en revue, sans la présenter comme une certification de sécurité ni la marquer Done.
+Livraison : [PR #55](https://github.com/laamri/ZeroTrustChain/pull/55), branche poussée et ticket Jira **In Review**.
