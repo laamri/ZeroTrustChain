@@ -1086,6 +1086,21 @@ paths:
             application/json:
               schema:
                 $ref: ../schemas/import.schema.json
+        '409':
+          description: Conflit de copie ou correction a accepter
+          content: &id001
+            application/problem+json:
+              schema:
+                $ref: ../schemas/error.schema.json
+        '410':
+          description: Publication retiree
+          content: *id001
+        '422':
+          description: Parametres invalides
+          content: *id001
+        '503':
+          description: Producteur, registre, annuaire ou MISP indisponible
+          content: *id001
       parameters:
       - name: import_id
         in: path
