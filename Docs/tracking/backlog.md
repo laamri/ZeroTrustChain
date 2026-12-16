@@ -1,5 +1,9 @@
 # Suivi du backlog ZeroTrustChain
 
+[US-058 / SCRUM-55 — reprise des réceptions](https://zerotrustchain.atlassian.net/browse/SCRUM-55) :
+branche `SCRUM-55-us-058-reception-resume`, [PR #59](https://github.com/laamri/ZeroTrustChain/pull/59), [preuve](../evidence/US-058/README.md),
+[guide opérateur](../reception-recovery.md). Livraison pour revue, sans fusion automatique.
+
 Reprise du [16 décembre 2026 — US-048, HTTPS et réseaux privés de recette](us048-handoff-2026-12-16.md).
 [SCRUM-37](https://zerotrustchain.atlassian.net/browse/SCRUM-37), branche `SCRUM-37-us-048-tls-network` ;
 [PR #58 vers develop](https://github.com/laamri/ZeroTrustChain/pull/58), statut Jira **In Review** ;

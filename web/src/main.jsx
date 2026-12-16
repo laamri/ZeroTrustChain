@@ -38,6 +38,7 @@ import {
 import {
   REJECTION_TEXT, RECEPTION_STATES, canImport, canPreview, describeImportProblem, describeReceptionProblem, importRequest,
   importUrl, previewUrl as receptionPreviewUrl, receptionRequest, comparisonUrl, attributeSummary,
+  retryReceptionUrl, receptionHistoryUrl,
 } from './reception.js';
 import { SUSPENSION_STATES, needsFollowUp, statusUrl, suspensionRequest } from './suspension.js';
 import { groupedRoutes, initials, resolve, routeHref, visibleRoutes } from './nav.js';
@@ -1632,6 +1633,7 @@ async function problemCode(res) {
 }
 
 function ReceptionPanel({ publication }) {
+  const [historyReady, setHistoryReady] = useState(false);
   const [task, setTask] = useState(null);
   const [preview, setPreview] = useState(null);
   const [comparison, setComparison] = useState(null);
@@ -1640,6 +1642,17 @@ function ReceptionPanel({ publication }) {
   const [busy, setBusy] = useState(false);
   const [operation] = useState(() => crypto.randomUUID());
   const [importOperation] = useState(() => crypto.randomUUID());
+
+  useEffect(() => {
+    let active = true;
+    setHistoryReady(false); setTask(null); setPreview(null); setComparison(null);
+    api(receptionHistoryUrl(publication.publication_id, publication.version)).then(async (res) => {
+      if (res.status !== 200) { if (active) setError('Suivi indisponible : rechargez la page.'); return; }
+      const history = await res.json();
+      if (active) { setTask(history.items[0] ?? null); setHistoryReady(true); }
+    }).catch(() => { if (active) setError('Suivi indisponible : réessayez.'); });
+    return () => { active = false; };
+  }, [publication.publication_id, publication.version]);
 
   const confirmImport = async () => {
     setBusy(true);
@@ -1662,9 +1675,16 @@ function ReceptionPanel({ publication }) {
     setError(null);
     setPreview(null); setComparison(null); setAcceptUpdate(false);
     try {
-      const res = await api('/api/v1/sharing/receptions',
-        receptionRequest(operation, publication.publication_id, publication.version));
-      if (res.status !== 202) return setError(describeReceptionProblem(res.status, await problemCode(res)));
+      const res = task && task.state !== 'imported'
+        ? await api(retryReceptionUrl(task.import_id), { method: 'POST' })
+        : task ? await api(`/api/v1/sharing/receptions/${task.import_id}`)
+          : await api('/api/v1/sharing/receptions',
+            receptionRequest(operation, publication.publication_id, publication.version));
+      if (![200, 202].includes(res.status)) {
+        const history = await api(receptionHistoryUrl(publication.publication_id, publication.version));
+        if (history.status === 200) setTask((await history.json()).items[0] ?? null);
+        return setError(describeReceptionProblem(res.status, await problemCode(res)));
+      }
       const body = await res.json();
       setTask(body);
       if (canPreview(body)) {
@@ -1687,7 +1707,8 @@ function ReceptionPanel({ publication }) {
   return (
     <div className="detail" data-testid="reception">
       <h4>Réception</h4>
-      <button type="button" disabled={busy} onClick={run}>{busy ? 'Vérification…' : publication.previous_version
+      <button type="button" disabled={busy || !historyReady} onClick={run}>{busy ? 'Vérification…' : task ? task.state === 'imported'
+        ? 'Consulter la réception importée' : 'Reprendre la réception' : publication.previous_version
         ? `Récupérer et comparer v${publication.version}` : 'Récupérer et vérifier'}</button>
       {error && <p className="error" role="alert">{error}</p>}
       {task && <p>État : <strong>{RECEPTION_STATES[task.state] ?? task.state}</strong></p>}

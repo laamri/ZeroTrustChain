@@ -207,6 +207,7 @@ def test_aucune_route_ne_sert_les_paquets(monkeypatch, tmp_path):
     assert paths <= {exchange.PACKAGE_PATH, exchange.ENVELOPE_PATH, main.HEALTH_PATH, main.DRAFTS_PATH, main.DRAFT_PATH, main.PREVIEW_PATH, main.PUBLISH_PATH, main.RETRY_PATH,
                      main.DIRECTORY_PATH, main.KEY_PATH, main.CATALOG_PATH, main.CATALOG_ENTRY_PATH,
                      main.RECEPTIONS_PATH, main.RECEPTION_PATH, main.RECEPTION_PREVIEW_PATH, main.RECEPTION_IMPORT_PATH,
+                     main.RECEPTION_RETRY_PATH,  # US-058 : état JSON, aucun fichier de paquet
                      main.WITHDRAW_PATH, main.WITHDRAWAL_PATH,  # US-039 : retrait (état de tâche, aucun fichier)
                      main.RECIPIENTS_PATH,  # US-040 : droits et état de tâche, aucune clé ni fichier
 
