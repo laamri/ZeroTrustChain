@@ -412,7 +412,8 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
     @app.post(RECEPTIONS_PATH, status_code=202)
     def start_reception(response: Response, body: dict = Body(...), principal: Principal = Depends(current_principal),
                         idempotency_key: str | None = Header(default=None, alias="Idempotency-Key")) -> dict:
-        if app.state.receiver.store.by_operation(idempotency_key or "") is None:
+        existing = app.state.receiver.store.by_operation(idempotency_key or "")
+        if existing is None or existing["state"] in ("discovered", "fetched"):
             ensure_self_active("obtenir une nouvelle transmission")
         view, replayed = app.state.receiver.start(principal, idempotency_key, body)
         response.headers["Idempotency-Replayed"] = "true" if replayed else "false"
@@ -420,6 +421,22 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         if schemas.errors("import.schema.json", view):
             raise ProblemError("INTERNAL", "Tâche de réception non conforme au contrat.")
         return view
+
+    @app.get(RECEPTIONS_PATH)
+    def list_receptions(publication_id: str, version: int, response: Response,
+                        principal: Principal = Depends(current_principal)) -> dict:
+        app.state.receiver.parse({"publication_id": publication_id, "version": version})
+        response.headers["Cache-Control"] = "no-store"
+        return {"items": app.state.receiver.store.recent(publication_id, version)}
+
+    @app.post(RECEPTIONS_PATH + "/{import_id}/retry", status_code=202)
+    def resume_reception(import_id: str, response: Response,
+                         principal: Principal = Depends(current_principal)) -> dict:
+        row = app.state.receiver.get(import_id)
+        if row["state"] != "imported":
+            ensure_self_active("reprendre une réception")
+        response.headers["Cache-Control"] = "no-store"
+        return app.state.receiver.resume(principal, import_id)
 
     @app.post(WITHDRAW_PATH, status_code=202)
     def withdraw_publication(publication_id: str, version: str, response: Response, payload: object = Body(default=None),

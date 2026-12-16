@@ -142,7 +142,7 @@ def _producer_problem(status: int, body: bytes) -> Exception:
 class ReceptionStore:
     def __init__(self, data_dir: Path):
         self.root = Path(data_dir) / "receptions"
-        self.root.mkdir(parents=True, exist_ok=True)
+        self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.path = Path(data_dir) / "receptions.sqlite3"
         self._lock = threading.Lock()
         with closing(self._db()) as db, db:
@@ -184,6 +184,12 @@ class ReceptionStore:
             row = db.execute("SELECT * FROM receptions WHERE operation_id = ?", (operation_id,)).fetchone()
         return dict(row) if row else None
 
+    def recent(self, publication_id: str, version: int) -> list[dict]:
+        with closing(self._db()) as db:
+            rows = db.execute("SELECT * FROM receptions WHERE publication_id=? AND version=? "
+                              "ORDER BY created_at DESC, rowid DESC LIMIT 100", (publication_id, version)).fetchall()
+        return [public(dict(row)) for row in rows]
+
     def previous_import(self, row: dict) -> dict | None:
         """Dernière version antérieure déjà importée de la même publication du même producteur."""
         with closing(self._db()) as db:
@@ -219,10 +225,14 @@ class ReceptionStore:
 
     def save_material(self, import_id: str, blob: bytes, envelope: dict) -> None:
         folder = self._dir(import_id)
-        folder.mkdir(parents=True, exist_ok=True)
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        folder.chmod(0o700)
         for name, data in (("packet.cti1", blob), ("envelope.json", json.dumps(envelope).encode())):
             tmp = folder / (name + ".tmp")
-            with open(tmp, "wb") as handle:
+            flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+            with os.fdopen(os.open(tmp, flags, 0o600), "wb") as handle:
+                if hasattr(os, "fchmod"):
+                    os.fchmod(handle.fileno(), 0o600)
                 handle.write(data)
                 handle.flush()
                 os.fsync(handle.fileno())
@@ -298,6 +308,10 @@ class Receiver:
 
     @trace_task("operation", position=1)
     def start(self, principal, operation_id: str, body: object) -> tuple[dict, bool]:
+        with self._import_lock:
+            return self._start(principal, operation_id, body)
+
+    def _start(self, principal, operation_id: str, body: object) -> tuple[dict, bool]:
         if operation_id is None or not UUID4.fullmatch(operation_id):
             raise ProblemError("VALIDATION_FAILED", "Idempotency-Key : UUID v4 attendu.",
                                errors=[{"pointer": "/headers/Idempotency-Key", "message": "UUID v4"}])
@@ -328,6 +342,20 @@ class Receiver:
                 except ProblemError as exc:
                     log.warning("import automatique differe import=%s code=%s", row["import_id"][:8], exc.code)
         return public(row), not created
+
+    @trace_task("import", position=1)
+    def resume(self, principal, import_id: str) -> dict:
+        with self._import_lock:
+            row = self.get(import_id)
+            if row["state"] == "imported":
+                return public(row)  # aucune nouvelle transmission ou écriture
+            proof = self._current(row)  # droits et statuts COURANTS, avant le réseau
+            self.store.discard_material(import_id)
+            row = self.store.update(import_id, state="discovered", verification=None, rejection=None)
+            row = self._run(row, proof)  # nouvelles signatures/nonces, jamais de copie partielle réutilisée
+            if row["state"] == "verified" and row["auto_import"]:
+                row = self._import(row, row.get("import_operation_id") or row["operation_id"])
+            return public(row)
 
     # ------------------------------------------------------------ import MISP (US-032)
     @trace_task("import", position=1)

@@ -664,6 +664,17 @@
       ]
     },
     {
+      "operation_id": "listReceptions",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/receptions",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
       "operation_id": "startReception",
       "service": "sharing",
       "method": "POST",
@@ -712,6 +723,16 @@
       "path": "/api/v1/sharing/receptions/{import_id}/preview",
       "roles": [
         "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "retryReception",
+      "service": "sharing",
+      "method": "POST",
+      "path": "/api/v1/sharing/receptions/{import_id}/retry",
+      "roles": [
         "contributor",
         "org_admin"
       ]

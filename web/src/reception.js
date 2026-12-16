@@ -6,6 +6,13 @@ export const RECEPTION_STATES = {
   discovered: 'Découverte', fetched: 'Récupérée', verified: 'Vérifiée', imported: 'Importée', rejected: 'Refusée',
 };
 
+export const retryReceptionUrl = (id) => {
+  if (!UUID4.test(id)) throw new Error('Réception invalide');
+  return `${RECEPTIONS_PATH}/${id}/retry`;
+};
+export const receptionHistoryUrl = (publicationId, version) =>
+  `${RECEPTIONS_PATH}?publication_id=${encodeURIComponent(publicationId)}&version=${version}`;
+
 export const REJECTION_TEXT = {
   HASH_MISMATCH: 'Empreinte différente de la preuve du registre : paquet altéré ou substitué.',
   DECRYPT_FAILED: 'Déchiffrement impossible : enveloppe, clé ou contexte incompatible.',
