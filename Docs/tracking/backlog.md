@@ -1,5 +1,10 @@
 # Suivi du backlog ZeroTrustChain
 
+Reprise du [16 décembre 2026 — US-052, recette adverse des contrats](us052-handoff-2026-12-16.md).
+Branche dédiée poussée ; [PR #55](https://github.com/laamri/ZeroTrustChain/pull/55), statut Jira **In Review** ;
+[preuves et limites](../evidence/US-052/README.md).
+Défaut d'initialisation découvert : [SCRUM-75](https://zerotrustchain.atlassian.net/browse/SCRUM-75), correction séparée à faire.
+
 Reprise du [14 décembre 2026 — US-059, audit utilisateur local](us059-handoff-2026-12-14.md).
 
 Reprise du [14 décembre 2026 — US-042, import des corrections reçues](us042-handoff-2026-12-14.md).

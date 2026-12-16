@@ -15,6 +15,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  contract-analysis:
+    name: Contract static analysis (US-052)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+          cache: npm
+          cache-dependency-path: contracts/package-lock.json
+      - run: npm --prefix contracts ci --no-audit --no-fund
+      - run: python -m pip install --disable-pip-version-check -r contracts/requirements-analysis.txt
+      # Findings are evidence to triage, not a claim of safety. Tool/compilation errors fail the job.
+      - run: python contracts/scripts/analyze.py --output reports/us052-static-analysis.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zerotrustchain-contract-analysis
+          path: reports/us052-static-analysis.json
+          if-no-files-found: error
+          retention-days: 14
+
   directory-integration:
     name: Admission and authenticated directory journey
     runs-on: ubuntu-latest

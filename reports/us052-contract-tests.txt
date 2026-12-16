@@ -1,0 +1,128 @@
+No contracts to compile
+
+Running Mocha tests
+
+
+  AssessmentRegistry — SCRUM-49 / US-043
+    √ is bound to the deployed publication and organisation registries (43ms)
+    √ AC4 — stores only a justification fingerprint, never analysis text
+    AC1 — authorised assessor derived from msg.sender
+      √ records a recipient's verdict with its organisation and account
+      √ lets the producer assess its own version too
+    AC2 — unknown version, inactive account, non-recipient
+      √ rejects an unknown publication or version
+      √ rejects an unadmitted or suspended account
+      √ rejects an active member that is not a recipient of that version
+      √ follows current rights: a removed recipient can no longer assess, a new one can
+      √ rejects assessments of a withdrawn publication
+      √ rejects a missing verdict, confidence above 100 or an empty justification hash
+    AC3 — one assessment per organisation and version, others kept
+      √ rejects a second assessment and keeps every member's opinion
+      √ treats each version separately
+
+  ConsortiumGovernance — SCRUM-73 / US-063
+    configuration — AC1
+      √ fixes members, threshold and lifetime at deployment
+      √ rejects invalid thresholds, zero or duplicate members, zero lifetime and more than 16 members
+      √ binds only a registry that names it as governance, and only once (42ms)
+    proposal and approval — AC2, AC4
+      √ executes the admission at the M-th approval only
+      √ support() proposes once then approves the same open proposal
+      √ suspends and reactivates through the same vote
+    refusals — AC3
+      √ rejects non-members, double approvals and unknown proposals
+      √ rejects malformed targets
+      √ refuses approvals after expiry; support() then opens a fresh proposal
+      √ refuses approvals of an executed proposal
+      √ keeps the proposal unexecuted when the registry rejects the action
+      √ leaves no single key in control: one member cannot admit alone
+
+  OrganizationRegistry — SCRUM-14 / US-007
+    governance and caller identity — AC2
+      √ rejects deployment with zero governance
+      √ records the explicit governor, independently of the deployer
+      √ rejects ordinary-account register without changing governance or registrations
+      √ rejects ordinary-account suspend without changing governance or registrations
+      √ rejects ordinary-account reactivate without changing governance or registrations
+      √ does not let a caller impersonate governance by supplying its address
+      √ uses msg.sender, rejecting an untrusted forwarder even when tx.origin is governance
+      √ rejects an attempted self-grant through an unsupported governance mutator
+    admission and uniqueness — AC1 and AC3
+      √ admits an active organisation, links both lookups and emits the admission
+      √ admits two independent organisations without overwriting either
+      √ reports an unknown organisation without presenting it as an admitted member
+      √ rejects zero organisation ID with no reverse-map entry or event
+      √ rejects a zero publishing address without registering the ID
+      √ rejects a duplicate ID with a different account and leaves the new account free
+      √ reverts a mined duplicate-account transaction atomically, with no new admission event
+      √ rejects an exact repeated admission
+      √ rejects malformed address input at the ABI boundary
+      √ rejects malformed bytes32 input at the ABI boundary
+    suspension, history and reactivation — AC4
+      √ rejects suspension of an unknown ID
+      √ suspends rights, emits the change and retains both identity links and original admission
+      √ keeps the suspended ID reserved
+      √ keeps the suspended account reserved
+      √ rejects repeated suspension without emitting another status change
+      √ reactivates the same registration under governance control and preserves event history
+      √ rejects reactivation of an unknown organisation
+      √ rejects reactivation of an already active organisation
+    authorization in a consumer contract — AC1, AC2 and AC4
+      √ refuses an unadmitted caller without executing the protected operation
+      √ allows an active member, blocks it after suspension and allows it after reactivation
+      √ keeps another organisation authorised when A is suspended
+      √ rejects a supplied orgId that attempts to impersonate another admitted organisation
+
+  PublicationRegistry — SCRUM-21 / US-011
+    deployment and references
+      √ stores the OrganizationRegistry reference and emits initialization
+      √ rejects a zero address or an address without contract code
+    first publication and producer identity — AC1
+      √ publishes V1 for an active member and derives author fields from msg.sender
+      √ rejects an unadmitted caller
+      √ rejects a suspended producer
+      √ rejects zero publication IDs and zero hashes
+      √ rejects a second V1 for the same publication
+    recipient validation
+      √ rejects an empty recipient list
+      √ rejects more than 32 recipients before writing state
+      √ rejects zero and duplicate recipient IDs
+      √ rejects unknown and suspended recipient organizations
+    version chain and immutable proofs — AC2 and AC3
+      √ appends V2 with the exact previous version and preserves V1
+      √ rejects a skipped or stale previous version
+      √ rejects a reused hash within the same publication
+      √ rejects a different active member attempting to append a version
+      √ rejects the original producer after its organization is suspended
+      √ rejects an unknown publication or version
+    recipient rights and withdrawal — AC2 and AC4
+      √ updates rights with an auditable event without changing the proof hash
+      √ rejects another member changing rights
+      √ withdraws without deleting the version or its hash
+      √ rejects withdrawal and rights changes by another member or after withdrawal
+
+  Registry invariants — SCRUM-62 / US-052
+    √ AC1 — A/B/C/D, deployer and outsider cannot elevate themselves to governance (9884ms)
+    √ AC1 — one governor cannot reach the threshold or reuse an approval (463ms)
+    √ finding — an outsider can bind its own registry before the intended first binding
+    √ AC1/AC3 — reused organization IDs/accounts cannot be hijacked, including after suspension (598ms)
+    √ AC1 — foreign authors cannot correct, reassign or withdraw A's publication (4202ms)
+    √ AC1 — forged trailing author bytes and tx.origin do not grant A's identity (254ms)
+    √ AC2 — identifiers and confirmed hashes stay reserved even after withdrawal (1453ms)
+    √ AC3 — failed first versions reserve neither publication ID nor hash (1423ms)
+    √ AC2/AC3 — invalid versions/recipient edits leave no partial proof or consumed hash (2462ms)
+    √ AC1/AC3 — forbidden/invalid opinions change neither slots, enumeration nor counts (2544ms)
+    √ AC1/AC2 — suspension and revoked rights block writes while old proofs/opinions remain (2026ms)
+    √ AC2/AC3/AC4 — modelled interleaving, seed=0x52, 48 steps (9609ms)
+    √ AC2/AC3/AC4 — modelled interleaving, seed=0xabcd, 48 steps (8774ms)
+    √ AC2/AC3/AC4 — modelled interleaving, seed=0xc0ffee, 48 steps (8736ms)
+    √ AC2/AC3/AC4 — modelled interleaving, seed=0xdeadbeef, 48 steps (6598ms)
+
+
+  90 passing (1m)
+
+
+OrganizationRegistry ABI matches the compiled contract.
+PublicationRegistry ABI matches the compiled contract.
+ConsortiumGovernance ABI matches the compiled contract.
+AssessmentRegistry ABI matches the compiled contract.

@@ -10,6 +10,7 @@
   "scripts": {
     "compile": "node scripts/run.mjs compile",
     "test": "node scripts/run.mjs test",
+    "test:invariants": "node scripts/run.mjs test test/RegistryInvariants.test.js",
     "demo": "node scripts/run.mjs demo"
   },
   "devDependencies": {

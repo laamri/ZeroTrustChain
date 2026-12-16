@@ -1,0 +1,405 @@
+{
+  "story": "SCRUM-62 / US-052",
+  "tools": {
+    "slither-analyzer": "0.11.6",
+    "crytic-compile": "0.4.2"
+  },
+  "compiler": "0.8.39+commit.ce47f2c8.Emscripten.clang",
+  "settings": {
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "london"
+  },
+  "source_sha256_lf": {
+    "src/AssessmentRegistry.sol": "ec75a07d026cb9a473bcb81196b4aa2657db7fd1e5c5fbe8dd05e537f0d4354a",
+    "src/ConsortiumGovernance.sol": "b6641ffcd5e9e62e7a67923eb7defee6ac3307a9862c1e74c78c1bd34a0196f4",
+    "src/OrganizationRegistry.sol": "e161f13ec686528baef69a40c2acf9f62e7f47331cf52537d405a049cb0f39b1",
+    "src/PublicationRegistry.sol": "f120c3b9b344e5f79803f4206f0bf6c4ce41945932f6c3839f818fb9de251627",
+    "src/interfaces/IOrganizationRegistry.sol": "f4a8fc4973ca7bd58bac0b542bd1adbe08ff3d3ba167f6df8e5ff9f27d56bee8",
+    "src/interfaces/IPublicationRegistry.sol": "2796558dc43162804414689b72b0cc36f260334ee1a9c1a71976b6fedfaed790"
+  },
+  "compiler_diagnostics": [],
+  "analysis_success": true,
+  "tool_exit_code": 4294967295,
+  "findings": [
+    {
+      "check": "incorrect-equality",
+      "impact": "Medium",
+      "confidence": "High",
+      "description": "ConsortiumGovernance.getProposal(uint256) (src/ConsortiumGovernance.sol#144-150) uses a dangerous strict equality:\n\t- proposal.action == Action.None (src/ConsortiumGovernance.sol#149)\n",
+      "id": "46da0456e824b980e65f91cf90a5c4469d6732a6a75fa08ca45e0e40a4d24a45",
+      "locations": [
+        {
+          "file": "src/ConsortiumGovernance.sol",
+          "lines": [
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            150
+          ]
+        },
+        {
+          "file": "src/ConsortiumGovernance.sol",
+          "lines": [
+            149
+          ]
+        }
+      ]
+    },
+    {
+      "check": "unused-return",
+      "impact": "Medium",
+      "confidence": "Medium",
+      "description": "AssessmentRegistry.submitAssessment(bytes32,uint16,AssessmentRegistry.Verdict,uint8,bytes32) (src/AssessmentRegistry.sol#61-92) ignores return value by (authorOrgId,None,None,None,None,status,None,None) = publicationRegistry.getVersion(publicationId,version) (src/AssessmentRegistry.sol#76-77)\n",
+      "id": "3c77ad9da1432d880384a43d9737f1ecc72ec3a3f371a5ad0a6f006c40647d31",
+      "locations": [
+        {
+          "file": "src/AssessmentRegistry.sol",
+          "lines": [
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92
+          ]
+        },
+        {
+          "file": "src/AssessmentRegistry.sol",
+          "lines": [
+            76,
+            77
+          ]
+        }
+      ]
+    },
+    {
+      "check": "unused-return",
+      "impact": "Medium",
+      "confidence": "Medium",
+      "description": "PublicationRegistry._validateRecipients(bytes32[]) (src/PublicationRegistry.sol#208-230) ignores return value by (recipientStatus) = organizationRegistry.getOrganization(recipientOrgId) (src/PublicationRegistry.sol#221-230)\n",
+      "id": "93e6f970d731d072a0b01667415ce2079e9039032889076499b67e998442b7b4",
+      "locations": [
+        {
+          "file": "src/PublicationRegistry.sol",
+          "lines": [
+            208,
+            209,
+            210,
+            211,
+            212,
+            213,
+            214,
+            215,
+            216,
+            217,
+            218,
+            219,
+            220,
+            221,
+            222,
+            223,
+            224,
+            225,
+            226,
+            227,
+            228,
+            229,
+            230
+          ]
+        },
+        {
+          "file": "src/PublicationRegistry.sol",
+          "lines": [
+            221,
+            222,
+            223,
+            224,
+            225,
+            226,
+            227,
+            228,
+            229,
+            230
+          ]
+        }
+      ]
+    },
+    {
+      "check": "calls-loop",
+      "impact": "Low",
+      "confidence": "Medium",
+      "description": "PublicationRegistry._validateRecipients(bytes32[]) (src/PublicationRegistry.sol#208-230) has external calls inside a loop: (recipientStatus) = organizationRegistry.getOrganization(recipientOrgId) (src/PublicationRegistry.sol#221-230)\n\tCalls stack containing the loop:\n\t\tPublicationRegistry.updateRecipients(bytes32,uint16,bytes32[])\n",
+      "id": "057a841a6592f74e2b5e72830f86c00e3d090f0435743be29f2452733fc70055",
+      "locations": [
+        {
+          "file": "src/PublicationRegistry.sol",
+          "lines": [
+            208,
+            209,
+            210,
+            211,
+            212,
+            213,
+            214,
+            215,
+            216,
+            217,
+            218,
+            219,
+            220,
+            221,
+            222,
+            223,
+            224,
+            225,
+            226,
+            227,
+            228,
+            229,
+            230
+          ]
+        },
+        {
+          "file": "src/PublicationRegistry.sol",
+          "lines": [
+            221,
+            222,
+            223,
+            224,
+            225,
+            226,
+            227,
+            228,
+            229,
+            230
+          ]
+        }
+      ]
+    },
+    {
+      "check": "calls-loop",
+      "impact": "Low",
+      "confidence": "Medium",
+      "description": "PublicationRegistry._validateRecipients(bytes32[]) (src/PublicationRegistry.sol#208-230) has external calls inside a loop: (recipientStatus) = organizationRegistry.getOrganization(recipientOrgId) (src/PublicationRegistry.sol#221-230)\n\tCalls stack containing the loop:\n\t\tPublicationRegistry.publishNextVersion(bytes32,uint16,bytes32,bytes32[])\n",
+      "id": "7816ccc243a7628a793b488081a495d43d6a657ffdd24f3756749405afc16e9e",
+      "locations": [
+        {
+          "file": "src/PublicationRegistry.sol",
+          "lines": [
+            208,
+            209,
+            210,
+            211,
+            212,
+            213,
+            214,
+            215,
+            216,
+            217,
+            218,
+            219,
+            220,
+            221,
+            222,
+            223,
+            224,
+            225,
+            226,
+            227,
+            228,
+            229,
+            230
+          ]
+        },
+        {
+          "file": "src/PublicationRegistry.sol",
+          "lines": [
+            221,
+            222,
+            223,
+            224,
+            225,
+            226,
+            227,
+            228,
+            229,
+            230
+          ]
+        }
+      ]
+    },
+    {
+      "check": "calls-loop",
+      "impact": "Low",
+      "confidence": "Medium",
+      "description": "PublicationRegistry._validateRecipients(bytes32[]) (src/PublicationRegistry.sol#208-230) has external calls inside a loop: (recipientStatus) = organizationRegistry.getOrganization(recipientOrgId) (src/PublicationRegistry.sol#221-230)\n\tCalls stack containing the loop:\n\t\tPublicationRegistry.publishV1(bytes32,bytes32,bytes32[])\n",
+      "id": "b499645b7cca361678d853bbd9e6b494bc45ad6423d5a587553d4284e58aade6",
+      "locations": [
+        {
+          "file": "src/PublicationRegistry.sol",
+          "lines": [
+            208,
+            209,
+            210,
+            211,
+            212,
+            213,
+            214,
+            215,
+            216,
+            217,
+            218,
+            219,
+            220,
+            221,
+            222,
+            223,
+            224,
+            225,
+            226,
+            227,
+            228,
+            229,
+            230
+          ]
+        },
+        {
+          "file": "src/PublicationRegistry.sol",
+          "lines": [
+            221,
+            222,
+            223,
+            224,
+            225,
+            226,
+            227,
+            228,
+            229,
+            230
+          ]
+        }
+      ]
+    },
+    {
+      "check": "reentrancy-events",
+      "impact": "Low",
+      "confidence": "Medium",
+      "description": "Reentrancy in ConsortiumGovernance._approve(uint256) (src/ConsortiumGovernance.sol#152-180):\n\tExternal calls:\n\t- registry.registerOrganization(proposal.orgId,proposal.account) (src/ConsortiumGovernance.sol#173-174)\n\t- registry.suspendOrganization(proposal.orgId) (src/ConsortiumGovernance.sol#175-176)\n\t- registry.reactivateOrganization(proposal.orgId) (src/ConsortiumGovernance.sol#176-177)\n\tEvent emitted after the call(s):\n\t- ProposalExecuted(proposalId,proposal.action,proposal.orgId,proposal.account) (src/ConsortiumGovernance.sol#177-179)\n",
+      "id": "527fef810d49f7b2fc4cd5f112955725461ab25a922033f7d5fd9bbbb04df158",
+      "locations": [
+        {
+          "file": "src/ConsortiumGovernance.sol",
+          "lines": [
+            152,
+            153,
+            154,
+            155,
+            156,
+            157,
+            158,
+            159,
+            160,
+            161,
+            162,
+            163,
+            164,
+            165,
+            166,
+            167,
+            168,
+            169,
+            170,
+            171,
+            172,
+            173,
+            174,
+            175,
+            176,
+            177,
+            178,
+            179,
+            180
+          ]
+        },
+        {
+          "file": "src/ConsortiumGovernance.sol",
+          "lines": [
+            173,
+            174
+          ]
+        },
+        {
+          "file": "src/ConsortiumGovernance.sol",
+          "lines": [
+            175,
+            176
+          ]
+        },
+        {
+          "file": "src/ConsortiumGovernance.sol",
+          "lines": [
+            176,
+            177
+          ]
+        },
+        {
+          "file": "src/ConsortiumGovernance.sol",
+          "lines": [
+            177,
+            178,
+            179
+          ]
+        }
+      ]
+    },
+    {
+      "check": "naming-convention",
+      "impact": "Informational",
+      "confidence": "High",
+      "description": "Function IPublicationRegistry.MAX_RECIPIENTS() (src/interfaces/IPublicationRegistry.sol#54-55) is not in mixedCase\n",
+      "id": "fba54a98c0b5e74a497fadae96ad33fcc73cab874be186bb999e4fe4f66d2762",
+      "locations": [
+        {
+          "file": "src/interfaces/IPublicationRegistry.sol",
+          "lines": [
+            54,
+            55
+          ]
+        }
+      ]
+    }
+  ],
+  "limits": "Production sources only; detectors are heuristic. Findings require triage; absence of findings is not proof of safety."
+}
