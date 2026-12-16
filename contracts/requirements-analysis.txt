@@ -1,0 +1,3 @@
+# Separate virtual environment: do not mix with the services' crypto dependencies.
+slither-analyzer==0.11.6
+crytic-compile==0.4.2

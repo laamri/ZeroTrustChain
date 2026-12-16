@@ -34,6 +34,31 @@ Les tests vérifient les accès, les doublons, les transitions et les événemen
 
 Le pipeline compile avec `node contracts/scripts/run.mjs build`, puis vérifie les ABI versionnées sans les réexporter avant le contrôle. Les différences de format JSON et de fins de ligne n'entraînent pas de faux échec.
 
+### Recette adverse des registres (US-052)
+
+```powershell
+npm --prefix contracts run test:invariants
+```
+
+La suite utilise les quatre contrats réels et des comptes A/B/C/D distincts des membres de gouvernance.
+Elle compare l'état observable avant/après chaque transaction revertée et vérifie toutes les preuves
+antérieures dans quatre séquences de 48 étapes à graines fixes. Elle est aussi incluse dans `npm --prefix contracts test`
+et dans la CI existante. [Couverture, résultat, analyse et limites](../Docs/evidence/US-052/README.md).
+
+Analyse statique optionnelle en local, exécutée par un job CI dédié (environnement Python séparé) :
+
+```powershell
+python -m venv contracts/.venv
+contracts/.venv/Scripts/python.exe -m pip install -r contracts/requirements-analysis.txt
+contracts/.venv/Scripts/python.exe contracts/scripts/analyze.py --output reports/us052-static-analysis.json
+```
+
+Sous Linux, utiliser `contracts/.venv/bin/python`. L'export utilise le compilateur `solc` verrouillé par npm,
+les sources de production courantes et les réglages London/200. Les alertes sont conservées pour analyse ;
+une erreur d'outil ou de compilation fait échouer la commande. Un job réussi ne signifie pas « aucune vulnérabilité ».
+Le défaut d'initialisation [SCRUM-75](https://zerotrustchain.atlassian.net/browse/SCRUM-75) est reproduit dans
+la suite et attend un correctif séparé ; le test `finding` décrit le comportement vulnérable actuel.
+
 ### 4 Voir le cycle admission, suspension et réactivation
 
 ```powershell

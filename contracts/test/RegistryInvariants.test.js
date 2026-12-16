@@ -123,6 +123,17 @@ describe("Registry invariants — SCRUM-62 / US-052", function () {
     await rejected(() => gov.connect(members[3]).approve(proposal, GAS), gov, "ProposalAlreadyExecuted");
   });
 
+  it("finding — an outsider can bind its own registry before the intended first binding", async function () {
+    // Reproducer, not expected secure behavior. Keep the remediation in a linked governance ticket.
+    const fresh = await ethers.deployContract("ConsortiumGovernance", [members.map((m) => m.address), 3, 100_000], deployer);
+    const intended = await ethers.deployContract("OrganizationRegistry", [await fresh.getAddress()], deployer);
+    const substitute = await ethers.deployContract("OrganizationRegistry", [await fresh.getAddress()], outsider);
+    await (await fresh.connect(outsider).bindRegistry(await substitute.getAddress())).wait();
+    expect(await fresh.registry()).to.equal(await substitute.getAddress());
+    await expect(fresh.bindRegistry(await intended.getAddress(), GAS)).to.be.revertedWithCustomError(fresh, "RegistryAlreadyBound");
+    expect(await intended.governance()).to.equal(await fresh.getAddress());
+  });
+
   it("AC1/AC3 — reused organization IDs/accounts cannot be hijacked, including after suspension", async function () {
     await vote(2, ORGS[0]);
     for (const [org, account, error] of [
