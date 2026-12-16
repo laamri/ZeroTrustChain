@@ -18,6 +18,13 @@ Branche `SCRUM-55-us-058-reception-resume`, créée depuis `develop` `4d573b8` a
 La CI de la PR exécute la suite complète Sharing et les validations du dépôt. Le résultat du
 dernier commit est lié depuis Jira et la PR. [Procédure opérateur](../../reception-recovery.md).
 
+La suite complète Sharing exécutée dans Docker, avec code et matrice courants montés en
+lecture seule, termine avec **652 réussis, 3 ignorés**. Le contrôle d'exposition du stockage
+reconnaît la route JSON de reprise ; aucune route de téléchargement direct n'est ajoutée.
+La première CI est bloquée avant les tests Docker par les téléchargements d'images
+publiques (Docker Hub : 401/429). Ce blocage d'infrastructure ne constitue pas un résultat
+de test applicatif ; consulter la PR pour l'état du dernier passage.
+
 Limites : orchestration synchrone ; la relance est manuelle et sérialisée dans le processus
 Sharing, comme l'import existant. Aucun transfert partiel n'est repris octet par octet.
 Ce test ne représente pas une panne sur plusieurs hôtes ni un test sur les MISP réels.

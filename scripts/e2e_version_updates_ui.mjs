@@ -23,6 +23,7 @@ await page.route('**/api/**', async (route) => {
   if (url.pathname === '/api/v1/auth/session') return json({ user_id: 'reader-b', username: 'Analyste destinataire', role, org_id: A, org_name: 'Organisation destinataire' });
   if (url.pathname === '/api/v1/sharing/catalog') return json({ items: [{ publication: proof }], next_cursor: null });
   if (url.pathname.includes('/catalog/')) return json({ publication: proof, producer: { org_id: B, display_name: 'Producteur B', available: true } });
+  if (url.pathname.endsWith('/receptions') && req.method() === 'GET') return json({ items: [] });
   if (url.pathname.endsWith('/receptions')) return json(task, 202);
   if (url.pathname.endsWith('/preview')) return json({ provenance: { producer_name: 'Producteur B', version: 2, tx_hash: TX },
     integrity: { computed_sha256: TX, note: 'Intégrité vérifiée.' }, restrictions: { tlp: 'amber' },
