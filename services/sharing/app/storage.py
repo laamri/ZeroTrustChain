@@ -27,6 +27,7 @@ import os
 import re
 import shutil
 import threading
+import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -43,6 +44,71 @@ MAX_ENVELOPES = 33           # 32 destinataires au plus (contrat) + le producteu
 MAX_ENVELOPE_BYTES = 4096    # une enveloppe RSA-3072 fait 384 octets
 PACKET_FILE, META_FILE = "packet.cti1", "meta.json"
 STATES = ("stored", "confirmed")
+
+
+@dataclass(frozen=True)
+class StorageLimits:
+    packet_bytes: int = packets.MAX_PACKET_BYTES
+    quota_bytes: int = 1024 * 1024 * 1024
+    quota_count: int = 1000
+
+    def __post_init__(self):
+        for value in (self.packet_bytes, self.quota_bytes, self.quota_count):
+            if type(value) is not int or value < 1:
+                raise ValueError("Limites de stockage : entiers strictement positifs attendus")
+        if self.packet_bytes > packets.MAX_PACKET_BYTES:
+            raise ValueError("PACKET_MAX_BYTES ne peut dépasser la limite CTI1 de 10 Mio")
+
+    @classmethod
+    def from_env(cls):
+        try:
+            return cls(*(int(os.environ.get(name, str(default))) for name, default in (
+                ("PACKET_MAX_BYTES", packets.MAX_PACKET_BYTES), ("PACKET_QUOTA_BYTES", 1024**3),
+                ("PACKET_QUOTA_COUNT", 1000))))
+        except ValueError:
+            raise ValueError("Configuration des limites de stockage invalide") from None
+
+
+class StoreLock:
+    """One lock shared by writers, confirmation, recovery and maintenance, including other processes.
+
+    The lock file is initialized by the service only. Acquiring it never writes/truncates it.
+    """
+    def __init__(self, path):
+        self.path, self.local, self.handle = path, threading.Lock(), None
+
+    def __enter__(self):
+        self.local.acquire()
+        try:
+            if self.path.is_symlink() or not self.path.is_file():
+                raise StorageError("INTERNAL", "verrou de stockage absent ou invalide")
+            self.handle = open(self.path, "r+b")
+            deadline = time.monotonic() + 5
+            while True:
+                try:
+                    if os.name == "nt":
+                        import msvcrt
+                        self.handle.seek(0)
+                        msvcrt.locking(self.handle.fileno(), msvcrt.LK_NBLCK, 1)
+                    else:
+                        import fcntl
+                        fcntl.flock(self.handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    return self
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise StorageError("CONFLICT", "stockage occupé : réessayer plus tard") from None
+                    time.sleep(0.025)
+        except BaseException:
+            if self.handle:
+                self.handle.close()
+            self.local.release()
+            raise
+
+    def __exit__(self, *args):
+        # Closing the handle releases the kernel lock, including after a process crash.
+        self.handle.close()
+        self.handle = None
+        self.local.release()
 
 
 class StorageError(Exception):
@@ -107,15 +173,53 @@ def _write_file(path: Path, data: bytes) -> None:
 
 
 class PacketStore:
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, *, limits: StorageLimits | None = None, existing: bool = False) -> None:
+        self.limits = limits or StorageLimits.from_env()
+        if Path(root).is_symlink() or getattr(Path(root), "is_junction", lambda: False)():
+            raise StorageError("INTERNAL", "racine du stockage remplacée par un lien")
         self.root = Path(root).resolve()
         self.packets = self.root / "packets"
         self.tmp = self.root / "tmp"
         for directory in (self.root, self.packets, self.tmp):
-            directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-            if directory.is_symlink():
+            if not existing:
+                directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+            if directory.is_symlink() or not directory.is_dir() or getattr(directory, "is_junction", lambda: False)():
                 raise StorageError("INTERNAL", "répertoire de stockage remplacé par un lien : refusé")
-        self._lock = threading.Lock()
+        lock_path = self.root / ".packet-store.lock"
+        if not existing:
+            try:
+                fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            except FileExistsError:
+                pass
+            else:
+                with os.fdopen(fd, "wb") as handle:
+                    handle.write(b"0")
+        self._lock = StoreLock(lock_path)
+
+    def usage(self) -> tuple[int, int]:
+        """Logical bytes of packets, metadata and staging; packet count includes stored/confirmed.
+
+        Called under the store lock for admission. Never follow links, junctions or special files.
+        """
+        size, count = 0, 0
+        for root in (self.packets, self.tmp):
+            if root.is_symlink() or getattr(root, "is_junction", lambda: False)():
+                raise StorageError("INTERNAL", "répertoire de stockage remplacé par un lien")
+            def unreadable(_error):
+                raise StorageError("INTERNAL", "consommation du stockage invérifiable")
+            for base, dirs, files in os.walk(root, followlinks=False, onerror=unreadable):
+                for name in dirs + files:
+                    path = Path(base) / name
+                    if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
+                        raise StorageError("INTERNAL", "lien inattendu dans le stockage : écriture refusée")
+                for name in files:
+                    path = Path(base) / name
+                    if not path.is_file():
+                        raise StorageError("INTERNAL", "fichier de stockage non régulier")
+                    size += path.stat().st_size
+                    if root == self.packets and name == PACKET_FILE:
+                        count += 1
+        return size, count
 
     # ------------------------------------------------------------------ chemins sûrs
     def _version_dir(self, publication_id: str, version: int) -> Path:
@@ -134,6 +238,8 @@ class PacketStore:
         if not isinstance(blob, (bytes, bytearray)):
             raise StorageError("VALIDATION_FAILED", "paquet binaire attendu")
         blob = bytes(blob)
+        if len(blob) > self.limits.packet_bytes:
+            raise StorageError("PAYLOAD_TOO_LARGE", "paquet supérieur à la limite locale configurée")
         try:
             packets.check_format(blob)
         except packets.PacketError as exc:
@@ -158,10 +264,14 @@ class PacketStore:
                     "envelopes": encoded}
             if kids is not None:
                 meta["envelope_kids"] = kids  # US-023 : version de clé publique de chaque enveloppe
+            meta_bytes = json.dumps(meta, sort_keys=True, indent=1).encode("utf-8")
+            used, count = self.usage()
+            if count >= self.limits.quota_count or used + len(blob) + len(meta_bytes) > self.limits.quota_bytes:
+                raise StorageError("STORAGE_QUOTA_EXCEEDED", "quota local de paquets atteint : libérer du stockage ou relever le quota")
             try:
                 staging.mkdir(mode=0o700)
                 _write_file(staging / PACKET_FILE, blob)
-                _write_file(staging / META_FILE, json.dumps(meta, sort_keys=True, indent=1).encode("utf-8"))
+                _write_file(staging / META_FILE, meta_bytes)
                 _fsync_dir(staging)
                 final.parent.mkdir(mode=0o700, exist_ok=True)
                 os.rename(staging, final)  # atomique ; échoue si la version existe déjà
@@ -274,18 +384,27 @@ class PacketStore:
 
     def delete(self, publication_id: str, version: int) -> None:
         """Supprime une version **non confirmée** (abandon avant transaction)."""
-        directory = self._version_dir(publication_id, version)
         with self._lock:
-            if self.get(publication_id, version).state == "confirmed":
-                raise StorageError("CONFLICT", "version confirmée : suppression refusée")
-            trash = self.tmp / f"del-{uuid.uuid4().hex}"
-            os.rename(directory, trash)  # invisible d'abord, puis effacé
-            shutil.rmtree(trash, ignore_errors=True)
+            self._delete_locked(publication_id, version)
+
+    def _delete_locked(self, publication_id: str, version: int) -> None:
+        directory = self._version_dir(publication_id, version)
+        if self.get(publication_id, version).state == "confirmed":
+            raise StorageError("CONFLICT", "version confirmée : suppression refusée")
+        trash = self.tmp / f"del-{uuid.uuid4().hex}"
+        os.rename(directory, trash)
+        shutil.rmtree(trash, ignore_errors=True)
 
     def recover(self) -> int:
         """Au démarrage : efface les écritures interrompues (jamais déclarées disponibles)."""
         removed = 0
-        for leftover in self.tmp.iterdir():
-            shutil.rmtree(leftover, ignore_errors=True) if leftover.is_dir() else leftover.unlink(missing_ok=True)
-            removed += 1
+        with self._lock:
+            for leftover in self.tmp.iterdir():
+                if removed >= 100:
+                    break
+                # Never traverse a symlink/junction, even if it points back into the volume.
+                if leftover.is_symlink() or getattr(leftover, "is_junction", lambda: False)():
+                    continue
+                shutil.rmtree(leftover, ignore_errors=True) if leftover.is_dir() else leftover.unlink(missing_ok=True)
+                removed += 1
         return removed

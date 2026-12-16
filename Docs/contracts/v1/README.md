@@ -116,7 +116,8 @@ Toutes les erreurs suivent `application/problem+json` (RFC 9457) avec un `code` 
 | `MISP_AUTHENTICATION_FAILED` | 502 | clé API refusée par MISP |
 | `MISP_INVALID_RESPONSE` | 502 | réponse MISP inattendue ou non exploitable |
 | `CHAIN_UNREACHABLE` | 503 | nœud Besu local injoignable |
-| `PAYLOAD_TOO_LARGE` | 413 | paquet supérieur à 10 Mio |
+| `PAYLOAD_TOO_LARGE` | 413 | paquet supérieur à 10 Mio ou à la limite locale plus stricte |
+| `STORAGE_QUOTA_EXCEEDED` | 507 | quota local de paquets atteint (US-050), publication non disponible |
 | `RATE_LIMITED` | 429 | trop d'essais de connexion ; en-tête `Retry-After` (ajout US-008) |
 | `INTERNAL` | 500 | erreur non classée (journalisée avec `correlation_id`) |
 
