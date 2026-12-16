@@ -1,0 +1,25 @@
+# Fusionner après docker-compose.yml, avec le même network.env généré.
+services:
+  node-a:
+    container_name: !reset null
+    ports: !reset []
+    networks:
+      rpc-a: {}
+  node-b:
+    container_name: !reset null
+    ports: !reset []
+    networks:
+      rpc-b: {}
+  node-c:
+    container_name: !reset null
+    ports: !reset []
+  node-d:
+    container_name: !reset null
+    ports: !reset []
+    networks:
+      rpc-d: {}
+networks:
+  besu-net: {internal: true, name: "${RECIPE_NETWORK_PREFIX:-ztc-recipe}-besu"}
+  rpc-a: {external: true, name: "${RECIPE_NETWORK_PREFIX:-ztc-recipe}-rpc-a"}
+  rpc-b: {external: true, name: "${RECIPE_NETWORK_PREFIX:-ztc-recipe}-rpc-b"}
+  rpc-d: {external: true, name: "${RECIPE_NETWORK_PREFIX:-ztc-recipe}-rpc-d"}

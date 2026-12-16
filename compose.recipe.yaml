@@ -1,0 +1,113 @@
+# US-048. Compose >= 2.24.4. Toujours fusionner APRÈS compose.yaml.
+# Projet/volumes distincts du développement. Seul HTTPS est publié sur l'hôte.
+name: zerotrustchain-recipe
+
+x-trust: &trust
+  - ${RECIPE_TLS_DIR:?Provisionner la CA avec scripts/recipe_tls.py}/trust:/run/ztc/recipe-ca:ro
+
+services:
+  gateway:
+    image: ztc-recipe-edge:local
+    build: {context: ./web, target: recipe, additional_contexts: {contracts: ./Docs/contracts/v1}}
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    # Linux : UID/GID du propriétaire des certificats ; Docker Desktop : valeurs par défaut.
+    user: "${RECIPE_UID:-101}:${RECIPE_GID:-101}"
+    volumes: !override
+      - ./infra/recipe/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${RECIPE_TLS_DIR:?}/servers/edge:/run/ztc/tls:ro
+      - ${RECIPE_TLS_DIR:?}/trust:/run/ztc/recipe-ca:ro
+    ports: !override ["${RECIPE_BIND_ADDRESS:-127.0.0.1}:8445:8445"]
+    networks: !override
+      frontend: {}
+      api-a: {}
+      api-b: {}
+      api-d: {}
+      exchange-a:
+        aliases: [exchange-a.localhost, exchange-b.localhost]
+      exchange-b:
+        aliases: [exchange-a.localhost, exchange-b.localhost]
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --cacert, /run/ztc/recipe-ca/ca.pem, https://localhost:8445/status/gateway]
+
+  # Vite n'est jamais lancé dans ce profil, même si l'on active son profil par erreur.
+  web:
+    profiles: [development-only]
+    ports: !reset []
+    networks: !reset []
+    network_mode: none
+
+  gateway-org-a:
+    networks: !override [org-a, api-a]
+    environment: {APP_ENV: recipe}
+  gateway-org-b:
+    networks: !override [org-b, api-b]
+    environment: {APP_ENV: recipe}
+  gateway-org-d:
+    networks: !override [org-d, api-d]
+    environment: {APP_ENV: recipe}
+
+  sharing-org-a:
+    networks: !override [org-a, exchange-a]
+    environment:
+      APP_ENV: recipe
+      EXCHANGE_CA_FILE: /run/ztc/recipe-ca/ca.pem
+    volumes: *trust
+  sharing-org-b:
+    networks: !override [org-b, exchange-b]
+    environment:
+      APP_ENV: recipe
+      EXCHANGE_CA_FILE: /run/ztc/recipe-ca/ca.pem
+    volumes: *trust
+
+  cti-org-a:
+    networks: !override [org-a, misp-a]
+    environment:
+      APP_ENV: recipe
+      MISP_URL: https://misp-a:8443
+      MISP_TLS_VERIFY: "true"
+      MISP_CA_BUNDLE_FILE: /run/ztc/recipe-ca/ca.pem
+    volumes: *trust
+  cti-org-b:
+    networks: !override [org-b, misp-b]
+    environment:
+      APP_ENV: recipe
+      MISP_URL: https://misp-b:8443
+      MISP_TLS_VERIFY: "true"
+      MISP_CA_BUNDLE_FILE: /run/ztc/recipe-ca/ca.pem
+    volumes: *trust
+
+  blockchain-org-a:
+    networks: !override [org-a, rpc-a]
+    environment: {APP_ENV: recipe, CHAIN_RPC_URL: "http://node-a:8545"}
+  blockchain-org-b:
+    networks: !override [org-b, rpc-b]
+    environment: {APP_ENV: recipe, CHAIN_RPC_URL: "http://node-b:8545"}
+  blockchain-org-d:
+    networks: !override [org-d, rpc-d]
+    environment: {APP_ENV: recipe, CHAIN_RPC_URL: "http://node-d:8545"}
+
+  admin-org-d:
+    environment: {APP_ENV: recipe}
+    volumes:
+      - admin-org-d-ca:/run/ztc/admin-ca:ro
+    healthcheck:
+      test: [CMD, python, -c, "import ssl, urllib.request as u; u.urlopen('https://localhost:8444/internal/admin/health', timeout=2, context=ssl.create_default_context(cafile='/run/ztc/admin-ca/ca.pem'))"]
+
+networks:
+  # Aucun service de données ne partage frontend avec les postes utilisateurs.
+  frontend: {}
+  org-a: {internal: true}
+  org-b: {internal: true}
+  org-d: {internal: true}
+  api-a: {internal: true}
+  api-b: {internal: true}
+  api-d: {internal: true}
+  exchange-a: {internal: true}
+  exchange-b: {internal: true}
+  # Créés par ce projet ; réutilisés comme réseaux externes par MISP/Besu.
+  misp-a: {internal: true, name: "${RECIPE_NETWORK_PREFIX:-ztc-recipe}-misp-a"}
+  misp-b: {internal: true, name: "${RECIPE_NETWORK_PREFIX:-ztc-recipe}-misp-b"}
+  rpc-a: {internal: true, name: "${RECIPE_NETWORK_PREFIX:-ztc-recipe}-rpc-a"}
+  rpc-b: {internal: true, name: "${RECIPE_NETWORK_PREFIX:-ztc-recipe}-rpc-b"}
+  rpc-d: {internal: true, name: "${RECIPE_NETWORK_PREFIX:-ztc-recipe}-rpc-d"}
