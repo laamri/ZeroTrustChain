@@ -66,3 +66,5 @@ Les primitives crypto, l'indexeur, le worker de publication et le défaut de gou
 réimplémentés. La recette ne certifie pas la résistance à une altération concurrente par un administrateur local.
 
 La relecture par un autre membre reste à enregistrer avant Done. Une seule user story est implémentée ici.
+La [PR #56](https://github.com/laamri/ZeroTrustChain/pull/56) est ouverte vers develop, la branche est poussée et
+le ticket Jira est **In Review**. Les contrôles de la dernière révision sont ceux de la PR.

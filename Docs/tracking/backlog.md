@@ -2,6 +2,7 @@
 
 Reprise du [16 décembre 2026 — US-050, quotas et purge bornée du stockage](us050-handoff-2026-12-16.md).
 [SCRUM-66](https://zerotrustchain.atlassian.net/browse/SCRUM-66), branche `SCRUM-66-us-050-storage-limits` ;
+[PR #56 vers develop](https://github.com/laamri/ZeroTrustChain/pull/56), statut Jira **In Review** ;
 [preuves et limites](../evidence/US-050/README.md).
 
 Reprise du [16 décembre 2026 — US-052, recette adverse des contrats](us052-handoff-2026-12-16.md).
