@@ -358,3 +358,36 @@ def test_busy_task_database_blocks_risky_cleanup(prepared):
         db.rollback()
     assert path.exists() and not result["candidates"]
     assert result["diagnostics"][0]["reason"] == "reconciliation_uncertain"
+
+
+def test_inconsistent_task_reference_blocks_deletion(prepared):
+    store, drafts, document, path = prepared
+    drafts.advance(document["draft_id"], "failed", expect=("failed",), publication_id=PUB)
+    result = run(prepared, apply=True)
+    assert path.exists() and not result["candidates"]
+    assert result["diagnostics"][0]["reason"] == "task_inconsistent"
+
+
+def test_scan_failure_returns_diagnostic_not_an_unreported_partial_run(prepared, monkeypatch):
+    import app.maintenance as maintenance
+    original = os.scandir
+    def scan(path):
+        if Path(path) == prepared[0].packets:
+            raise PermissionError("secret-file-system-diagnostic")
+        return original(path)
+    monkeypatch.setattr(maintenance.os, "scandir", scan)
+    result = run(prepared)
+    assert result["diagnostics"] == [{"reason": "scan_unavailable"}]
+    assert "secret-file" not in json.dumps(result)
+
+
+def test_limit_also_bounds_uncertain_reconciliation_attempts(prepared):
+    store, drafts, document, path = prepared
+    for version in (2, 3):
+        sealed = packet(version)
+        store.put(document["publication_id"], version, sealed.blob, sha256=sealed.ciphertext_sha256,
+                  envelopes=TEST_ENVELOPES)
+        age(path.parent / str(version))
+    result = run(prepared, chain=Chain("CHAIN_UNREACHABLE"), apply=True, limit=2)
+    assert result["checked_preparations"] == 2 and result["scan_truncated"]
+    assert not result["candidates"] and store.versions(document["publication_id"]) == [1, 2, 3]

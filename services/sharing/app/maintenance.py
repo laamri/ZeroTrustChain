@@ -48,37 +48,41 @@ class Maintenance:
 
     def _entries(self, report, scan_limit):
         scanned = 0
+        def scan(path):
+            try:
+                with os.scandir(path) as entries:
+                    yield from entries
+            except OSError:
+                report["diagnostics"].append({"reason": "scan_unavailable"})
         # Count directory entries, including unknown/empty publication folders, to bound the scan.
         for base in (self.store.tmp, self.store.packets):
-            with os.scandir(base) as entries:
-                for entry in entries:
+            for entry in scan(base):
+                scanned += 1
+                if scanned > scan_limit:
+                    report["scan_truncated"] = True
+                    return
+                path = Path(entry.path)
+                if linked(path) or not entry.is_dir(follow_symlinks=False):
+                    report["diagnostics"].append({"reason": "unsafe_entry"})
+                    continue
+                if base == self.store.tmp:
+                    if TEMP_NAME.fullmatch(entry.name):
+                        yield "temporary", path
+                    else:
+                        report["diagnostics"].append({"reason": "unrecognized_entry"})
+                    continue
+                if not BYTES32.fullmatch(entry.name):
+                    report["diagnostics"].append({"reason": "unrecognized_entry"})
+                    continue
+                for version in scan(path):
                     scanned += 1
                     if scanned > scan_limit:
                         report["scan_truncated"] = True
                         return
-                    path = Path(entry.path)
-                    if linked(path) or not entry.is_dir(follow_symlinks=False):
-                        report["diagnostics"].append({"reason": "unsafe_entry"})
-                        continue
-                    if base == self.store.tmp:
-                        if TEMP_NAME.fullmatch(entry.name):
-                            yield "temporary", path
-                        else:
-                            report["diagnostics"].append({"reason": "unrecognized_entry"})
-                        continue
-                    if not BYTES32.fullmatch(entry.name):
+                    if VERSION_DIR.fullmatch(version.name) and int(version.name) <= 65535:
+                        yield "preparation", Path(version.path)
+                    else:
                         report["diagnostics"].append({"reason": "unrecognized_entry"})
-                        continue
-                    with os.scandir(path) as versions:
-                        for version in versions:
-                            scanned += 1
-                            if scanned > scan_limit:
-                                report["scan_truncated"] = True
-                                return
-                            if VERSION_DIR.fullmatch(version.name) and int(version.name) <= 65535:
-                                yield "preparation", Path(version.path)
-                            else:
-                                report["diagnostics"].append({"reason": "unrecognized_entry"})
 
     def _reconcile(self, db, publication_id, version):
         row = db.execute("SELECT state, document, ledger_operation_id, lease_owner, next_attempt_at "
@@ -87,6 +91,8 @@ class Maintenance:
             return "task_unknown"  # Cannot prove absence of an in-flight submission from a lost DB record.
         state, encoded, operation, owner, retry = row
         document = json.loads(encoded)
+        if document.get("publication_id") != publication_id or document.get("version") != version:
+            return "task_inconsistent"
         if owner is not None:
             return "task_leased"
         if (state != "failed" or document.get("state") != "failed" or retry is not None
@@ -111,7 +117,7 @@ class Maintenance:
             raise ValueError("invalid_policy")
         now = time.time() if now is None else now
         report = {"mode": "apply" if apply else "simulation", "candidates": [], "removed": [],
-                  "diagnostics": [], "scan_truncated": False}
+                  "diagnostics": [], "scan_truncated": False, "checked_preparations": 0}
         for kind, path in self._entries(report, scan_limit):
             if len(report["candidates"]) >= limit:
                 report["scan_truncated"] = True
@@ -126,10 +132,17 @@ class Maintenance:
                         stored = self.store.get(pub, version)
                         if stored.state == "confirmed":
                             continue
-                        stamp = max(stamp, datetime.fromisoformat(stored.stored_at.replace("Z", "+00:00")).timestamp())
+                        created = datetime.fromisoformat(stored.stored_at.replace("Z", "+00:00"))
+                        if created.tzinfo is None:
+                            raise ValueError("invalid_timestamp")
+                        stamp = max(stamp, created.timestamp())
                     if now - stamp < older_than_s:
                         continue
                     if kind == "preparation":
+                        if report["checked_preparations"] >= limit:
+                            report["scan_truncated"] = True
+                            break
+                        report["checked_preparations"] += 1
                         database = self.store.root / "drafts.sqlite3"
                         if linked(database):
                             raise ValueError("unsafe_database")
