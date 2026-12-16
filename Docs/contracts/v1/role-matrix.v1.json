@@ -127,6 +127,26 @@
       ]
     },
     {
+      "operation_id": "getChainOperations",
+      "service": "blockchain",
+      "method": "GET",
+      "path": "/api/v1/chain/operations/status",
+      "roles": [
+        "org_admin",
+        "coordinator"
+      ]
+    },
+    {
+      "operation_id": "getChainTrace",
+      "service": "blockchain",
+      "method": "GET",
+      "path": "/api/v1/chain/operations/traces/{trace_id}",
+      "roles": [
+        "org_admin",
+        "coordinator"
+      ]
+    },
+    {
       "operation_id": "getOrgStatus",
       "service": "blockchain",
       "method": "GET",
@@ -286,6 +306,24 @@
       "service": "cti",
       "method": "POST",
       "path": "/api/v1/cti/misp/diagnostic",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "getCtiOperations",
+      "service": "cti",
+      "method": "GET",
+      "path": "/api/v1/cti/operations/status",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "getCtiTrace",
+      "service": "cti",
+      "method": "GET",
+      "path": "/api/v1/cti/operations/traces/{trace_id}",
       "roles": [
         "org_admin"
       ]
@@ -551,6 +589,24 @@
       "service": "sharing",
       "method": "POST",
       "path": "/api/v1/sharing/encryption-key",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "getSharingOperations",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/operations/status",
+      "roles": [
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "getSharingTrace",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/operations/traces/{trace_id}",
       "roles": [
         "org_admin"
       ]

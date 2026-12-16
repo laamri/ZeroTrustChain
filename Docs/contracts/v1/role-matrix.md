@@ -18,6 +18,8 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | admin | GET | `/api/v1/directory/organizations/{org_id}` | — | — | — | — | org:member |
 | blockchain | GET | `/api/v1/chain/blocks` | — | ✅ | ✅ | ✅ |  |
 | blockchain | GET | `/api/v1/chain/network` | — | ✅ | ✅ | ✅ |  |
+| blockchain | GET | `/api/v1/chain/operations/status` | ✅ | ✅ | — | — |  |
+| blockchain | GET | `/api/v1/chain/operations/traces/{trace_id}` | ✅ | ✅ | — | — |  |
 | blockchain | GET | `/api/v1/chain/organizations/{org_id}` | — | ✅ | ✅ | ✅ | service:* |
 | blockchain | GET | `/api/v1/chain/proofs/{publication_id}/history` | — | ✅ | ✅ | ✅ |  |
 | blockchain | GET | `/api/v1/chain/proofs/{publication_id}/timeline` | — | ✅ | ✅ | ✅ |  |
@@ -34,6 +36,8 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | cti | GET | `/api/v1/cti/misp/config` | — | ✅ | — | — |  |
 | cti | PUT | `/api/v1/cti/misp/config` | — | ✅ | — | — |  |
 | cti | POST | `/api/v1/cti/misp/diagnostic` | — | ✅ | — | — |  |
+| cti | GET | `/api/v1/cti/operations/status` | — | ✅ | — | — |  |
+| cti | GET | `/api/v1/cti/operations/traces/{trace_id}` | — | ✅ | — | — |  |
 | cti | POST | `/internal/cti/filtered-events` | — | — | — | — | service:sharing |
 | cti | GET | `/internal/cti/health` | — | — | — | — | service:* |
 | cti | POST | `/internal/cti/misp-imports` | — | — | — | — | service:sharing |
@@ -61,6 +65,8 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | sharing | POST | `/api/v1/sharing/drafts/{draft_id}/retry` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/api/v1/sharing/encryption-key` | — | ✅ | — | — |  |
 | sharing | POST | `/api/v1/sharing/encryption-key` | — | ✅ | — | — |  |
+| sharing | GET | `/api/v1/sharing/operations/status` | — | ✅ | — | — |  |
+| sharing | GET | `/api/v1/sharing/operations/traces/{trace_id}` | — | ✅ | — | — |  |
 | sharing | GET | `/api/v1/sharing/publications/{publication_id}/versions/{version}/correction` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/api/v1/sharing/publications/{publication_id}/versions/{version}/recipients` | — | ✅ | ✅ | ✅ |  |
 | sharing | PUT | `/api/v1/sharing/publications/{publication_id}/versions/{version}/recipients` | — | ✅ | ✅ | — |  |

@@ -46,6 +46,7 @@ from app.keys import load_or_create_session_key
 from app.ratelimit import LoginRateLimiter
 from app.sessions import COOKIE_NAME, SessionManager
 from app.store import Store
+from ztc_auth.observability import install_observability, trace_headers
 
 HEALTH_PATH = "/internal/gateway/health"
 AUTH_PREFIX = "/api/v1/auth"
@@ -53,7 +54,7 @@ INVALID_CREDENTIALS = "Identifiants invalides ou compte inactif."
 RELAY_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
 # En-têtes du client transmis au service ; tout le reste (Cookie, Authorization, X-Org-Id…) est retiré.
 FORWARD_REQUEST_HEADERS = ("content-type", "accept", "idempotency-key", "if-match", "if-none-match")
-FORWARD_RESPONSE_HEADERS = ("content-type", "retry-after", "location", "etag", "x-correlation-id", "idempotency-replayed")
+FORWARD_RESPONSE_HEADERS = ("content-type", "retry-after", "location", "etag", "x-correlation-id", "idempotency-replayed", "x-trace-id")
 # Modes du middleware : la passerelle applique ses rôles, les services appliquent les leurs.
 MODES = {"gateway": "authorize", "cti": "authenticate", "sharing": "authenticate", "blockchain": "authenticate",
          "admin": "authenticate"}
@@ -198,6 +199,7 @@ def create_app(settings: Settings | None = None, *, upstream_transport: httpx.As
         if base is None:
             raise ProblemError("NOT_FOUND")
         headers = {k: v for k, v in request.headers.items() if k.lower() in FORWARD_REQUEST_HEADERS}
+        headers.update(trace_headers())
         if correlation := getattr(request.state, "audit_correlation_id", None):
             headers["X-Correlation-Id"] = correlation
         if not operation.anonymous:
@@ -222,6 +224,9 @@ def create_app(settings: Settings | None = None, *, upstream_transport: httpx.As
         return Response(upstream.content, status_code=upstream.status_code, headers=out)
 
     app.router.on_shutdown.append(client.aclose)
+
+    install_observability(app, data_dir=settings.data_dir, service="gateway", organization=settings.org_slug,
+                          trust_header=False)
 
     return app
 

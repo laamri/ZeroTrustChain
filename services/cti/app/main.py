@@ -23,6 +23,7 @@ from app.enrichment import (
 )
 from app.misp import MispAuthenticationError, MispInvalidResponse, MispUnavailable, PyMispAdapter
 from app.misp_config import MispConfigError, MispConfigScopeError, MispConfigStore
+from ztc_auth.observability import install_observability, register_operator, state_counts
 
 HEALTH_PATH = "/internal/cti/health"
 MISP_CONFIG_PATH = "/api/v1/cti/misp/config"
@@ -311,6 +312,18 @@ def create_app() -> FastAPI:
         response.headers["Cache-Control"] = "no-store"
         return call_misp(lambda: event_view(raw))
 
+    telemetry = install_observability(app, data_dir=settings.data_dir, service="cti", organization=settings.org_slug)
+    def operations_probe():
+        state = "down"
+        try:
+            url, key = misp_connection()
+            state = "up" if adapter.diagnose(url=url, api_key=key).status == "connected" else "down"
+        except ProblemError as exc:
+            state = "unconfigured" if exc.code == "CONFLICT" else "down"
+        except Exception:
+            pass
+        return {"misp": state}, {"misp_writes": state_counts(creations.path, "creations")}, None
+    register_operator(app, telemetry, prefix="/api/v1/cti", probe=operations_probe)
     return app
 
 

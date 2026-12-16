@@ -12,6 +12,7 @@ from pathlib import Path
 import httpx
 from ztc_auth import CallerTokenIssuer, ProblemError
 from ztc_auth.service_tokens import load_or_create_signing_key, public_pem
+from ztc_auth.observability import trace_headers
 
 FILTERED_EVENTS = "/internal/cti/filtered-events"
 MISP_IMPORTS = "/internal/cti/misp-imports"
@@ -52,6 +53,13 @@ class CtiClient:
     def filtered_event(self, request: dict) -> dict:
         return self._post(FILTERED_EVENTS, request, "Service CTI injoignable : aucun brouillon n'a été préparé.")
 
+    def health(self) -> bool:
+        try:
+            response = self.client.get(self.base_url + "/internal/cti/health", headers=trace_headers())
+            return response.status_code == 200 and response.json().get("status") == "ok"
+        except (httpx.HTTPError, ValueError, AttributeError):
+            return False
+
     def write_import(self, request: dict) -> dict:
         """US-032 : écriture MISP d'un clair vérifié ; idempotente côté CTI (UUID déterminé par la référence)."""
         body = self._post(MISP_IMPORTS, request, "Service CTI injoignable : rien n'a été importé.")
@@ -62,7 +70,7 @@ class CtiClient:
     def _post(self, path: str, request: dict, unreachable: str) -> dict:
         try:
             response = self.client.post(self.base_url + path, json=request, headers={
-                "Authorization": f"Bearer {self.issuer.issue('cti')}", "Accept": "application/json"})
+                "Authorization": f"Bearer {self.issuer.issue('cti')}", "Accept": "application/json", **trace_headers()})
         except httpx.HTTPError:
             raise ProblemError("MISP_UNREACHABLE", unreachable) from None
         try:

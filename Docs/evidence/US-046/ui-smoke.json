@@ -1,0 +1,17 @@
+{
+  "story": "US-046",
+  "issue": "SCRUM-53",
+  "generated_at": "2026-12-16T13:33:40.802Z",
+  "environment": "Playwright Edge, real React, synthetic API",
+  "real_besu": false,
+  "real_misp": false,
+  "passed": 5,
+  "checks": [
+    "administrator sees unavailable MISP, task counts and measured index lag",
+    "trace search reads the three local service endpoints",
+    "mobile diagnostic layout has no horizontal overflow",
+    "an unavailable service replaces its previous healthy state",
+    "reader has neither navigation entry nor diagnostic request"
+  ],
+  "uncaught_page_errors": []
+}

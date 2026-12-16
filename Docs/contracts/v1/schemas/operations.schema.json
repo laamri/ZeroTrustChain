@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.zerotrustchain.local/v1/schemas/operations.schema.json",
+  "title": "Diagnostic opérateur US-046",
+  "$defs": {
+    "TraceId": {"type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"},
+    "Event": {
+      "type": "object", "additionalProperties": false, "required": ["at", "trace_id", "event"],
+      "properties": {
+        "at": {"type": "number"}, "trace_id": {"$ref": "#/$defs/TraceId"},
+        "event": {"type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,79}$"},
+        "operation": {"type": "string", "maxLength": 80},
+        "kind": {"enum": ["draft", "import", "operation", "publication", "transaction", "related_trace"]},
+        "reference": {"type": "string", "maxLength": 66}, "state": {"type": "string", "maxLength": 20},
+        "status": {"type": "integer", "minimum": 100, "maximum": 599},
+        "duration_ms": {"type": "number", "minimum": 0}
+      }
+    },
+    "TraceSummary": {
+      "type": "object", "required": ["metrics", "events", "diagnostics_degraded", "retention_days", "max_events", "metrics_scope"],
+      "properties": {
+        "metrics": {
+          "type": "object", "additionalProperties": false,
+          "required": ["requests", "errors", "inflight", "mean_ms", "max_ms", "uptime_seconds"],
+          "properties": {
+            "requests": {"type": "integer", "minimum": 0}, "errors": {"type": "integer", "minimum": 0},
+            "inflight": {"type": "integer", "minimum": 0}, "mean_ms": {"type": "number", "minimum": 0},
+            "max_ms": {"type": "number", "minimum": 0}, "uptime_seconds": {"type": "number", "minimum": 0}
+          }
+        },
+        "events": {"type": "array", "maxItems": 30, "items": {"$ref": "#/$defs/Event"}},
+        "diagnostics_degraded": {"type": "boolean"}, "retention_days": {"const": 14},
+        "max_events": {"const": 10000}, "metrics_scope": {"const": "since_process_start"}
+      }
+    }
+  },
+  "allOf": [{"$ref": "#/$defs/TraceSummary"}],
+  "type": "object",
+  "required": ["service", "organization", "process", "status", "dependencies", "tasks", "index"],
+  "properties": {
+    "service": {"enum": ["cti", "sharing", "blockchain"]}, "organization": {"type": "string", "maxLength": 80},
+    "process": {"const": "up"}, "status": {"enum": ["up", "degraded"]},
+    "dependencies": {"type": "object", "maxProperties": 10, "additionalProperties": {"enum": ["up", "down", "unconfigured"]}},
+    "tasks": {"type": "object", "maxProperties": 10, "additionalProperties": {"type": ["object", "null"],
+      "additionalProperties": {"type": "integer", "minimum": 0}}},
+    "index": {"type": ["object", "null"], "additionalProperties": false,
+      "properties": {
+        "checkpoint": {"type": ["integer", "null"]}, "head": {"type": ["integer", "null"]},
+        "lag_blocks": {"type": ["integer", "null"], "minimum": 0},
+        "pending_notifications": {"type": "integer", "minimum": 0}, "degraded": {"type": "boolean"}
+      }}
+  },
+  "unevaluatedProperties": false
+}

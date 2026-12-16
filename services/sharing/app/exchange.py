@@ -33,6 +33,7 @@ from typing import Callable, Iterator
 import httpx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from ztc_auth import ProblemError
+from ztc_auth.observability import trace_headers
 
 from app import envelopes, packets
 from app.directory import DirectoryUnavailable, RecipientRejected
@@ -59,7 +60,7 @@ class ChainReader:
     def _get(self, path: str) -> dict:
         try:
             response = self.client.get(self.base_url + path, headers={
-                "Authorization": f"Bearer {self.issuer.issue('blockchain')}", "Accept": "application/json"})
+                "Authorization": f"Bearer {self.issuer.issue('blockchain')}", "Accept": "application/json", **trace_headers()})
         except httpx.HTTPError:
             raise ProblemError("CHAIN_UNREACHABLE", "Registre injoignable : transmission refusée.") from None
         if response.status_code == 404:

@@ -135,6 +135,41 @@ components:
       description: Jeton court émis par la passerelle (aud = service cible, org_id, user_id, role). Appels internes uniquement,
         réseau privé de l'organisation.
 paths:
+  /api/v1/sharing/operations/status:
+    get:
+      operationId: getSharingOperations
+      summary: Diagnostic opérateur local, sans secret ni contenu CTI (US-046)
+      x-roles: [org_admin]
+      responses:
+        '200':
+          description: Observation courante, dépendances vérifiées et références techniques seulement
+          content:
+            application/json:
+              schema: {$ref: '../schemas/operations.schema.json'}
+        '401':
+          description: Authentification requise
+        '403':
+          description: Rôle ou organisation interdit
+  /api/v1/sharing/operations/traces/{trace_id}:
+    get:
+      operationId: getSharingTrace
+      summary: Diagnostic opérateur local, sans secret ni contenu CTI (US-046)
+      x-roles: [org_admin]
+      parameters:
+      - in: path
+        name: trace_id
+        required: true
+        schema: {$ref: '../schemas/operations.schema.json#/$defs/TraceId'}
+      responses:
+        '200':
+          description: Observation courante, dépendances vérifiées et références techniques seulement
+          content:
+            application/json:
+              schema: {$ref: '../schemas/operations.schema.json#/$defs/TraceSummary'}
+        '401':
+          description: Authentification requise
+        '403':
+          description: Rôle ou organisation interdit
   /api/v1/sharing/publications/{publication_id}/versions/{version}/recipients:
     parameters:
     - {name: publication_id, in: path, required: true, schema: {$ref: '../schemas/common.schema.json#/$defs/PublicationId'}}

@@ -1,8 +1,8 @@
 # Rapport de validation des contrats CTI-SHARE v1
 
-Généré par `python tools/contracts/validate.py` le 2026-12-14 12:41 UTC.
+Généré par `python tools/contracts/validate.py` le 2026-12-16 13:29 UTC.
 
-**Résultat : 108/108 contrôles réussis** — ✅ conforme
+**Résultat : 111/111 contrôles réussis** — ✅ conforme
 
 
 ## 1. Schémas
@@ -16,6 +16,7 @@ Généré par `python tools/contracts/validate.py` le 2026-12-14 12:41 UTC.
 | error.schema.json | ✅ |  |
 | filtered-event.schema.json | ✅ |  |
 | import.schema.json | ✅ |  |
+| operations.schema.json | ✅ |  |
 | organization.schema.json | ✅ |  |
 | package.schema.json | ✅ |  |
 | plaintext.schema.json | ✅ |  |
@@ -35,6 +36,7 @@ Généré par `python tools/contracts/validate.py` le 2026-12-14 12:41 UTC.
 | filtered-event.json | ✅ | filtered-event |
 | import-rejected.json | ✅ | import |
 | import.json | ✅ | import |
+| operations.json | ✅ | operations |
 | organization-pending.json | ✅ | organization |
 | organization.json | ✅ | organization |
 | package.json | ✅ | package |
@@ -61,6 +63,7 @@ Généré par `python tools/contracts/validate.py` le 2026-12-14 12:41 UTC.
 | filtered-event-tlp-red.json | ✅ | filtered-event refusé (1 erreur(s)) — TLP:RED ne peut pas être partagé par la plateforme. |
 | import-imported-hash-mismatch.json | ✅ | import refusé (1 erreur(s)) — Impossible d'être importé si la vérification d'empreinte a échoué. |
 | import-rejected-without-code.json | ✅ | import refusé (1 erreur(s)) — Un rejet doit porter un code. |
+| operations-secret-inline.json | ✅ | operations refusé (1 erreur(s)) — Les diagnostics n'acceptent aucun champ de clé, jeton ou contenu CTI. api_key est une propriété interdite. |
 | organization-active-without-account.json | ✅ | organization refusé (1 erreur(s)) — Une organisation active doit avoir un compte de publication lié. |
 | organization-personal-data.json | ✅ | organization refusé (1 erreur(s)) — Donnée personnelle (contact) interdite dans l'annuaire : additionalProperties=false. |
 | organization-weak-key.json | ✅ | organization refusé (1 erreur(s)) — Clé RSA 2048 refusée : modulus_bits doit valoir 3072. |
@@ -93,22 +96,22 @@ Généré par `python tools/contracts/validate.py` le 2026-12-14 12:41 UTC.
 | admin.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
 | admin.openapi.yaml références | ✅ | 93 $ref résolues |
 | blockchain.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
-| blockchain.openapi.yaml références | ✅ | 77 $ref résolues |
+| blockchain.openapi.yaml références | ✅ | 80 $ref résolues |
 | cti.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
-| cti.openapi.yaml références | ✅ | 63 $ref résolues |
+| cti.openapi.yaml références | ✅ | 66 $ref résolues |
 | exchange.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
 | exchange.openapi.yaml références | ✅ | 14 $ref résolues |
 | gateway.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
 | gateway.openapi.yaml références | ✅ | 51 $ref résolues |
 | sharing.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
-| sharing.openapi.yaml références | ✅ | 222 $ref résolues |
+| sharing.openapi.yaml références | ✅ | 225 $ref résolues |
 
 ## 4. Propriété des API
 
 | Contrôle | Résultat | Détail |
 |---|---|---|
-| une route = un service ; un préfixe = un service | ✅ | 68 routes, 11 préfixes, propriétaire unique |
-| api-owners.md = contrats (routes, rôles, préfixes) | ✅ | 68 routes et 11 préfixes documentés |
+| une route = un service ; un préfixe = un service | ✅ | 74 routes, 11 préfixes, propriétaire unique |
+| api-owners.md = contrats (routes, rôles, préfixes) | ✅ | 74 routes et 11 préfixes documentés |
 | api-owners.md : route manquante détectée | ✅ | refusé : ligne GET /internal/sharing/health retirée |
 | api-owners.md : mauvais propriétaire détecté | ✅ | refusé : GET /internal/chain/health attribuée à sharing |
 | api-owners.md : préfixe manquant détecté | ✅ | refusé : préfixe /internal/chain retiré |
@@ -195,5 +198,5 @@ Généré par `python tools/contracts/validate.py` le 2026-12-14 12:41 UTC.
 
 | Contrôle | Résultat | Détail |
 |---|---|---|
-| role-matrix.v1.json = x-roles OpenAPI | ✅ | 68 opérations, version 1.0.0 |
+| role-matrix.v1.json = x-roles OpenAPI | ✅ | 74 opérations, version 1.0.0 |
 | rôles connus et refus par défaut | ✅ | rôles = common.Role, refus par défaut |

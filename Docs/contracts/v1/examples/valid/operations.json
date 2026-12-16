@@ -1,0 +1,8 @@
+{
+  "service": "cti", "organization": "org-a", "process": "up", "status": "degraded",
+  "dependencies": {"misp": "down"}, "tasks": {"misp_writes": {"pending": 1}}, "index": null,
+  "metrics": {"requests": 5, "errors": 1, "inflight": 1, "mean_ms": 25, "max_ms": 80, "uptime_seconds": 120},
+  "events": [{"at": 1797422400, "trace_id": "12345678-1234-4234-8234-123456789abc", "event": "http_completed",
+    "operation": "getCtiOperations", "status": 200, "duration_ms": 25}],
+  "diagnostics_degraded": false, "retention_days": 14, "max_events": 10000, "metrics_scope": "since_process_start"
+}

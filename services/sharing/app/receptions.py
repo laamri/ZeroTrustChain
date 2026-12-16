@@ -39,6 +39,7 @@ from typing import Callable
 
 import httpx
 from ztc_auth import ProblemError
+from ztc_auth.observability import trace_headers, trace_task
 from ztc_auth.exchange import sign_headers
 
 from app import envelopes, packets
@@ -94,6 +95,7 @@ class ExchangeClient:
         headers = sign_headers(signer.private_key, chain_id=signer.chain_id, org_id=signer.org_id, kid=signer.kid,
                                recipient_org_id=producer_org_id, method="GET", target=target)
         headers["Accept"] = "application/octet-stream, application/json"
+        headers.update(trace_headers())
         verify = True if not self.ca_file else self.ca_file
         try:
             with httpx.Client(transport=self.transport, verify=verify, trust_env=False, follow_redirects=False,
@@ -281,6 +283,7 @@ class Receiver:
             raise ProblemError("NOT_FOUND", "Aucune preuve confirmée pour cette référence.")  # pas d'énumération
         return proof
 
+    @trace_task("operation", position=1)
     def start(self, principal, operation_id: str, body: object) -> tuple[dict, bool]:
         if operation_id is None or not UUID4.fullmatch(operation_id):
             raise ProblemError("VALIDATION_FAILED", "Idempotency-Key : UUID v4 attendu.",
@@ -299,6 +302,11 @@ class Receiver:
             "version": request["version"], "producer_org_id": proof["author_org_id"],
             "requested_by": getattr(principal, "user_id", None), "auto_import": int(request["auto_import"]),
             "proof": json.dumps(proof)})
+        if telemetry := getattr(self, "telemetry", None):
+            telemetry.bind("import", row["import_id"])
+            telemetry.emit("reception_started", kind="import", reference=row["import_id"], state=row["state"])
+            telemetry.emit("received_publication", kind="publication", reference=row["publication_id"])
+            telemetry.emit("proof_transaction", kind="transaction", reference=(proof.get("tx") or {}).get("tx_hash"))
         if row["state"] in ("discovered", "fetched"):
             row = self._run(row, proof)
             if row["state"] == "verified" and row["auto_import"]:
@@ -309,6 +317,7 @@ class Receiver:
         return public(row), not created
 
     # ------------------------------------------------------------ import MISP (US-032)
+    @trace_task("import", position=1)
     def confirm_import(self, principal, import_id: str, operation_id: str | None, acceptance: object = None) -> tuple[dict, bool]:
         if operation_id is None or not UUID4.fullmatch(operation_id):
             raise ProblemError("VALIDATION_FAILED", "Idempotency-Key : UUID v4 attendu.",
