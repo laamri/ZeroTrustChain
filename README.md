@@ -8,6 +8,8 @@ Diagnostic des dépendances, tâches et traces de publication/import : [guide op
 
 Recette protégée : [HTTPS, autorité locale, renouvellement et réseaux privés (US-048)](infra/recipe/README.md).
 
+Vérification des refus : [recette de sécurité HTTPS des API (US-051)](Docs/security-acceptance.md).
+
 Pour reprendre le travail après la fusion du registre : [passation US-006 et US-007](Docs/tracking/team-handoff-us006-us007.md). Le [guide des registres](contracts/README.md) décrit l'installation, la compilation, les tests et la démonstration locale.
 
 ## Démarrer l'environnement de développement (US-002)
