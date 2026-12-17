@@ -66,8 +66,9 @@ rapport assaini et le code sont publiables ; ne pas archiver les répertoires pr
 `reports/us051-api-security.json` indique la version testée, la topologie, les statuts attendus
 et observés, le résultat de chaque contrôle et celui du nettoyage. Un résultat inattendu
 fait échouer la commande. Le rapport ne copie jamais les corps HTTP, cookies, signatures,
-chemins privés ou clés. Trois tests de l'oracle vérifient qu'un succès interdit, un mauvais
-code d'erreur ou un canari divulgué échouent effectivement.
+chemins privés ou clés. Cinq tests de l'oracle vérifient qu'un succès interdit, un mauvais
+code d'erreur ou un canari divulgué échouent effectivement, et distinguent un rejet de
+certificat d'une simple panne de connexion.
 
 La CI publie cet artefact pendant 14 jours. Si les images ne peuvent pas être téléchargées,
 le job échoue avant la recette ; cela ne prouve ni un refus de sécurité ni un succès applicatif.

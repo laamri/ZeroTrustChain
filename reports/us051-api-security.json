@@ -1,7 +1,7 @@
 {
   "story": "US-051",
-  "revision": "39c7d97071946adaba41fd01963a27e7b3236a3f",
-  "generated_at": "2026-12-17T13:15:10.827940+00:00",
+  "revision": "fbd8c1f2ed5576473bae534cecb165aa271603fa",
+  "generated_at": "2026-12-17T13:21:10.128246+00:00",
   "topology": {
     "apis": "real HTTPS Gateway and Sharing subprocesses on loopback",
     "registry": "simulated operator-controlled state",
@@ -285,7 +285,7 @@
     "services/sharing/app/main.py": "e3a672dd53762a48a7b1d9e93c2fd9b13e7bf0d458abfd278f933b1330e5de1e",
     "libs/ztc_auth/ztc_auth/exchange.py": "14300e90a8e8e3352e5f53b5f3377f67878db69783f15f6b63f2b348d4ca1f00",
     "Docs/contracts/v1/role-matrix.v1.json": "8aa5879b8ec4d7234017b1a36630833f3c7e29caf3e1ea94d1791c0033ec957c",
-    "tests/security/run.py": "c55434dd2a663af4547e3152877f2108c4332987a33aba039601d1a747906fdc",
+    "tests/security/run.py": "d14566bab3a8ec2e05d4bf181857607593bc49727a963e8c0ab3eac7f4c2cbad",
     "tests/security/worker.py": "296dddb066eccddd6417a31a47cc5d201cd9f61403ed91adab8c11c8a626e340"
   },
   "cleanup_complete": true

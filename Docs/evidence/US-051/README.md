@@ -7,9 +7,9 @@ Base : `develop` `466fcd9` après fusion de la reprise des réceptions #59.
 ## Preuve exécutée
 
 [Rapport brut assaini](../../../reports/us051-api-security.json), révision testée
-`39c7d97071946adaba41fd01963a27e7b3236a3f`, **38 contrôles réussis**, nettoyage de cette
+`fbd8c1f2ed5576473bae534cecb165aa271603fa`, **38 contrôles réussis**, nettoyage de cette
 exécution confirmé. Empreintes des sources réellement lues incluses dans le rapport.
-La même recette passe dans le nouveau job CI ; trois tests de l'oracle passent également.
+La même recette passe dans le nouveau job CI ; cinq tests de l'oracle passent également.
 Les **111 contrôles de contrats et de secrets** passent.
 
 | Critère | Observations |
