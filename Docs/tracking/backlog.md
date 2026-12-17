@@ -1,5 +1,10 @@
 # Suivi du backlog ZeroTrustChain
 
+[US-047 / SCRUM-54 — sauvegarde chiffrée et restauration isolée](https://zerotrustchain.atlassian.net/browse/SCRUM-54) :
+branche `SCRUM-54-us-047-backup-restore`, [PR #61 vers develop](https://github.com/laamri/ZeroTrustChain/pull/61),
+[preuves et limites](../evidence/US-047/README.md), [guide](../backup-restore.md).
+Livraison pour revue ; MariaDB et schéma MISP réels, HTTP MISP et logs du registre simulés explicitement.
+
 [US-051 / SCRUM-61 — recette de sécurité des API HTTPS](https://zerotrustchain.atlassian.net/browse/SCRUM-61) :
 branche `SCRUM-61-us-051-api-security`, [PR #60 vers develop](https://github.com/laamri/ZeroTrustChain/pull/60),
 [preuves et limites](../evidence/US-051/README.md), [guide](../security-acceptance.md).

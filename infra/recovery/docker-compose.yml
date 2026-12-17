@@ -1,0 +1,23 @@
+services:
+  db:
+    # Same pinned MariaDB image as infra/misp/images.lock.json. No application or validator.
+    image: ghcr.io/mariadb/mariadb@sha256:5bee565118663da1d2027bfdead6df94145a56595d2ef69fe99691db7c5480bd
+    restart: "no"
+    environment:
+      MARIADB_ROOT_PASSWORD: ${RECOVERY_DB_PASSWORD:?Private recovery env file required}
+      MYSQL_ROOT_PASSWORD: ${RECOVERY_DB_PASSWORD:?Private recovery env file required}
+      MYSQL_DATABASE: misp
+    command: ["--innodb-buffer-pool-size=64M"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MARIADB_ROOT_PASSWORD" mariadb --protocol=tcp --host=127.0.0.1 --user=root --execute="SELECT 1" --silent']
+      interval: 2s
+      timeout: 3s
+      retries: 40
+networks:
+  private:
+    internal: true
+volumes:
+  mysql_data:

@@ -1,0 +1,72 @@
+{
+  "story": "US-047",
+  "revision": "f52717b9f320b83ae25474b1d8c702eb38c9d185",
+  "passed": true,
+  "checks": [
+    {
+      "scenario": "encrypted-quiesced-A-B-backups",
+      "passed": true
+    },
+    {
+      "scenario": "org-a-MISP-event-attributes-provenance-restored",
+      "passed": true
+    },
+    {
+      "scenario": "org-b-MISP-event-attributes-provenance-restored",
+      "passed": true
+    },
+    {
+      "scenario": "duplicate_index_events",
+      "observed": false,
+      "passed": true
+    },
+    {
+      "scenario": "import_link_preserved",
+      "observed": true,
+      "passed": true
+    },
+    {
+      "scenario": "index_rebuilt",
+      "observed": true,
+      "passed": true
+    },
+    {
+      "scenario": "packet_hash_preserved",
+      "observed": true,
+      "passed": true
+    },
+    {
+      "scenario": "recipient_decryption",
+      "observed": true,
+      "passed": true
+    },
+    {
+      "scenario": "nonempty-database-refused",
+      "passed": true
+    },
+    {
+      "scenario": "corruption-refused-without-DB-modification",
+      "passed": true
+    }
+  ],
+  "topology": {
+    "mariadb": "real disposable source and restore instances",
+    "misp": "real pinned SQL schema; HTTP not exercised",
+    "packets": "real Sharing and CTI crypto/metadata",
+    "registry": "simulated confirmed logs; no Besu node"
+  },
+  "images": {
+    "database": "ghcr.io/mariadb/mariadb@sha256:5bee565118663da1d2027bfdead6df94145a56595d2ef69fe99691db7c5480bd",
+    "core": "ghcr.io/misp/misp-docker/misp-core@sha256:77a5af03db019489091b62d1c31789a99854ef1aa25e55d3a971eeb54ce5d1cd"
+  },
+  "source_sha256": {
+    "tools/recovery.py": "21453da4addbcfa1c66759f342fe032e115117e9c1864cc5744fc299d1dccbfd",
+    "tools/misp_recovery.py": "5829ec5510887a44f4b704c51b97569d4a337c62f47c831c1372a1ccb1cf0d67",
+    "scripts/e2e_backup_restore.py": "896be475bb968f937a098fb0d4701a0cbe52df79b5fcb22ea48ef4ae5ecc98df",
+    "tests/recovery/fixture.py": "5645448ad0066f2eb3436608ddfae805067ef47fb9d17c6e886ffeaf09d521cd",
+    "tests/recovery/Dockerfile": "c7f689d11b28364232c26c86c58bbfb0c94da5872160f6aff0495928d0d1bc94",
+    "infra/recovery/docker-compose.yml": "ecb23aee4a65d82e5bdb195b5800ec2f49498bc67be021fb4b8730b0b2bff36c"
+  },
+  "misp_schema_sha256": "c23fdac4a27b105ee5050ce404dd4c66de02516dc8fb5ffc24e22344788496b0",
+  "cleanup_completed": true
+}
