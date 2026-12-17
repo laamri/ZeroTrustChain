@@ -1,5 +1,10 @@
 # Suivi du backlog ZeroTrustChain
 
+[US-051 / SCRUM-61 — recette de sécurité des API HTTPS](https://zerotrustchain.atlassian.net/browse/SCRUM-61) :
+branche `SCRUM-61-us-051-api-security`, [PR #60 vers develop](https://github.com/laamri/ZeroTrustChain/pull/60),
+[preuves et limites](../evidence/US-051/README.md), [guide](../security-acceptance.md).
+Livraison pour revue ; registre/annuaire simulés explicitement, aucun audit de production revendiqué.
+
 [US-058 / SCRUM-55 — reprise des réceptions](https://zerotrustchain.atlassian.net/browse/SCRUM-55) :
 branche `SCRUM-55-us-058-reception-resume`, [PR #59](https://github.com/laamri/ZeroTrustChain/pull/59), [preuve](../evidence/US-058/README.md),
 [guide opérateur](../reception-recovery.md). Livraison pour revue, sans fusion automatique.

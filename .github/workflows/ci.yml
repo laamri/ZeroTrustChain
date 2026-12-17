@@ -15,6 +15,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  api-security:
+    name: Real HTTPS API security acceptance (US-051)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build isolated API acceptance image
+        run: >-
+          docker build --build-context gateway=services/gateway --build-context sharing=services/sharing
+          --build-context ztc_auth=libs/ztc_auth --build-context crypto=tools/contracts
+          --build-context contracts=Docs/contracts/v1 --build-context scripts=scripts
+          -t ztc-api-security tests/security
+      - name: Check evidence oracle
+        run: docker run --rm --read-only --network none --tmpfs /tmp ztc-api-security python -m unittest discover -s tests/security -v
+      - name: Exercise real HTTPS APIs
+        run: |
+          mkdir -p reports
+          docker run --rm --read-only --network none --tmpfs /tmp --user "$(id -u):$(id -g)" \
+            -e ZTC_SECURITY_REVISION="$GITHUB_SHA" --mount "type=bind,source=$PWD/reports,target=/evidence" ztc-api-security
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zerotrustchain-api-security
+          path: reports/us051-api-security.json
+          if-no-files-found: warn
+          retention-days: 14
+
   recipe-tls:
     name: HTTPS and network isolation (US-048)
     runs-on: ubuntu-latest
