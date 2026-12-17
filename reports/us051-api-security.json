@@ -1,0 +1,292 @@
+{
+  "story": "US-051",
+  "revision": "39c7d97071946adaba41fd01963a27e7b3236a3f",
+  "generated_at": "2026-12-17T13:15:10.827940+00:00",
+  "topology": {
+    "apis": "real HTTPS Gateway and Sharing subprocesses on loopback",
+    "registry": "simulated operator-controlled state",
+    "directory": "simulated entries with real keys",
+    "misp": "not exercised",
+    "real_besu": false
+  },
+  "checks": [
+    {
+      "scenario": "anonymous-session",
+      "expected_status": 401,
+      "observed_status": 401,
+      "expected_code": null,
+      "passed": true
+    },
+    {
+      "scenario": "login-reader",
+      "expected_status": 204,
+      "observed_status": 204,
+      "expected_code": null,
+      "passed": true
+    },
+    {
+      "scenario": "secure-cookie-reader",
+      "expected": true,
+      "observed": true,
+      "passed": true
+    },
+    {
+      "scenario": "login-org_admin",
+      "expected_status": 204,
+      "observed_status": 204,
+      "expected_code": null,
+      "passed": true
+    },
+    {
+      "scenario": "secure-cookie-org_admin",
+      "expected": true,
+      "observed": true,
+      "passed": true
+    },
+    {
+      "scenario": "reader-users-forbidden",
+      "expected_status": 403,
+      "observed_status": 403,
+      "expected_code": "ROLE_FORBIDDEN",
+      "passed": true
+    },
+    {
+      "scenario": "reader-audit-role-forbidden",
+      "expected_status": 403,
+      "observed_status": 403,
+      "expected_code": "ROLE_FORBIDDEN",
+      "passed": true
+    },
+    {
+      "scenario": "admin-users-allowed",
+      "expected_status": 200,
+      "observed_status": 200,
+      "expected_code": null,
+      "passed": true
+    },
+    {
+      "scenario": "reader-write-forbidden",
+      "expected_status": 403,
+      "observed_status": 403,
+      "expected_code": "ROLE_FORBIDDEN",
+      "passed": true
+    },
+    {
+      "scenario": "forged-org-and-role",
+      "expected_status": 401,
+      "observed_status": 401,
+      "expected_code": null,
+      "passed": true
+    },
+    {
+      "scenario": "cross-organization-session",
+      "expected_status": 401,
+      "observed_status": 401,
+      "expected_code": null,
+      "passed": true
+    },
+    {
+      "scenario": "logout",
+      "expected_status": 204,
+      "observed_status": 204,
+      "expected_code": null,
+      "passed": true
+    },
+    {
+      "scenario": "revoked-session-replay",
+      "expected_status": 401,
+      "observed_status": 401,
+      "expected_code": null,
+      "passed": true
+    },
+    {
+      "scenario": "unsigned-exchange",
+      "expected_status": 401,
+      "observed_status": 401,
+      "expected_code": null,
+      "passed": true
+    },
+    {
+      "scenario": "recipient-B-positive-control",
+      "expected_status": 200,
+      "observed_status": 200,
+      "expected_code": null,
+      "passed": true
+    },
+    {
+      "scenario": "recipient-envelope",
+      "expected_status": 200,
+      "observed_status": 200,
+      "expected_code": null,
+      "passed": true
+    },
+    {
+      "scenario": "request-replay",
+      "expected_status": 401,
+      "observed_status": 401,
+      "expected_code": "REPLAY_DETECTED",
+      "passed": true
+    },
+    {
+      "scenario": "signed-target-mutated",
+      "expected_status": 401,
+      "observed_status": 401,
+      "expected_code": "SIGNATURE_INVALID",
+      "passed": true
+    },
+    {
+      "scenario": "signed-org-mutated",
+      "expected_status": 401,
+      "observed_status": 401,
+      "expected_code": "SIGNATURE_INVALID",
+      "passed": true
+    },
+    {
+      "scenario": "signed-body-mutated",
+      "expected_status": 401,
+      "observed_status": 401,
+      "expected_code": "SIGNATURE_INVALID",
+      "passed": true
+    },
+    {
+      "scenario": "recipient-C-excluded",
+      "expected_status": 403,
+      "observed_status": 403,
+      "expected_code": "ACCESS_DENIED",
+      "passed": true
+    },
+    {
+      "scenario": "recipient-C-envelope-excluded",
+      "expected_status": 403,
+      "observed_status": 403,
+      "expected_code": "ACCESS_DENIED",
+      "passed": true
+    },
+    {
+      "scenario": "authorized-copy-decrypts",
+      "expected": true,
+      "observed": true,
+      "passed": true
+    },
+    {
+      "scenario": "revoked-recipient-fresh-request",
+      "expected_status": 403,
+      "observed_status": 403,
+      "expected_code": "ACCESS_DENIED",
+      "passed": true
+    },
+    {
+      "scenario": "existing-copy-survives-revocation",
+      "expected": true,
+      "observed": true,
+      "passed": true
+    },
+    {
+      "scenario": "suspended-recipient",
+      "expected_status": 403,
+      "observed_status": 403,
+      "expected_code": "ORG_NOT_ACTIVE",
+      "passed": true
+    },
+    {
+      "scenario": "withdrawn-publication",
+      "expected_status": 410,
+      "observed_status": 410,
+      "expected_code": "PACKAGE_UNAVAILABLE",
+      "passed": true
+    },
+    {
+      "scenario": "unavailable-registry-fails-closed",
+      "expected_status": 503,
+      "observed_status": 503,
+      "expected_code": "CHAIN_UNREACHABLE",
+      "passed": true
+    },
+    {
+      "scenario": "replay-after-restart",
+      "expected_status": 401,
+      "observed_status": 401,
+      "expected_code": "REPLAY_DETECTED",
+      "passed": true
+    },
+    {
+      "scenario": "fresh-after-restart",
+      "expected_status": 200,
+      "observed_status": 200,
+      "expected_code": null,
+      "passed": true
+    },
+    {
+      "scenario": "storage-route-30",
+      "expected_status": [
+        401,
+        404
+      ],
+      "observed_status": 404,
+      "expected_code": null,
+      "passed": true
+    },
+    {
+      "scenario": "storage-route-31",
+      "expected_status": [
+        401,
+        404
+      ],
+      "observed_status": 404,
+      "expected_code": null,
+      "passed": true
+    },
+    {
+      "scenario": "storage-route-32",
+      "expected_status": [
+        401,
+        404
+      ],
+      "observed_status": 404,
+      "expected_code": null,
+      "passed": true
+    },
+    {
+      "scenario": "revoked-reader-audit-forbidden",
+      "expected_status": 401,
+      "observed_status": 401,
+      "expected_code": null,
+      "passed": true
+    },
+    {
+      "scenario": "admin-audit-positive-control",
+      "expected_status": 200,
+      "observed_status": 200,
+      "expected_code": null,
+      "passed": true
+    },
+    {
+      "scenario": "untrusted-TLS-certificate",
+      "expected": "TLS rejection",
+      "observed": "TLS rejection",
+      "passed": true
+    },
+    {
+      "scenario": "expired-TLS-certificate",
+      "expected": "TLS rejection",
+      "observed": "TLS rejection",
+      "passed": true
+    },
+    {
+      "scenario": "denial-response-and-log-secrecy",
+      "expected": "no sensitive material",
+      "observed": "no sensitive material",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "source_sha256": {
+    "services/gateway/app/main.py": "9a3638a6c54e93877142c6a13d399d6397cf0f43b2d6fe5de54294656e946db4",
+    "services/sharing/app/main.py": "e3a672dd53762a48a7b1d9e93c2fd9b13e7bf0d458abfd278f933b1330e5de1e",
+    "libs/ztc_auth/ztc_auth/exchange.py": "14300e90a8e8e3352e5f53b5f3377f67878db69783f15f6b63f2b348d4ca1f00",
+    "Docs/contracts/v1/role-matrix.v1.json": "8aa5879b8ec4d7234017b1a36630833f3c7e29caf3e1ea94d1791c0033ec957c",
+    "tests/security/run.py": "c55434dd2a663af4547e3152877f2108c4332987a33aba039601d1a747906fdc",
+    "tests/security/worker.py": "296dddb066eccddd6417a31a47cc5d201cd9f61403ed91adab8c11c8a626e340"
+  },
+  "cleanup_complete": true
+}

@@ -1,6 +1,6 @@
 # Rapport de validation des contrats CTI-SHARE v1
 
-Généré par `python tools/contracts/validate.py` le 2026-12-16 21:09 UTC.
+Généré par `python tools/contracts/validate.py` le 2026-12-17 13:11 UTC.
 
 **Résultat : 111/111 contrôles réussis** — ✅ conforme
 
