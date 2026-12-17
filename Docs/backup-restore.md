@@ -134,6 +134,8 @@ posséder la clé de sauvegarde ; la vérification `USE` n'est pas un bac à sab
    les versions d'images et secrets correspondants. Le Compose de reprise ne publie aucun
    port et ne démarre aucune application ; effectuer la qualification dans un réseau fermé
    avant toute connexion des services. Les identités et UUID A/B doivent rester distincts.
+   Réattribuer les fichiers aux seuls UID/GID ou comptes de service attendus, avec droits
+   minimaux ; ne pas rendre les secrets publics pour résoudre un problème de montage.
 5. Vérifier l'événement A, l'import B, ses tags de provenance et UUID, les liens de réception
    et publications, le hash de chaque paquet confirmé et le déchiffrement destinataire.
    Une preuve de registre seule ne restitue ni paquet, ni enveloppe, ni clé manquante.
