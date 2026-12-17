@@ -2,12 +2,20 @@
 import json
 from pathlib import Path
 import tempfile
+import ssl
 import unittest
 import httpx
-from run import Lab
+from run import Lab, certificate_rejected
 
 
 class EvidenceTest(unittest.TestCase):
+    def test_network_failure_does_not_prove_certificate_rejection(self):
+        self.assertFalse(certificate_rejected(httpx.ConnectError('connection refused')))
+
+    def test_certificate_failure_is_recognized_through_transport_wrappers(self):
+        wrapped = httpx.ConnectError('transport failure')
+        wrapped.__cause__ = ssl.SSLCertVerificationError('certificate expired')
+        self.assertTrue(certificate_rejected(wrapped))
     def lab(self):
         lab = Lab.__new__(Lab)
         lab.checks, lab.responses, lab.processes, lab.sensitive = [], [], [], []

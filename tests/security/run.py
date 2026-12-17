@@ -56,6 +56,17 @@ def save(path, value):
     temporary.replace(path)
 
 
+def certificate_rejected(error):
+    """A network outage is not evidence that certificate verification worked."""
+    current, seen = error, set()
+    while current is not None and id(current) not in seen:
+        if isinstance(current, ssl.SSLCertVerificationError):
+            return True
+        seen.add(id(current))
+        current = current.__cause__ or current.__context__
+    return False
+
+
 class Lab:
     def __init__(self, root):
         self.root, self.processes, self.clients, self.checks, self.responses = root, [], [], [], []
@@ -267,7 +278,9 @@ class Lab:
         with httpx.Client(verify=True, trust_env=False, timeout=3) as no_ca:
             try:
                 no_ca.get(exchange + "/internal/sharing/health")
-            except httpx.ConnectError:
+            except httpx.ConnectError as error:
+                if not certificate_rejected(error):
+                    raise AssertionError("Network failure is not an untrusted certificate rejection") from None
                 self.checks.append(dict(scenario="untrusted-TLS-certificate", expected="TLS rejection", observed="TLS rejection", passed=True))
             else:
                 raise AssertionError("Untrusted certificate accepted")
@@ -280,7 +293,9 @@ class Lab:
                           trust_env=False, timeout=3) as expired_client:
             try:
                 expired_client.get(f"https://localhost:{expired_port}/internal/gateway/health")
-            except httpx.ConnectError:
+            except httpx.ConnectError as error:
+                if not certificate_rejected(error):
+                    raise AssertionError("Network failure is not an expired certificate rejection") from None
                 self.checks.append(dict(scenario="expired-TLS-certificate", expected="TLS rejection", observed="TLS rejection", passed=True))
             else:
                 raise AssertionError("Expired certificate accepted")
