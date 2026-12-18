@@ -288,12 +288,15 @@ def test_reprise_identique_idempotente(store):
     assert a == b and store.versions(PUB) == [1]
 
 
-def test_ecritures_concurrentes_une_seule_gagne(store):
+@pytest.mark.parametrize("attempt", range(10))
+def test_ecritures_concurrentes_une_seule_gagne(store, attempt):
     candidates = [packet() for _ in range(8)]
     outcomes = []
+    start = threading.Barrier(8)
 
     def worker(sealed):
         try:
+            start.wait(timeout=10)
             put(store, sealed)
             outcomes.append(("ok", sealed.ciphertext_sha256))
         except StorageError as exc:
@@ -305,7 +308,7 @@ def test_ecritures_concurrentes_une_seule_gagne(store):
     for t in threads:
         t.join()
     winners = [h for code, h in outcomes if code == "ok"]
-    assert len(winners) == 1 and sorted(c for c, _ in outcomes).count("CONFLICT") == 7
+    assert len(winners) == 1 and sorted(c for c, _ in outcomes).count("CONFLICT") == 7, outcomes
     assert store.get(PUB, 1).sha256 == winners[0]
 
 

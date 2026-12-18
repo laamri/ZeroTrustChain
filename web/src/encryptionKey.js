@@ -17,7 +17,7 @@ export function keyStateLabel(state) {
   return state.published ? 'Publiée dans l’annuaire du coordinateur' : 'Non publiée : les producteurs ne peuvent pas encore vous adresser de paquet';
 }
 
-// Une seule publication est permise (pas de rotation dans cette story).
+// Une clé locale déjà déclarée est immuable. Une rotation provisionne un nouveau kid (US-036).
 export function canPublish(state) {
   return Boolean(state && !state.published && FINGERPRINT.test(state.fingerprint_sha256 ?? ''));
 }

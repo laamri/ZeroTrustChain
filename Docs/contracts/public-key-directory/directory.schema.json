@@ -13,6 +13,9 @@
         "fingerprint_sha256"
       ],
       "properties": {
+        "previous_kid": {
+          "$ref": "../v1/schemas/common.schema.json#/$defs/Kid"
+        },
         "operation_id": {
           "type": "string",
           "format": "uuid",

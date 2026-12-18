@@ -101,7 +101,7 @@ class DirectoryClient:
     def provisioned(self):
         return self.material()[0]
 
-    def publish(self, principal, delegation, operation_id):
+    def publish(self, principal, delegation, operation_id, previous_kid=None):
         delegated = ServiceTokenAuthenticator(PublicKeyFile(self.gateway_file), service="admin",
             org_slug=self.settings.org_slug, org_id=self.org_id)({"authorization": delegation}, {})
         if (delegated.user_id, delegated.org_id, delegated.role) != (principal.user_id, principal.org_id, principal.role):
@@ -111,6 +111,10 @@ class DirectoryClient:
         entry = self.provisioned()
         data = {name: entry[name] for name in ("kid", "alg", "public_key_pem", "fingerprint_sha256")}
         data["operation_id"] = operation_id
+        if previous_kid is not None:
+            if not KID.fullmatch(previous_kid):
+                raise ProblemError('VALIDATION_FAILED')
+            data['previous_kid'] = previous_kid
         body = json.dumps(data, sort_keys=True, separators=(",", ":")).encode()
         return self.call("POST", self.org_id, entry["kid"], body, delegation, operation_id)
 
@@ -260,14 +264,16 @@ def register(app, client):
                     raise ValueError()
                 return result
             data = json.loads(raw, object_pairs_hook=unique_pairs)
-            if set(data) != {"operation_id"} or not OPERATION.fullmatch(data["operation_id"]):
+            if not {'operation_id'} <= set(data) <= {'operation_id', 'previous_kid'} or not OPERATION.fullmatch(data["operation_id"]):
+                raise ValueError()
+            if 'previous_kid' in data and not KID.fullmatch(data['previous_kid']):
                 raise ValueError()
             if request.headers.get("idempotency-key") != data["operation_id"]:
                 raise ValueError()
         except Exception:
             raise ProblemError("VALIDATION_FAILED") from None
         entry, replayed = await run_in_threadpool(client.publish, current_principal(request),
-            request.headers.get(DELEGATION, ""), data["operation_id"])
+            request.headers.get(DELEGATION, ""), data["operation_id"], data.get('previous_kid'))
         return JSONResponse(entry, status_code=201, headers={"Idempotency-Replayed": str(replayed).lower(),
             "Location": f"{BASE}/organizations/{entry['org_id']}/encryption-keys/{entry['kid']}"})
 

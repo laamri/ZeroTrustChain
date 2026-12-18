@@ -284,12 +284,13 @@ class HttpDirectory:
             raise
         return data if isinstance(data, dict) else None
 
-    def declare(self, operation_id: str, delegation: str) -> tuple[dict, bool]:
+    def declare(self, operation_id: str, delegation: str, previous_kid=None) -> tuple[dict, bool]:
         """Publication initiale : corps construit ici à partir de la clé provisionnée, signé Ed25519 et
         accompagné du jeton de délégation aud=ztc:admin émis par la passerelle."""
         own = self.own_key()
         body = json.dumps({"operation_id": operation_id, "kid": own.kid, "alg": "RSA-OAEP-256",
-                           "public_key_pem": own.public_key_pem, "fingerprint_sha256": own.fingerprint_sha256},
+                           "public_key_pem": own.public_key_pem, "fingerprint_sha256": own.fingerprint_sha256,
+                           **({'previous_kid': previous_kid} if previous_kid is not None else {})},
                           separators=(",", ":")).encode()
         target = f"/api/v1/directory/organizations/{self.config.org_id}/encryption-keys"
         response, data = self._call("POST", target, body, {"Content-Type": "application/json",
