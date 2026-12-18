@@ -142,6 +142,7 @@ paths:
       - reader
       - contributor
       - org_admin
+      - service:sharing
       responses:
         '200':
           description: Historique

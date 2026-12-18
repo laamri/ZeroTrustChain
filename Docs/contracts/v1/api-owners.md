@@ -48,7 +48,7 @@ Routes de santé : `GET /internal/{gateway,cti,sharing,chain}/health` renvoient 
 | `GET /api/v1/directory/organizations` | **admin** | admin.openapi.yaml | org:member | coordinateur |
 | `GET /api/v1/directory/organizations/{org_id}` | **admin** | admin.openapi.yaml | org:member | coordinateur |
 | `GET /api/v1/chain/proofs/{publication_id}/versions/{version}` | **blockchain** | blockchain.openapi.yaml | reader, contributor, org_admin, service:sharing | navigateur via passerelle |
-| `GET /api/v1/chain/proofs/{publication_id}/history` | **blockchain** | blockchain.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
+| `GET /api/v1/chain/proofs/{publication_id}/history` | **blockchain** | blockchain.openapi.yaml | reader, contributor, org_admin, service:sharing | navigateur et service de partage |
 | `GET /api/v1/chain/proofs/{publication_id}/timeline` | **blockchain** | blockchain.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `GET /api/v1/chain/organizations/{org_id}` | **blockchain** | blockchain.openapi.yaml | reader, contributor, org_admin, service:* | navigateur via passerelle |
 | `GET /api/v1/chain/network` | **blockchain** | blockchain.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle (US-062) |

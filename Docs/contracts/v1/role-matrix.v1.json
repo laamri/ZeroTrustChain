@@ -166,7 +166,8 @@
       "roles": [
         "reader",
         "contributor",
-        "org_admin"
+        "org_admin",
+        "service:sharing"
       ]
     },
     {

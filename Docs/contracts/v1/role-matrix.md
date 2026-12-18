@@ -21,7 +21,7 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | blockchain | GET | `/api/v1/chain/operations/status` | ✅ | ✅ | — | — |  |
 | blockchain | GET | `/api/v1/chain/operations/traces/{trace_id}` | ✅ | ✅ | — | — |  |
 | blockchain | GET | `/api/v1/chain/organizations/{org_id}` | — | ✅ | ✅ | ✅ | service:* |
-| blockchain | GET | `/api/v1/chain/proofs/{publication_id}/history` | — | ✅ | ✅ | ✅ |  |
+| blockchain | GET | `/api/v1/chain/proofs/{publication_id}/history` | — | ✅ | ✅ | ✅ | service:sharing |
 | blockchain | GET | `/api/v1/chain/proofs/{publication_id}/timeline` | — | ✅ | ✅ | ✅ |  |
 | blockchain | GET | `/api/v1/chain/proofs/{publication_id}/versions/{version}` | — | ✅ | ✅ | ✅ | service:sharing |
 | blockchain | GET | `/internal/chain/health` | — | — | — | — | service:* |

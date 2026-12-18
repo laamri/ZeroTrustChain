@@ -74,7 +74,18 @@ class AuthzMiddleware:
             if not op.allows(principal.role):
                 raise ProblemError("ROLE_FORBIDDEN", "Ce service appelant n'est pas autorisé pour cette action.")
             return op, principal
-        principal = self.authenticator(headers, cookies)
+        try:
+            principal = self.authenticator(headers, cookies)
+        except ProblemError as exc:
+            # Mixed read routes explicitly permit both gateway users and installed callers.
+            # The caller must still authenticate fully before its role is checked.
+            if (exc.code != "UNAUTHENTICATED" or self.service_authenticator is None
+                    or not any(role.startswith("service:") for role in op.roles)):
+                raise
+            principal = self.service_authenticator(headers, cookies)
+            if not op.allows(principal.role):
+                raise ProblemError("ROLE_FORBIDDEN", "Ce service appelant n'est pas autorisé pour cette action.")
+            return op, principal
         if not self.matrix.is_known_role(principal.role):
             raise ProblemError("ROLE_FORBIDDEN", "Rôle inconnu : refusé par défaut.")
         if self.modes[op.service] == "authorize" and not op.allows(principal.role):

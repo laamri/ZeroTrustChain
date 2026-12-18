@@ -27,7 +27,7 @@ class Operation:
     pattern: re.Pattern = field(compare=False, repr=False)
 
     def allows(self, role: str) -> bool:
-        return role in self.roles
+        return role in self.roles or (isinstance(role, str) and role.startswith("service:") and "service:*" in self.roles)
 
     @property
     def human_roles(self) -> frozenset[str]:
