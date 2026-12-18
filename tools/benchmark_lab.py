@@ -66,7 +66,9 @@ class Lab:
             if mode=='misp':
                 row['prepare_ms']=(time.perf_counter()-phase)*1000;phase=time.perf_counter()
                 # No register or asymmetric wrapping in the baseline; preserve identical synthetic data.
-                self.request('b','POST','/events/add',event,misp=True)
+                local_event=json.loads(json.dumps(event))
+                local_event['Event']['distribution']='0'
+                self.request('b','POST','/events/add',local_event,misp=True)
                 row['import_ms']=(time.perf_counter()-phase)*1000
             else:
                 draft=self.request('a','POST','/api/v1/sharing/drafts',{'source_event_uuid':event_id,
@@ -136,10 +138,12 @@ def main():
         for count in volumes:
             for repeat in range(args.repeats):
                 rows=[]
+                resource_samples={}
                 for mode in (('misp','registry') if repeat%2==0 else ('registry','misp')):
                     rows.extend(lab.event(i,mode) for i in range(count))
+                    resource_samples[mode]=resources(config.get('monitor_containers',{}))
                 result['batches'].append({'volume':count,'repeat':repeat,'rows':rows,'summary':summarize(rows),
-                    'resources':resources(config.get('monitor_containers',{}))})
+                    'resources_by_mode':resource_samples})
                 args.output.write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
                 print(f'volume={count} repeat={repeat} failures={sum(not r["success"] for r in rows)}',flush=True)
     return 1 if any(not r['success'] for batch in result['batches'] for r in batch['rows']) else 0

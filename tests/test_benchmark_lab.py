@@ -26,7 +26,9 @@ class BenchmarkTests(unittest.TestCase):
                 paths.append(request.url.path)
                 body=json.loads(request.content) if request.content else None
                 path=request.url.path
-                if path=='/events/add':data={'errors':'refused'} if reject else body
+                if path=='/events/add':
+                    if request.url.host=='misp-b.test':self.assertEqual(body['Event']['distribution'],'0')
+                    data={'errors':'refused'} if reject else body
                 elif path=='/api/v1/sharing/drafts':data={'draft_id':'synthetic'}
                 elif path.endswith('/publish'):data={'state':'available','publication_id':'0x'+'12'*32,'version':1}
                 elif path.endswith('/receptions'):data={'state':'verified','import_id':'synthetic','verification':{'match':True}}

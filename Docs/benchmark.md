@@ -6,11 +6,11 @@ Le script [benchmark_lab.py](../tools/benchmark_lab.py) exécute les deux parcou
 
 - Volumes par défaut : 10, 100 et 1 000 événements, trois répétitions. Commencer par 10 ; ne lancer les volumes supérieurs que si quotas, disque et durée le permettent. Consigner explicitement les volumes omis.
 - Même nombre d'attributs, même contenu synthétique et mêmes ressources A/B pour les deux parcours ; UUID et domaines uniques par événement pour éviter les reprises et doublons artificiels.
-- MISP seul : création dans A, import JSON direct dans B via leurs API MISP. Pas de preuve blockchain, d'enveloppe RSA ou de vérification de paquet ; ce scénario n'a donc pas les mêmes garanties.
+- MISP seul : création dans A, import JSON direct dans B via leurs API MISP, avec diffusion locale « organisation » à l'arrivée comme pour le parcours avec registre. Pas de preuve blockchain, d'enveloppe RSA ou de vérification de paquet ; ce scénario n'a donc pas les mêmes garanties.
 - Avec registre : création MISP A, brouillon filtré, publication jusqu'à `available`, récupération/vérification B, puis import explicite B. Les contrats, clés, annuaire et comptes doivent déjà être opérationnels. Les temps de login sont exclus ; aucun échauffement d'événements n'est masqué.
 - Ordre MISP/registre alterné à chaque répétition, événements séquentiels. Ce protocole mesure une latence de parcours, pas un débit de production.
 - Horloge monotone : préparation, confirmation, réception, import, total. Les étapes absentes du parcours MISP restent absentes, jamais des zéros inventés. Taille du JSON source mesurée en octets ; la taille du paquet chiffré n'est pas exposée par le pilote et doit être relevée séparément si requise.
-- Médiane et p95 par méthode du rang supérieur, échecs inclus dans le décompte et exclus des percentiles de succès. Les données par événement sont conservées. Les échantillons Docker CPU/RAM sont instantanés après chaque lot, **pas des maxima ni un profil continu**.
+- Médiane et p95 par méthode du rang supérieur, échecs inclus dans le décompte et exclus des percentiles de succès. Les données par événement sont conservées. Les échantillons Docker CPU/RAM sont instantanés après chaque méthode de chaque répétition, conservés séparément par méthode, **pas des maxima ni un profil continu**.
 
 ## Configuration privée
 
