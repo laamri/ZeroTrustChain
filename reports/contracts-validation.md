@@ -1,14 +1,16 @@
 # Rapport de validation des contrats CTI-SHARE v1
 
-Généré par `python tools/contracts/validate.py` le 2026-12-17 14:26 UTC.
+Généré par `python tools/contracts/validate.py` le 2026-12-18 10:06 UTC.
 
-**Résultat : 111/111 contrôles réussis** — ✅ conforme
+**Résultat : 117/117 contrôles réussis** — ✅ conforme
 
 
 ## 1. Schémas
 
 | Contrôle | Résultat | Détail |
 |---|---|---|
+| assessment-plaintext.schema.json | ✅ |  |
+| assessment-task.schema.json | ✅ |  |
 | assessment.schema.json | ✅ |  |
 | common.schema.json | ✅ |  |
 | deployment-manifest.schema.json | ✅ |  |
@@ -27,6 +29,8 @@ Généré par `python tools/contracts/validate.py` le 2026-12-17 14:26 UTC.
 
 | Contrôle | Résultat | Détail |
 |---|---|---|
+| assessment-plaintext.json | ✅ | assessment-plaintext |
+| assessment-task.json | ✅ | assessment-task |
 | assessment.json | ✅ | assessment |
 | deployment-manifest.json | ✅ | deployment-manifest |
 | draft-available.json | ✅ | draft |
@@ -51,6 +55,8 @@ Généré par `python tools/contracts/validate.py` le 2026-12-17 14:26 UTC.
 |---|---|---|
 | assessment-confidence-out-of-range.json | ✅ | assessment refusé (1 erreur(s)) — La confiance est un entier entre 0 et 100. |
 | assessment-justification-inline.json | ✅ | assessment refusé (1 erreur(s)) — La justification reste hors chaîne : seul son hash est accepté. |
+| assessment-plaintext-empty.json | ✅ | assessment-plaintext refusé (1 erreur(s)) —  |
+| assessment-task-false-confirmation.json | ✅ | assessment-task refusé (1 erreur(s)) —  |
 | deployment-manifest-private-key.json | ✅ | deployment-manifest refusé (1 erreur(s)) — Un manifeste de déploiement est public : il ne doit contenir aucune clé privée (champ inconnu refusé). |
 | draft-confirmed-without-block.json | ✅ | draft refusé (2 erreur(s)) — Un état confirmé/disponible exige une transaction confirmée (bloc + date). |
 | draft-failed-without-reason.json | ✅ | draft refusé (1 erreur(s)) — Un échec doit conserver une raison exploitable. |
@@ -100,18 +106,18 @@ Généré par `python tools/contracts/validate.py` le 2026-12-17 14:26 UTC.
 | cti.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
 | cti.openapi.yaml références | ✅ | 66 $ref résolues |
 | exchange.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
-| exchange.openapi.yaml références | ✅ | 14 $ref résolues |
+| exchange.openapi.yaml références | ✅ | 31 $ref résolues |
 | gateway.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
 | gateway.openapi.yaml références | ✅ | 51 $ref résolues |
 | sharing.openapi.yaml conforme OpenAPI 3.1 | ✅ |  |
-| sharing.openapi.yaml références | ✅ | 238 $ref résolues |
+| sharing.openapi.yaml références | ✅ | 267 $ref résolues |
 
 ## 4. Propriété des API
 
 | Contrôle | Résultat | Détail |
 |---|---|---|
-| une route = un service ; un préfixe = un service | ✅ | 76 routes, 11 préfixes, propriétaire unique |
-| api-owners.md = contrats (routes, rôles, préfixes) | ✅ | 76 routes et 11 préfixes documentés |
+| une route = un service ; un préfixe = un service | ✅ | 81 routes, 11 préfixes, propriétaire unique |
+| api-owners.md = contrats (routes, rôles, préfixes) | ✅ | 81 routes et 11 préfixes documentés |
 | api-owners.md : route manquante détectée | ✅ | refusé : ligne GET /internal/sharing/health retirée |
 | api-owners.md : mauvais propriétaire détecté | ✅ | refusé : GET /internal/chain/health attribuée à sharing |
 | api-owners.md : préfixe manquant détecté | ✅ | refusé : préfixe /internal/chain retiré |
@@ -198,5 +204,5 @@ Généré par `python tools/contracts/validate.py` le 2026-12-17 14:26 UTC.
 
 | Contrôle | Résultat | Détail |
 |---|---|---|
-| role-matrix.v1.json = x-roles OpenAPI | ✅ | 76 opérations, version 1.0.0 |
+| role-matrix.v1.json = x-roles OpenAPI | ✅ | 81 opérations, version 1.0.0 |
 | rôles connus et refus par défaut | ✅ | rôles = common.Role, refus par défaut |
