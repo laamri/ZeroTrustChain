@@ -96,3 +96,7 @@ $ docker compose start sharing-org-a
 Fichiers .env réels suivis par Git : 0
 Clés privées hors fixtures TEST-ONLY : 0
 ```
+
+## Captures reutilisables pour le rapport
+
+[Galerie des captures, legendes et provenance](captures.md). Voir aussi le [catalogue general](../README.md). Les limites de verification de cette recette restent applicables.

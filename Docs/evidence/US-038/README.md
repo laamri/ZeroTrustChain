@@ -83,3 +83,7 @@ les **8 scénarios navigateur** et les **108 contrôles de contrats**. Un scéna
 ajouté après la suite complète et exécuté séparément (**1 passed**), passe par la vraie API US-040 de modification
 des destinataires puis prépare V2 avec ces droits confirmés ; le nouveau destinataire déchiffre V2 et les octets V1
 restent strictement identiques. [Synthèse structurée](validation.json).
+
+## Captures reutilisables pour le rapport
+
+[Galerie des captures, legendes et provenance](captures.md). Voir aussi le [catalogue general](../README.md). Les limites de verification de cette recette restent applicables.

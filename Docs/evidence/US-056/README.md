@@ -51,3 +51,7 @@ Révision exécutée : `8f4df39e481ac4bd26ffd40bbfdfab5ab73a580d` (guide, captur
 La CI conserve ses propres captures Chromium et son rapport dans l'artefact `zerotrustchain-user-guide` de chaque exécution. Les empreintes du manifeste correspondent aux captures Edge versionnées ici ; les rendus d'autres navigateurs peuvent différer.
 
 La [fiche de relecture humaine](../../user-guide/review.md) reste explicitement **à faire** ; l'US ne doit pas être déclarée Done sur la seule base de ces contrôles automatisés.
+
+## Captures reutilisables pour le rapport
+
+[Galerie des captures, legendes et provenance](captures.md). Voir aussi le [catalogue general](../README.md). Les limites de verification de cette recette restent applicables.

@@ -65,3 +65,7 @@ Défaut trouvé et corrigé pendant le parcours : après une décision, la deman
 - La signature EIP-191 se fait hors du navigateur (outil de l'entreprise) ; l'écran n'en génère pas.
 - La projection `approved_admission(org_id)` n'est pas raccordée à l'annuaire US-020 et ne contient pas la clé publique de passerelle : ticket lié avec Sayf et Hiba.
 - La liste des demandes ne relance pas le suivi des transactions ; l'ouverture du détail le fait.
+
+## Captures reutilisables pour le rapport
+
+[Galerie des captures, legendes et provenance](captures.md). Voir aussi le [catalogue general](../README.md). Les limites de verification de cette recette restent applicables.

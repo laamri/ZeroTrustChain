@@ -76,3 +76,7 @@ Les journaux d'accès du proxy/serveur relèvent de leur configuration opérateu
 
 La définition Jira exige une relecture par un autre membre : aucune relecture humaine n'est revendiquée ici.
 Le demandeur a autorisé la fusion et la publication sur develop après validation ; aucun statut Jira n'est modifié.
+
+## Captures reutilisables pour le rapport
+
+[Galerie des captures, legendes et provenance](captures.md). Voir aussi le [catalogue general](../README.md). Les limites de verification de cette recette restent applicables.

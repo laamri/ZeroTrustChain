@@ -58,3 +58,7 @@ Actions affichées dans le navigateur (attribut `data-operation`) :
 - Un jeton de service déjà émis reste valable au plus 60 s après une déconnexion (il n'est utilisé que pour la requête relayée en cours).
 - Droits par publication (destinataires), invitation et adhésion : hors périmètre.
 - Relecture par un autre membre : à faire.
+
+## Captures reutilisables pour le rapport
+
+[Galerie des captures, legendes et provenance](captures.md). Voir aussi le [catalogue general](../README.md). Les limites de verification de cette recette restent applicables.

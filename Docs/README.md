@@ -1,5 +1,7 @@
 # ZeroTrustChain — Cadrage du projet et état de l’art initial
 
+Illustrations pour le rapport : [captures disponibles par user story](evidence/README.md).
+
 Pour utiliser la plateforme : [guide des utilisateurs et administrateurs](user-guide/README.md), [atelier A → B](user-guide/workshop.md) et [fiche de relecture](user-guide/review.md). Le cadrage historique ci-dessous reste distinct de ce guide d'utilisation.
 
 > **Statut : document de travail**, établi le 22 novembre 2026 à partir de la note fournie pour le projet. Cette synthèse organise les informations recueillies ; les orientations présentées restent à discuter et à valider.
