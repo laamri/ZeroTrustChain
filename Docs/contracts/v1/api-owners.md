@@ -69,6 +69,8 @@ Routes de santé : `GET /internal/{gateway,cti,sharing,chain}/health` renvoient 
 | `POST /api/v1/cti/misp/diagnostic` | **cti** | cti.openapi.yaml | org_admin | navigateur via passerelle (diagnostic assaini) |
 | `GET /internal/cti/health` | **cti** | cti.openapi.yaml | service:* | interne |
 | `GET /exchange/v1/publications/{publication_id}/versions/{version}/package` | **sharing** | exchange.openapi.yaml | org:recipient | inter-org |
+| `GET /exchange/v1/assessments/{publication_id}/versions/{version}/package` | **sharing** | exchange.openapi.yaml | org:recipient | inter-org |
+| `GET /exchange/v1/assessments/{publication_id}/versions/{version}/key-envelope` | **sharing** | exchange.openapi.yaml | org:recipient | inter-org |
 | `GET /exchange/v1/publications/{publication_id}/versions/{version}/key-envelope` | **sharing** | exchange.openapi.yaml | org:recipient | inter-org |
 | `POST /api/v1/auth/login` | **gateway** | gateway.openapi.yaml | anonymous | navigateur |
 | `POST /api/v1/auth/logout` | **gateway** | gateway.openapi.yaml | reader, contributor, org_admin, coordinator | navigateur |
@@ -98,6 +100,9 @@ Routes de santé : `GET /internal/{gateway,cti,sharing,chain}/health` renvoient 
 | `GET /api/v1/sharing/receptions/{import_id}/comparison` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `POST /api/v1/sharing/receptions/{import_id}/import` | **sharing** | sharing.openapi.yaml | contributor, org_admin | navigateur via passerelle |
 | `POST /api/v1/sharing/assessments` | **sharing** | sharing.openapi.yaml | contributor, org_admin | navigateur via passerelle |
+| `GET /api/v1/sharing/assessments` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
+| `GET /api/v1/sharing/assessments/{operation_id}` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
+| `GET /api/v1/sharing/assessments/{operation_id}/justification` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `GET /api/v1/sharing/directory` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `GET /api/v1/sharing/encryption-key` | **sharing** | sharing.openapi.yaml | org_admin | navigateur via passerelle |
 | `POST /api/v1/sharing/encryption-key` | **sharing** | sharing.openapi.yaml | org_admin | navigateur via passerelle |

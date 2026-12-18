@@ -160,10 +160,12 @@ def canonical_json(obj) -> bytes:
         raise PacketError("VALIDATION_FAILED", "objet non sérialisable en JSON canonique") from None
 
 
-def _check_plaintext(obj, context: PacketContext, code: str) -> None:
+def _check_plaintext(obj, context: PacketContext, code: str, profile: str = PLAINTEXT_SCHEMA) -> None:
     if not isinstance(obj, dict):
         raise PacketError(code, "le clair doit être un objet plaintext")
-    bad = schemas.errors(PLAINTEXT_SCHEMA, obj)
+    if profile not in (PLAINTEXT_SCHEMA, "assessment-plaintext.schema.json"):
+        raise PacketError(code, "profil de contenu non pris en charge")
+    bad = schemas.errors(profile, obj)
     if bad:
         raise PacketError(code, "clair non conforme à plaintext.schema.json : " + ", ".join(bad))
     if (obj["publication_id"], obj["version"], obj["producer_org_id"]) != (
@@ -218,9 +220,9 @@ def fingerprint(blob: bytes) -> str:
     return "0x" + hashlib.sha256(blob).hexdigest()
 
 
-def prepare(plaintext_obj: dict, context: PacketContext) -> SealedPacket:
+def prepare(plaintext_obj: dict, context: PacketContext, *, profile: str = PLAINTEXT_SCHEMA) -> SealedPacket:
     """Sérialise, chiffre avec une clé et un nonce neufs, et calcule l'empreinte du fichier."""
-    _check_plaintext(plaintext_obj, context, "VALIDATION_FAILED")
+    _check_plaintext(plaintext_obj, context, "VALIDATION_FAILED", profile)
     plaintext = canonical_json(plaintext_obj)
     if len(plaintext) > MAX_PLAINTEXT_BYTES:
         raise PacketError("PAYLOAD_TOO_LARGE", "paquet supérieur à 10 Mio")
@@ -249,7 +251,8 @@ def check_format(blob: bytes) -> None:
         raise PacketError("FORMAT_INVALID", "fichier tronqué")
 
 
-def open_packet(blob: bytes, key: ContentKey, context: PacketContext, expected_sha256: str | None = None) -> dict:
+def open_packet(blob: bytes, key: ContentKey, context: PacketContext, expected_sha256: str | None = None,
+                *, profile: str = PLAINTEXT_SCHEMA) -> dict:
     """Vérifie dans l'ordre du contrat (§5) : empreinte, format, déchiffrement, clair, contexte."""
     if expected_sha256 is not None:
         if not isinstance(expected_sha256, str) or not SHA256_REF.fullmatch(expected_sha256):
@@ -273,5 +276,5 @@ def open_packet(blob: bytes, key: ContentKey, context: PacketContext, expected_s
         raise PacketError("FORMAT_INVALID", "clair non JSON UTF-8") from None
     if canonical_json(obj) != plaintext:
         raise PacketError("FORMAT_INVALID", "clair non canonique (JCS)")
-    _check_plaintext(obj, context, "FORMAT_INVALID")
+    _check_plaintext(obj, context, "FORMAT_INVALID", profile)
     return obj

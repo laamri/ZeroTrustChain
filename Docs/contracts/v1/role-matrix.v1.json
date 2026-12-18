@@ -452,11 +452,44 @@
       ]
     },
     {
+      "operation_id": "getOwnAssessment",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/assessments",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
       "operation_id": "submitAssessment",
       "service": "sharing",
       "method": "POST",
       "path": "/api/v1/sharing/assessments",
       "roles": [
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "getAssessmentTask",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/assessments/{operation_id}",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "getOwnAssessmentJustification",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/assessments/{operation_id}/justification",
+      "roles": [
+        "reader",
         "contributor",
         "org_admin"
       ]
@@ -735,6 +768,24 @@
       "roles": [
         "contributor",
         "org_admin"
+      ]
+    },
+    {
+      "operation_id": "getAssessmentKeyEnvelope",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/exchange/v1/assessments/{publication_id}/versions/{version}/key-envelope",
+      "roles": [
+        "org:recipient"
+      ]
+    },
+    {
+      "operation_id": "getAssessmentPackage",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/exchange/v1/assessments/{publication_id}/versions/{version}/package",
+      "roles": [
+        "org:recipient"
       ]
     },
     {

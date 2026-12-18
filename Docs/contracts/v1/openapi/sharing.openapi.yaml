@@ -1283,19 +1283,53 @@ paths:
         '410': {$ref: '#/components/responses/DirectoryError'}
         '503': {$ref: '#/components/responses/DirectoryError'}
   /api/v1/sharing/assessments:
+    get:
+      operationId: getOwnAssessment
+      summary: Retrouver la tâche locale d'évaluation de cette version après rechargement
+      x-roles: [reader, contributor, org_admin]
+      parameters:
+      - name: publication_id
+        in: query
+        required: true
+        schema: {$ref: ../schemas/common.schema.json#/$defs/PublicationId}
+      - name: version
+        in: query
+        required: true
+        schema: {$ref: ../schemas/common.schema.json#/$defs/Version}
+      responses:
+        '200':
+          description: Dernière tâche de mon organisation, sans texte privé
+          content:
+            application/json:
+              schema: {$ref: ../schemas/assessment-task.schema.json}
+        '401': {$ref: '#/components/responses/DirectoryError'}
+        '403': {$ref: '#/components/responses/DirectoryError'}
+        '404': {$ref: '#/components/responses/DirectoryError'}
+        '409': {$ref: '#/components/responses/DirectoryError'}
+        '422': {$ref: '#/components/responses/DirectoryError'}
+        '503': {$ref: '#/components/responses/DirectoryError'}
     post:
       operationId: submitAssessment
       summary: Évaluer une version reçue (justification hors chaîne)
+      description: 'US-044 : un avis par organisation et version. Justification chiffrée pour évaluateur et producteur uniquement.
+        Seul state=confirmed indique un reçu confirmé ; relire getAssessmentTask pour suivre la même opération.
+        Une reprise avec la même clé et le même auteur/corps renvoie 200 ; un autre corps ou auteur donne 409.'
       x-roles:
       - contributor
       - org_admin
       responses:
         '202':
-          description: Évaluation soumise
+          description: Tâche persistante acceptée, résultat à suivre
           content:
             application/json:
               schema:
-                $ref: ../schemas/assessment.schema.json
+                $ref: ../schemas/assessment-task.schema.json
+        '200':
+          description: Reprise de la même tâche
+          content:
+            application/json:
+              schema: {$ref: ../schemas/assessment-task.schema.json}
+        '503': {$ref: '#/components/responses/DirectoryError'}
         '401':
           description: Erreur (RFC 9457)
           content:
@@ -1359,6 +1393,58 @@ paths:
                   type: string
                   minLength: 10
                   maxLength: 4000
+  /api/v1/sharing/assessments/{operation_id}:
+    get:
+      operationId: getAssessmentTask
+      summary: Suivre la confirmation de son organisation sans resoumettre un nouvel avis
+      x-roles: [reader, contributor, org_admin]
+      parameters:
+      - name: operation_id
+        in: path
+        required: true
+        schema: {$ref: ../schemas/common.schema.json#/$defs/OperationId}
+      responses:
+        '200':
+          description: Tâche, sans justification en clair
+          content:
+            application/json:
+              schema: {$ref: ../schemas/assessment-task.schema.json}
+        '401': {$ref: '#/components/responses/DirectoryError'}
+        '403': {$ref: '#/components/responses/DirectoryError'}
+        '404': {$ref: '#/components/responses/DirectoryError'}
+        '409': {$ref: '#/components/responses/DirectoryError'}
+        '503': {$ref: '#/components/responses/DirectoryError'}
+  /api/v1/sharing/assessments/{operation_id}/justification:
+    get:
+      operationId: getOwnAssessmentJustification
+      summary: Ouvrir sa justification confirmée après revérification du registre et du chiffrement
+      x-roles: [reader, contributor, org_admin]
+      parameters:
+      - name: operation_id
+        in: path
+        required: true
+        schema: {$ref: ../schemas/common.schema.json#/$defs/OperationId}
+      responses:
+        '200':
+          description: Détail vérifié, Cache-Control no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [assessment, author_org_id, verdict, confidence, justification]
+                properties:
+                  assessment: {$ref: ../schemas/assessment-task.schema.json}
+                  author_org_id: {$ref: ../schemas/common.schema.json#/$defs/OrgId}
+                  verdict: {$ref: ../schemas/assessment.schema.json#/properties/verdict}
+                  confidence: {$ref: ../schemas/assessment.schema.json#/properties/confidence}
+                  justification: {type: string, minLength: 10, maxLength: 4000}
+        '401': {$ref: '#/components/responses/DirectoryError'}
+        '403': {$ref: '#/components/responses/DirectoryError'}
+        '404': {$ref: '#/components/responses/DirectoryError'}
+        '409': {$ref: '#/components/responses/DirectoryError'}
+        '410': {$ref: '#/components/responses/DirectoryError'}
+        '503': {$ref: '#/components/responses/DirectoryError'}
   /api/v1/sharing/directory:
     get:
       operationId: listSharingDirectory

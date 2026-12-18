@@ -203,8 +203,10 @@ def test_aucune_route_ne_sert_les_paquets(monkeypatch, tmp_path):
     # US-021 : brouillons ; US-020 : annuaire et clé publique ; US-026 : lancement de la publication ; US-037 : relance.
     # Aucune ne sert un fichier de paquet, sauf l'API d'échange US-029 : requêtes signées et droits relus
     # dans le registre avant toute transmission (tests/test_exchange.py).
-    from app import exchange
+    from app import exchange, assessments
     assert paths <= {exchange.PACKAGE_PATH, exchange.ENVELOPE_PATH, main.HEALTH_PATH, main.DRAFTS_PATH, main.DRAFT_PATH, main.PREVIEW_PATH, main.PUBLISH_PATH, main.RETRY_PATH,
+                     assessments.BASE, assessments.BASE + "/{operation_id}", assessments.BASE + "/{operation_id}/justification",
+                     assessments.EXCHANGE + "/package", assessments.EXCHANGE + "/key-envelope",  # US-044 : contrôle signé et reçu confirmé
                      main.DIRECTORY_PATH, main.KEY_PATH, main.CATALOG_PATH, main.CATALOG_ENTRY_PATH,
                      main.RECEPTIONS_PATH, main.RECEPTION_PATH, main.RECEPTION_PREVIEW_PATH, main.RECEPTION_IMPORT_PATH,
                      main.RECEPTION_RETRY_PATH,  # US-058 : état JSON, aucun fichier de paquet

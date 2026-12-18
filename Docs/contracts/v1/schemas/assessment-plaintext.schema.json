@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.zerotrustchain.local/v1/schemas/assessment-plaintext.schema.json",
+  "title": "Justification protégée d'une évaluation (US-044)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "publication_id", "version", "producer_org_id", "content"],
+  "properties": {
+    "schema": {"const": "cti-share/assessment-plaintext/v1"},
+    "publication_id": {"$ref": "common.schema.json#/$defs/PublicationId"},
+    "version": {"$ref": "common.schema.json#/$defs/Version"},
+    "producer_org_id": {"$ref": "common.schema.json#/$defs/OrgId"},
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["author_org_id", "verdict", "confidence", "justification"],
+      "properties": {
+        "author_org_id": {"$ref": "common.schema.json#/$defs/OrgId"},
+        "verdict": {"$ref": "assessment.schema.json#/properties/verdict"},
+        "confidence": {"$ref": "assessment.schema.json#/properties/confidence"},
+        "justification": {"type": "string", "minLength": 10, "maxLength": 4000}
+      }
+    }
+  }
+}
