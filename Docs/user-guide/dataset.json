@@ -1,0 +1,14 @@
+{
+  "notice": "DONNÉES SYNTHÉTIQUES — aucune menace réelle alléguée. Identifiants illustratifs, à remplacer par ceux du laboratoire.",
+  "title": "Atelier US-056 — observation synthétique A vers B",
+  "date": "2026-12-18",
+  "source": "Organisation synthétique A",
+  "domain": "atelier.example.org",
+  "unselected_domain": "non-partage.example.org",
+  "event_uuid": "5f1c7c2e-9d3a-4b8e-a1f0-2c6d8e4b7a11",
+  "selected_attribute_uuid": "8b0e7a64-1c2d-4e5f-9a8b-7c6d5e4f3a21",
+  "unselected_attribute_uuid": "9b0e7a64-1c2d-4e5f-9a8b-7c6d5e4f3a22",
+  "org_a": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "org_b": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "restrictions": { "shareable": true, "tlp": "amber", "misp_distribution": "1" }
+}

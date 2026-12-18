@@ -15,6 +15,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  user-guide:
+    name: Illustrated user guide rehearsal (US-056)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm --prefix web ci --no-audit --no-fund
+      - run: npm --prefix web run build
+      - run: npm install --prefix "$RUNNER_TEMP/ztc-guide" --no-save --no-audit --no-fund playwright@1.66.0
+      - run: node "$RUNNER_TEMP/ztc-guide/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Replay synthetic A to B journey and refusal cases
+        env:
+          ZTC_PLAYWRIGHT_MODULE: ${{ runner.temp }}/ztc-guide/node_modules/playwright/index.mjs
+          ZTC_BROWSER_CHANNEL: chromium
+        run: node scripts/e2e_user_guide_ui.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zerotrustchain-user-guide
+          path: |
+            reports/us056-ui.json
+            Docs/user-guide/images/
+          if-no-files-found: warn
+          retention-days: 14
+
   assessments:
     name: Protected assessment workflow (US-044)
     runs-on: ubuntu-latest
