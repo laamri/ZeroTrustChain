@@ -113,7 +113,7 @@ def render(data, host, private_root, genesis, output):
     networks = {n for s in selected.values() for n in s.get('networks', [])}
     netcfg = {n: copy.deepcopy(source.get('networks', {}).get(n, {})) for n in networks}
     netcfg[f'exchange-{host}'] = {'internal': False} if host != 'c' else {}
-    netcfg.setdefault(f'rpc-{host}', {'internal': True})
+    netcfg[f'rpc-{host}'] = {**netcfg.get(f'rpc-{host}', {}), 'internal': True}
     used = {v['source'] for s in selected.values() for v in s.get('volumes', []) if isinstance(v, dict) and v['type'] == 'volume'}
     volumes = {n: source['volumes'].get(n, {}) for n in used}
     volumes[f'node-{host}-data'] = {}

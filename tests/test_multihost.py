@@ -1,11 +1,12 @@
-import copy
 import hashlib
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+import io
 
-from tools.multihost import validate, render
+from tools.multihost import validate, render, observe
 
 
 def inventory():
@@ -18,6 +19,25 @@ def inventory():
 
 
 class InventoryTests(unittest.TestCase):
+    def test_network_observation_accepts_only_matching_chain_peers_and_validators(self):
+        data, _ = inventory()
+        for failure in (None, 'chain', 'peers', 'validators', 'rpc'):
+            def respond(request, **kwargs):
+                method=json.loads(request.data)['method']
+                values={'eth_chainId':'0x4f25', 'net_peerCount':'0x3',
+                        'qbft_getValidatorsByBlockNumber':data['validators'],
+                        'eth_getBlockByNumber':{'hash':'0x'+'12'*32}}
+                if failure=='chain': values['eth_chainId']='0x1'
+                if failure=='peers': values['net_peerCount']='0x2'
+                if failure=='validators': values['qbft_getValidatorsByBlockNumber']=[]
+                body={'error':{'code':-1}} if failure=='rpc' else {'result':values[method]}
+                return io.BytesIO(json.dumps(body).encode())
+            with self.subTest(failure=failure), patch('urllib.request.urlopen',side_effect=respond):
+                if failure=='rpc':
+                    with self.assertRaises(ValueError): observe(data,'http://127.0.0.1:8545')
+                else:
+                    self.assertEqual(observe(data,'http://127.0.0.1:8545')['passed'],failure is None)
+
     def test_rejects_shared_ab_host(self):
         data, _ = inventory()
         data['hosts']['b']['address'] = data['hosts']['a']['address']
@@ -50,6 +70,7 @@ class InventoryTests(unittest.TestCase):
                     config=json.loads((target/'compose.json').read_text())
                     names=set(config['services'])
                     self.assertIn(f'node-{host}', names)
+                    self.assertTrue(config['networks']['rpc-'+host]['internal'])
                     for other in 'abcd':
                         if other == host: continue
                         self.assertFalse(any(n.endswith('org-'+other) or n == 'node-'+other for n in names))
