@@ -1,0 +1,59 @@
+{
+  "story": "US-056",
+  "revision": "8f4df39e481ac4bd26ffd40bbfdfab5ab73a580d",
+  "topology": "Compiled React / synthetic API fixtures / msedge headless",
+  "real_backend": false,
+  "real_authentication": false,
+  "human_peer_review": "pending",
+  "passed": true,
+  "checks": [
+    {
+      "scenario": "coordinator-admission-queue-with-synthetic-company",
+      "passed": true
+    },
+    {
+      "scenario": "org-admin-distinct-collaborator-roles-without-invitation-secret",
+      "passed": true
+    },
+    {
+      "scenario": "incomplete-selection-does-not-submit-draft",
+      "passed": true
+    },
+    {
+      "scenario": "A-prepares-only-selected-attribute-for-B",
+      "passed": true
+    },
+    {
+      "scenario": "A-publishes-and-sees-available-proof",
+      "passed": true
+    },
+    {
+      "scenario": "confirmed-version-is-found-in-timeline",
+      "passed": true
+    },
+    {
+      "scenario": "B-verifies-and-previews-only-selected-content",
+      "passed": true
+    },
+    {
+      "scenario": "MISP-outage-is-explained-without-success",
+      "passed": true
+    },
+    {
+      "scenario": "B-explicitly-imports-after-verification",
+      "passed": true
+    },
+    {
+      "scenario": "reader-can-read-metadata-without-recovery-or-import-action",
+      "passed": true
+    },
+    {
+      "scenario": "altered-package-displays-no-content-or-import-action",
+      "passed": true
+    },
+    {
+      "scenario": "no-browser-errors-or-unmodelled-API-requests",
+      "passed": true
+    }
+  ]
+}
