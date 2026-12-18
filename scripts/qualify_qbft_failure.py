@@ -7,6 +7,7 @@ import argparse
 from datetime import datetime, timezone
 import importlib.util
 import json
+import os
 from pathlib import Path
 import secrets
 import socket
@@ -25,6 +26,15 @@ def run_recipe(report):
     folder.mkdir(parents=True,mode=0o700)
     spec=importlib.util.spec_from_file_location('isolated_besu',ROOT/'infra/besu/scripts/besu_network.py')
     network=importlib.util.module_from_spec(spec);spec.loader.exec_module(network)
+    if os.name=='posix':
+        # Bind-mounted generated files must remain readable by this invocation,
+        # rather than inheriting the image's unrelated numeric UID.
+        original_run=network.run
+        def host_owned_generation(command,**kwargs):
+            if command[:2]==['docker','run'] and '--user' not in command:
+                command=command[:2]+['--user',f'{os.getuid()}:{os.getgid()}']+command[2:]
+            return original_run(command,**kwargs)
+        network.run=host_owned_generation
     ports=[]
     for _ in range(4):
         with socket.socket() as sock:
@@ -34,6 +44,8 @@ def run_recipe(report):
     subnet=f'172.29.{secrets.randbelow(200)+20}'
     text=(ROOT/'infra/besu/docker-compose.yml').read_text(encoding='utf-8')
     text=text.replace('ztc-besu',identifier).replace('172.30.40',subnet)
+    if os.name=='posix':
+        text=text.replace('  restart: unless-stopped',f'  restart: unless-stopped\n  user: "{os.getuid()}:{os.getgid()}"')
     for i,node in enumerate(network.NODES):
         letter=node[-1].upper()
         text=text.replace(f'${{NODE_{letter}_RPC_PORT:-{8545+i}}}',str(ports[i]))
@@ -53,6 +65,14 @@ def run_recipe(report):
         print(action,flush=True)
     try:
         network.cmd_generate(SimpleNamespace(force=False))
+        if os.name=='posix':
+            network.compose('create')
+            # Initialize only the four freshly created volumes owned by this
+            # random project. Normal validators then run as the host UID.
+            for node in network.NODES:
+                subprocess.run(['docker','run','--rm','--network','none','--user','0:0',
+                    '--entrypoint','/bin/sh','-v',f'{identifier}_{node}-data:/data',network.BESU_IMAGE,
+                    '-c',f'chown {os.getuid()}:{os.getgid()} /data'],check=True,capture_output=True)
         network.compose('up','-d')
         baseline=network.check_network(require_tx=False)
         result['baseline']=baseline
@@ -75,7 +95,7 @@ def run_recipe(report):
         result['recovered']=recovered;result['passed']=True
     except BaseException as error:
         result['failure_type']=type(error).__name__
-        record('recipe failed; no guarantee claimed')
+        record('recipe failed; no guarantee claimed',error_type=type(error).__name__)
     finally:
         # Compose file and random project name are this invocation's own artifacts.
         if network.NETWORK_ENV.exists():
