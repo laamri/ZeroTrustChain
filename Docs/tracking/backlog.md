@@ -1,7 +1,7 @@
 # Suivi du backlog ZeroTrustChain
 
 [US-056 / SCRUM-68 — guide utilisateurs et administrateurs](https://zerotrustchain.atlassian.net/browse/SCRUM-68) :
-branche `SCRUM-68-us-056-user-guide`, [guide et atelier A → B](../user-guide/README.md),
+branche `SCRUM-68-us-056-user-guide`, [PR #64 vers develop](https://github.com/laamri/ZeroTrustChain/pull/64), [guide et atelier A → B](../user-guide/README.md),
 [preuves et limites](../evidence/US-056/README.md). Une seule story traitée ; relecture indépendante et
 parcours humain sur instances réelles à consigner dans la [fiche de revue](../user-guide/review.md) avant Done.
 
