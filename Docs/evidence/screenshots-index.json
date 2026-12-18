@@ -1,0 +1,237 @@
+{
+  "inventory_revision": "44f81acda15d42aea6aef31b334990588a32432d",
+  "scope": "Images versionnees et historique de toutes les references Git disponibles localement apres fetch origin --prune ; aucun cache externe ou image non conservee dans la conversation inspecte.",
+  "historical_images_missing_from_checkout": [],
+  "images": [
+    {
+      "story": "US-002",
+      "path": "Docs/evidence/US-002/ecran-sharing-org-a-arrete.jpg",
+      "caption": "Indisponibilite du service de partage A",
+      "context": "Capture historique du laboratoire local ; voir la recette source pour les services reels et simules.",
+      "source": "Docs/evidence/US-002/demarrage.md",
+      "last_image_commit": "810ee60e73be83e7c73d6952c3a393176a45a31e",
+      "last_image_commit_date": "2026-12-02T17:45:27Z",
+      "sha256": "5e05cc9ce572bf6c6796bd6c2f95a43daa6a4330a852019a7d11309ab2711c04"
+    },
+    {
+      "story": "US-002",
+      "path": "Docs/evidence/US-002/ecran-tous-disponibles.jpg",
+      "caption": "Services disponibles au demarrage",
+      "context": "Capture historique du laboratoire local ; voir la recette source pour les services reels et simules.",
+      "source": "Docs/evidence/US-002/demarrage.md",
+      "last_image_commit": "810ee60e73be83e7c73d6952c3a393176a45a31e",
+      "last_image_commit_date": "2026-12-02T17:45:27Z",
+      "sha256": "a9d97e91d09b9398aa697c49e2720640b326748e01107fe5ef07436153e9fe06"
+    },
+    {
+      "story": "US-008",
+      "path": "Docs/evidence/US-008/ecran-espace-lecteur-org-a.jpg",
+      "caption": "Espace du lecteur connecte dans A",
+      "context": "Capture historique du laboratoire local ; voir la recette source pour les services reels et simules.",
+      "source": "Docs/evidence/US-008/README.md",
+      "last_image_commit": "bc9dc8e36247a4a8c74753ca43dafc140a70c809",
+      "last_image_commit_date": "2026-12-04T20:50:40Z",
+      "sha256": "29fcc9f4eb95781e1b6e7fa66eb703a2efa9f6ebe669385d031838f3b747613a"
+    },
+    {
+      "story": "US-009",
+      "path": "Docs/evidence/US-009/ecran-actions-admin-org-a.jpg",
+      "caption": "Actions accessibles a un administrateur de A",
+      "context": "Capture historique du laboratoire local ; voir la recette source pour les services reels et simules.",
+      "source": "Docs/evidence/US-009/README.md",
+      "last_image_commit": "8db60cf37caed8f7a592280eedea48ec7084c4a3",
+      "last_image_commit_date": "2026-12-05T09:52:48Z",
+      "sha256": "5f72e8da63dfbc024033a6204a8702856f5e818122bbbc6acef430361312a553"
+    },
+    {
+      "story": "US-009",
+      "path": "Docs/evidence/US-009/ecran-actions-lecteur-org-a.jpg",
+      "caption": "Actions accessibles au lecteur de A",
+      "context": "Capture historique du laboratoire local ; voir la recette source pour les services reels et simules.",
+      "source": "Docs/evidence/US-009/README.md",
+      "last_image_commit": "8db60cf37caed8f7a592280eedea48ec7084c4a3",
+      "last_image_commit_date": "2026-12-05T09:52:48Z",
+      "sha256": "29c06d797c04cd29d2cafbfcaeeeff5cfff62766f8ed878cebc6d211c494514d"
+    },
+    {
+      "story": "US-014",
+      "path": "Docs/evidence/US-014/navigateur-file-coordinateur.jpg",
+      "caption": "File des demandes du coordinateur",
+      "context": "Capture historique du laboratoire local ; voir la recette source pour les services reels et simules.",
+      "source": "Docs/evidence/US-014/README.md",
+      "last_image_commit": "c54ad3873cd0f3c8a660fa9fddeda577c31f4db3",
+      "last_image_commit_date": "2026-12-09T14:35:24Z",
+      "sha256": "3ffbab7c718327976a550b92aad09102193b2538042dd5113ef491fdcf378a40"
+    },
+    {
+      "story": "US-015",
+      "path": "Docs/evidence/US-015/navigateur-approbation-en-cours.jpg",
+      "caption": "Admission en cours, sans activation confirmee",
+      "context": "Capture historique du laboratoire local ; voir la recette source pour les services reels et simules. Approbation en attente : aucune admission reussie revendiquee.",
+      "source": "Docs/evidence/US-015/README.md",
+      "last_image_commit": "84c309cdaf5cd29618a55bda95c815ddb6b93f3f",
+      "last_image_commit_date": "2026-12-09T17:15:05Z",
+      "sha256": "282201fe1f79a1e56c318a25235be8cc211e8c1d6059b8fa11e85a6d6b45e320"
+    },
+    {
+      "story": "US-015",
+      "path": "Docs/evidence/US-015/navigateur-refus-motive.jpg",
+      "caption": "Refus motive de la demande",
+      "context": "Capture historique du laboratoire local ; voir la recette source pour les services reels et simules. Approbation en attente : aucune admission reussie revendiquee.",
+      "source": "Docs/evidence/US-015/README.md",
+      "last_image_commit": "84c309cdaf5cd29618a55bda95c815ddb6b93f3f",
+      "last_image_commit_date": "2026-12-09T17:15:05Z",
+      "sha256": "f7d9e888eb2ec3f63d482c0aead4ec0cc14c41e80ef4cc8321b693301c22d129"
+    },
+    {
+      "story": "US-038",
+      "path": "Docs/evidence/US-038/correction-confirmed.png",
+      "caption": "Correction publiee, ancienne version conservee",
+      "context": "Interface React, donnees et reponses API synthetiques ; ne prouve pas un echange reel MISP/Besu.",
+      "source": "Docs/evidence/US-038/README.md",
+      "last_image_commit": "faf83d6ea2ce15d2ebafedee29417f369ae3dadb",
+      "last_image_commit_date": "2026-12-13T15:59:28Z",
+      "sha256": "f3f3b59f2cd456fb13a74f125ee64675a2d0d40102e0af312ffcc8b44e59bace"
+    },
+    {
+      "story": "US-040",
+      "path": "Docs/evidence/US-040/recipients-confirmed.png",
+      "caption": "Modification confirmee des destinataires",
+      "context": "Interface React, donnees et reponses API synthetiques ; ne prouve pas un echange reel MISP/Besu.",
+      "source": "Docs/evidence/US-040/README.md",
+      "last_image_commit": "400e2cc8b9888741edd9d9c75cd3c92d44736b8d",
+      "last_image_commit_date": "2026-12-13T15:32:40Z",
+      "sha256": "c7a1223431b480d26426efb49e0309bb0fc3f629a3772472db180de8f4996eba"
+    },
+    {
+      "story": "US-042",
+      "path": "Docs/evidence/US-042/update-imported.png",
+      "caption": "Import de la nouvelle version et comparaison",
+      "context": "Interface React, donnees et reponses API synthetiques ; ne prouve pas un echange reel MISP/Besu.",
+      "source": "Docs/evidence/US-042/README.md",
+      "last_image_commit": "c945e66eab987ff4917c777ce78d64deeed695da",
+      "last_image_commit_date": "2026-12-14T11:38:54Z",
+      "sha256": "28c4a2aeec3099aeed8903c0b9d464a922e85af3ef7c0fcadd9b88a1b8ab781c"
+    },
+    {
+      "story": "US-044",
+      "path": "Docs/evidence/US-044/assessment-confirmed.png",
+      "caption": "Evaluation confirmee et justification",
+      "context": "Interface React, donnees et reponses API synthetiques ; ne prouve pas un echange reel MISP/Besu.",
+      "source": "Docs/evidence/US-044/README.md",
+      "last_image_commit": "2ef334a52a56162b72b3b7f0fbbbbf422b15ba06",
+      "last_image_commit_date": "2026-12-18T10:09:51Z",
+      "sha256": "22a0f5410a4163cbec42bf099a519d849fd5248c53eb5dddce9710b6d41e425b"
+    },
+    {
+      "story": "US-045",
+      "path": "Docs/evidence/US-045/partner-opinions.png",
+      "caption": "Avis contradictoires attribues aux partenaires",
+      "context": "Interface React, donnees et reponses API synthetiques ; ne prouve pas un echange reel MISP/Besu.",
+      "source": "Docs/evidence/US-045/README.md",
+      "last_image_commit": "c0fe05cfbdbef8dbabddf050d0df227137f98819",
+      "last_image_commit_date": "2026-12-18T11:19:33Z",
+      "sha256": "b71d57f06d3190713cdca0a02b1d854b0905ed9aa0c0f6424f6e11a614ba271c"
+    },
+    {
+      "story": "US-046",
+      "path": "Docs/evidence/US-046/operations-desktop.png",
+      "caption": "Diagnostics et traces sur ordinateur",
+      "context": "Interface React, donnees et reponses API synthetiques ; ne prouve pas un echange reel MISP/Besu.",
+      "source": "Docs/evidence/US-046/README.md",
+      "last_image_commit": "9ba8f7a29cda1606d653fd866e296de585e5d930",
+      "last_image_commit_date": "2026-12-16T13:34:32Z",
+      "sha256": "a595606ae9924c4dfb88840a0f28d966c2a4a0253cedcefc1985e967c186a1ed"
+    },
+    {
+      "story": "US-046",
+      "path": "Docs/evidence/US-046/operations-mobile.png",
+      "caption": "Diagnostics et traces sur mobile",
+      "context": "Interface React, donnees et reponses API synthetiques ; ne prouve pas un echange reel MISP/Besu.",
+      "source": "Docs/evidence/US-046/README.md",
+      "last_image_commit": "9ba8f7a29cda1606d653fd866e296de585e5d930",
+      "last_image_commit_date": "2026-12-16T13:34:32Z",
+      "sha256": "47e4253fa04acff3f0735a5defdb260a00b83e9cc9439a242614add7f345675a"
+    },
+    {
+      "story": "US-056",
+      "path": "Docs/user-guide/images/adhesions.png",
+      "caption": "File des adhesions du guide",
+      "context": "Interface React, donnees et reponses API synthetiques ; ne prouve pas un echange reel MISP/Besu.",
+      "source": "Docs/evidence/US-056/README.md",
+      "last_image_commit": "8f4df39e481ac4bd26ffd40bbfdfab5ab73a580d",
+      "last_image_commit_date": "2026-12-18T11:50:03Z",
+      "sha256": "8cf175d2d0fe59af2a644e0db7253ef6713b58f4561ea4e6f3ea66173d276d37"
+    },
+    {
+      "story": "US-056",
+      "path": "Docs/user-guide/images/chronologie.png",
+      "caption": "Version confirmee dans la chronologie du guide",
+      "context": "Interface React, donnees et reponses API synthetiques ; ne prouve pas un echange reel MISP/Besu.",
+      "source": "Docs/evidence/US-056/README.md",
+      "last_image_commit": "8f4df39e481ac4bd26ffd40bbfdfab5ab73a580d",
+      "last_image_commit_date": "2026-12-18T11:50:03Z",
+      "sha256": "b1291a69fffeacfb89b39b02568bbabe4730db575fd698400715e41d11ea473d"
+    },
+    {
+      "story": "US-056",
+      "path": "Docs/user-guide/images/collaborateurs.png",
+      "caption": "Roles des collaborateurs du guide",
+      "context": "Interface React, donnees et reponses API synthetiques ; ne prouve pas un echange reel MISP/Besu.",
+      "source": "Docs/evidence/US-056/README.md",
+      "last_image_commit": "8f4df39e481ac4bd26ffd40bbfdfab5ab73a580d",
+      "last_image_commit_date": "2026-12-18T11:50:03Z",
+      "sha256": "e7641efd36d9075f13f5d7c1f51bf047e8dc3772966a07c8b4b49baa169ad75b"
+    },
+    {
+      "story": "US-056",
+      "path": "Docs/user-guide/images/import.png",
+      "caption": "Reception verifiee et import du guide",
+      "context": "Interface React, donnees et reponses API synthetiques ; ne prouve pas un echange reel MISP/Besu.",
+      "source": "Docs/evidence/US-056/README.md",
+      "last_image_commit": "8f4df39e481ac4bd26ffd40bbfdfab5ab73a580d",
+      "last_image_commit_date": "2026-12-18T11:50:03Z",
+      "sha256": "edf4340daa81a13ce06ae6735488c383e7a52a50c5b4fd86164d3e56afb8c3d3"
+    },
+    {
+      "story": "US-056",
+      "path": "Docs/user-guide/images/preparation.png",
+      "caption": "Selection du contenu et du destinataire du guide",
+      "context": "Interface React, donnees et reponses API synthetiques ; ne prouve pas un echange reel MISP/Besu.",
+      "source": "Docs/evidence/US-056/README.md",
+      "last_image_commit": "8f4df39e481ac4bd26ffd40bbfdfab5ab73a580d",
+      "last_image_commit_date": "2026-12-18T11:50:03Z",
+      "sha256": "72a7c6d07d62dbb0fdfd20bb2493b8d121b67135f40880d858f0382123bd515c"
+    },
+    {
+      "story": "US-056",
+      "path": "Docs/user-guide/images/publication.png",
+      "caption": "Apercu fige et publication disponible du guide",
+      "context": "Interface React, donnees et reponses API synthetiques ; ne prouve pas un echange reel MISP/Besu.",
+      "source": "Docs/evidence/US-056/README.md",
+      "last_image_commit": "8f4df39e481ac4bd26ffd40bbfdfab5ab73a580d",
+      "last_image_commit_date": "2026-12-18T11:50:03Z",
+      "sha256": "51c1f45819db0447adc400bff29b2e377975aa74fda51312c9548ce1dc96bf6d"
+    },
+    {
+      "story": "US-056",
+      "path": "Docs/user-guide/images/refus.png",
+      "caption": "Paquet refuse pour empreinte differente du guide",
+      "context": "Interface React, donnees et reponses API synthetiques ; ne prouve pas un echange reel MISP/Besu.",
+      "source": "Docs/evidence/US-056/README.md",
+      "last_image_commit": "8f4df39e481ac4bd26ffd40bbfdfab5ab73a580d",
+      "last_image_commit_date": "2026-12-18T11:50:03Z",
+      "sha256": "b5704e176d21a9427834bfb5aabe2649a062e6ac2fefd59f74d09e63d8f1ceac"
+    },
+    {
+      "story": "US-059",
+      "path": "Docs/evidence/US-059/audit-admin.png",
+      "caption": "Audit utilisateur consulte par un administrateur",
+      "context": "Interface React, donnees et reponses API synthetiques ; ne prouve pas un echange reel MISP/Besu.",
+      "source": "Docs/evidence/US-059/README.md",
+      "last_image_commit": "ff2711cfaf3a6ab213cd3ebfad8bbdef91972a90",
+      "last_image_commit_date": "2026-12-14T12:42:13Z",
+      "sha256": "394546b70dd037983ce0b1972a959c4214188c29636fbb5ec07cbe66033ceb3e"
+    }
+  ]
+}
