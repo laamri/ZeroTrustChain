@@ -1,5 +1,11 @@
 # Suivi du backlog ZeroTrustChain
 
+[US-045 / SCRUM-60 — consulter les évaluations et justifications accessibles](https://zerotrustchain.atlassian.net/browse/SCRUM-60) :
+branche `SCRUM-60-us-045-assessment-view`, [PR #63 vers develop](https://github.com/laamri/ZeroTrustChain/pull/63),
+[preuves et limites](../evidence/US-045/README.md), [guide](../partner-assessments.md).
+Livraison pour revue : avis confirmés lus par version, désaccords conservés, contrôle d'accès et d'intégrité
+avant tout affichage de justification ; index et tâche locale présentés séparément.
+
 [US-044 / SCRUM-59 — soumettre une évaluation justifiée](https://zerotrustchain.atlassian.net/browse/SCRUM-59) :
 branche `SCRUM-59-us-044-assessments`, [PR #62 vers develop](https://github.com/laamri/ZeroTrustChain/pull/62),
 [preuves et limites](../evidence/US-044/README.md), [guide](../assessments.md).

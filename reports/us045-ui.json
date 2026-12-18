@@ -1,0 +1,52 @@
+{
+  "story": "US-045",
+  "revision": "1e071afd58c40e23d16bc230f8243b4e1bb11934",
+  "topology": "Compiled React, synthetic API responses, local browser",
+  "passed": true,
+  "checks": [
+    {
+      "scenario": "contradictory-opinions-retain-both-authors-and-version",
+      "passed": true
+    },
+    {
+      "scenario": "local-pending-task-is-separated-from-registry-opinions",
+      "passed": true
+    },
+    {
+      "scenario": "lagging-index-is-explicit-while-registry-opinions-remain-visible",
+      "passed": true
+    },
+    {
+      "scenario": "no-automatic-truth-label",
+      "passed": true
+    },
+    {
+      "scenario": "restricted-audience-has-no-open-action",
+      "passed": true
+    },
+    {
+      "scenario": "producer-confidence-integrity-and-partner-opinions-are-distinct",
+      "passed": true
+    },
+    {
+      "scenario": "verified-detail-renders-as-text",
+      "passed": true
+    },
+    {
+      "scenario": "mismatched-hash-clears-previous-plaintext",
+      "passed": true
+    },
+    {
+      "scenario": "authorization-error-never-renders-private-detail",
+      "passed": true
+    },
+    {
+      "scenario": "late-detail-from-old-version-is-not-displayed",
+      "passed": true
+    },
+    {
+      "scenario": "no-browser-errors",
+      "passed": true
+    }
+  ]
+}
