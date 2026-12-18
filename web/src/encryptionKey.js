@@ -14,7 +14,7 @@ export function groupFingerprint(value) {
 
 export function keyStateLabel(state) {
   if (!state) return '';
-  return state.published ? 'Publiée dans l’annuaire du coordinateur' : 'Non publiée : les producteurs ne peuvent pas encore vous adresser de paquet';
+  return state.published ? 'Publiée dans l’annuaire du coordinateur' : 'Non publiée localement : les nouveaux partages utilisent encore la clé courante de l’annuaire, si elle existe.';
 }
 
 // Une clé locale déjà déclarée est immuable. Une rotation provisionne un nouveau kid (US-036).
