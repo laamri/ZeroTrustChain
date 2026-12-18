@@ -34,11 +34,15 @@ jobs:
       - run: node contracts/scripts/run.mjs build --force
       - name: Exercise real registry and blockchain HTTP service
         run: python scripts/e2e_assessments.py
+      - name: Consult conflicting opinions and verify protected details (US-045)
+        run: python scripts/e2e_assessments.py --partner-view
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: zerotrustchain-assessments
-          path: reports/us044-assessments.json
+          path: |
+            reports/us044-assessments.json
+            reports/us045-assessment-view.json
           if-no-files-found: warn
           retention-days: 14
 
