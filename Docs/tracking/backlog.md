@@ -111,3 +111,8 @@ Un statut Jira « Done », du code présent ou un test réussi ne suffit pas à 
 4. Après chaque travail sur une story, mettre à jour ce tableau et relever les écarts entre Jira et le dépôt. Ne conclure « complétée et vérifiée » que si tous les critères applicables disposent de preuves suffisantes.
 
 Ce fichier est un suivi manuel versionné. Aucun webhook, synchronisation automatique ni surveillance en arrière-plan n'est configuré.
+
+Lot US-053 / US-054 / US-057 : [PR #68](https://github.com/laamri/ZeroTrustChain/pull/68).
+Recette QBFT réelle locale réussie, pilote de comparaison et rapport candidat, rejeu composé et preuves dans les dossiers correspondants.
+Limites ouvertes : topologie multi-hôtes, mesures MISP réelles, relecture et accords des cinq membres.
+Rotation US-036 et corrections SCRUM-75/77/74 proposées séparément dans [PR #67](https://github.com/laamri/ZeroTrustChain/pull/67).

@@ -1,0 +1,12 @@
+{
+  "story": "US-054",
+  "real_lab_benchmark_executed": false,
+  "volumes_not_executed": [
+    10,
+    100,
+    1000
+  ],
+  "reason": "MISP B and HTTPS/API credentials not supplied",
+  "unit_tests_passed": 2,
+  "unit_HTTP_transport": "simulated; timings are not performance evidence"
+}

@@ -8,6 +8,8 @@ Partage de renseignements sur les menaces entre organisations : MISP pour les re
 
 Suivi des user stories, statuts Jira relevés et preuves de vérification : [backlog et suivi des changements](Docs/tracking/backlog.md).
 
+État de clôture : [audit des 63 US, livraisons récentes et validations restantes](Docs/tracking/project-audit-2026-12-18.md).
+
 Pour préparer le rapport : [catalogue des captures par user story](Docs/evidence/README.md), avec légendes, provenance et limites des tests.
 
 Utiliser la plateforme : [guide illustré des utilisateurs et administrateurs (US-056)](Docs/user-guide/README.md), [atelier synthétique A → B](Docs/user-guide/workshop.md).
@@ -17,6 +19,8 @@ Diagnostic des dépendances, tâches et traces de publication/import : [guide op
 Recette protégée : [HTTPS, autorité locale, renouvellement et réseaux privés (US-048)](infra/recipe/README.md).
 
 Vérification des refus : [recette de sécurité HTTPS des API (US-051)](Docs/security-acceptance.md).
+
+Qualification et livraison candidate : [rapport de réalisation](Docs/final-report.md), [recette de résilience](Docs/resilience.md), [protocole et pilote benchmark](Docs/benchmark.md).
 
 Pour reprendre le travail après la fusion du registre : [passation US-006 et US-007](Docs/tracking/team-handoff-us006-us007.md). Le [guide des registres](contracts/README.md) décrit l'installation, la compilation, les tests et la démonstration locale.
 

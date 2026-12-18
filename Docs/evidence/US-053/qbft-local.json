@@ -1,0 +1,112 @@
+{
+  "story": "US-053",
+  "revision": "44f81acda15d42aea6aef31b334990588a32432d",
+  "topology": "Four real Besu 26.10.2 QBFT containers on ONE Docker host; no administrative independence",
+  "multi_host": false,
+  "passed": true,
+  "observations": [
+    {
+      "action": "four validators connected; same genesis and progressing blocks",
+      "elapsed_s": 95.912,
+      "at": "2026-12-18T15:51:54.674580+00:00"
+    },
+    {
+      "action": "one validator stopped; remaining three progress",
+      "elapsed_s": 103.691,
+      "at": "2026-12-18T15:52:02.453626+00:00",
+      "block_before": 34,
+      "block_after": 35
+    },
+    {
+      "action": "four validators rejoined; common recent block verified",
+      "elapsed_s": 127.188,
+      "at": "2026-12-18T15:52:25.950681+00:00"
+    }
+  ],
+  "cleanup": "removed own containers/networks/volumes",
+  "baseline": {
+    "chain_id": 20261,
+    "expected_validators": [
+      "0x0a2ac1b84980976d24fa98be6d3022feaee60e27",
+      "0x4d50a774185eb0d88a4eba3e8c704528c6ba0c0a",
+      "0x9cb28c8ce82f284863d50cc9b948cedeb0a98412",
+      "0xdf0de74b18676d1430483129257326c091dd1f86"
+    ],
+    "nodes": {
+      "node-a": {
+        "chain_id": 20261,
+        "peers": 3,
+        "genesis": "0x93d5e90af580157003d8f89121c5409689c03839823af90212d1b8ee7913d19d",
+        "block": 33
+      },
+      "node-b": {
+        "chain_id": 20261,
+        "peers": 3,
+        "genesis": "0x93d5e90af580157003d8f89121c5409689c03839823af90212d1b8ee7913d19d",
+        "block": 33
+      },
+      "node-c": {
+        "chain_id": 20261,
+        "peers": 3,
+        "genesis": "0x93d5e90af580157003d8f89121c5409689c03839823af90212d1b8ee7913d19d",
+        "block": 33
+      },
+      "node-d": {
+        "chain_id": 20261,
+        "peers": 3,
+        "genesis": "0x93d5e90af580157003d8f89121c5409689c03839823af90212d1b8ee7913d19d",
+        "block": 33
+      }
+    },
+    "validators": [
+      "0x0a2ac1b84980976d24fa98be6d3022feaee60e27",
+      "0x4d50a774185eb0d88a4eba3e8c704528c6ba0c0a",
+      "0x9cb28c8ce82f284863d50cc9b948cedeb0a98412",
+      "0xdf0de74b18676d1430483129257326c091dd1f86"
+    ]
+  },
+  "recovered": {
+    "chain_id": 20261,
+    "expected_validators": [
+      "0x0a2ac1b84980976d24fa98be6d3022feaee60e27",
+      "0x4d50a774185eb0d88a4eba3e8c704528c6ba0c0a",
+      "0x9cb28c8ce82f284863d50cc9b948cedeb0a98412",
+      "0xdf0de74b18676d1430483129257326c091dd1f86"
+    ],
+    "nodes": {
+      "node-a": {
+        "chain_id": 20261,
+        "peers": 3,
+        "genesis": "0x93d5e90af580157003d8f89121c5409689c03839823af90212d1b8ee7913d19d",
+        "block": 44
+      },
+      "node-b": {
+        "chain_id": 20261,
+        "peers": 3,
+        "genesis": "0x93d5e90af580157003d8f89121c5409689c03839823af90212d1b8ee7913d19d",
+        "block": 44
+      },
+      "node-c": {
+        "chain_id": 20261,
+        "peers": 3,
+        "genesis": "0x93d5e90af580157003d8f89121c5409689c03839823af90212d1b8ee7913d19d",
+        "block": 44
+      },
+      "node-d": {
+        "chain_id": 20261,
+        "peers": 3,
+        "genesis": "0x93d5e90af580157003d8f89121c5409689c03839823af90212d1b8ee7913d19d",
+        "block": 44
+      }
+    },
+    "validators": [
+      "0x0a2ac1b84980976d24fa98be6d3022feaee60e27",
+      "0x4d50a774185eb0d88a4eba3e8c704528c6ba0c0a",
+      "0x9cb28c8ce82f284863d50cc9b948cedeb0a98412",
+      "0xdf0de74b18676d1430483129257326c091dd1f86"
+    ]
+  },
+  "recipe_sha256": "5764fbaca3b1a1390a7ce5311f6c020efd8b246caaa766ea7177192377d5bb3b",
+  "recipe_commit": "c7046350a2344d6964a82900d6ed4f948156208d",
+  "revision_note": "First local trial ran from baseline 44f81ac plus this new recipe before its initial commit; the recipe hash matches the committed file."
+}

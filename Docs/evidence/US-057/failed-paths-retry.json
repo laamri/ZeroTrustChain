@@ -1,0 +1,26 @@
+{
+  "story": "US-057",
+  "revision": "09508ff22fceba8e52b4672c7291c565cf8bd53e",
+  "scope": "Composed services and separate synthetic scenarios; no distributed TLS/MISP demo claimed",
+  "steps": [
+    {
+      "label": "A publishes / B verifies and imports / C refused",
+      "returncode": 0,
+      "elapsed_s": 5.811,
+      "counts": []
+    },
+    {
+      "label": "Tampered content, corrections, reception restart, partner assessments",
+      "returncode": 2,
+      "elapsed_s": 1.512,
+      "counts": [
+        "6 errors",
+        "6 errors"
+      ]
+    }
+  ],
+  "five_member_approval": "pending",
+  "independent_replay": "pending",
+  "passed": false,
+  "first_share_source_sha256": "425b7e12bf1521429b5962121e1047ee594de6feba4fbae318fc0da4b8de78aa"
+}
