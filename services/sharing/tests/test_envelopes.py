@@ -260,6 +260,34 @@ def test_ancienne_enveloppe_reste_lisible_apres_renouvellement(sealed, verified,
     assert rings["B"].unwrap(env) == sealed.key
 
 
+def test_rotation_versioned_directory_selects_new_key_without_rewriting_old_envelope(tmp_path, sealed, verified, rings, keys):
+    # Exercise the real append-only directory persistence and existing wrapping code together.
+    # Minimal sharing-only images omit the admin package; the repository CI runs
+    # this integration explicitly with both services present.
+    DirectoryStore = pytest.importorskip('services.admin.app.directory.store').DirectoryStore
+    directory = DirectoryStore(tmp_path / 'rotation.sqlite3')
+    def record(kid, name, stamp):
+        public = keys[name].public_key()
+        return {'org_id': ORG_B, 'kid': kid, 'alg': 'RSA-OAEP-256', 'modulus_bits': 3072,
+                'public_key_pem': public.public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo).decode(),
+                'fingerprint_sha256': fingerprint(public), 'not_before': stamp,
+                'publisher_account': '0x'+'b'*40}
+    old = record('org-b-enc-2025','B-old','2025-01-01T00:00:00Z')
+    new = record('org-b-enc-2026','B','2026-06-01T00:00:00Z')
+    def selected():
+        return verify_entry({'org_id':ORG_B,'display_name':'B','status':'active',
+                             'encryption_keys':[directory.current(ORG_B)]}, ORG_B, NOW)
+    directory.declare(ORG_B, '/keys', 'first', 'first-hash', lambda: old)
+    old_env = by_org(wrap(sealed, verified, keys_for={ORG_B:selected()}))[ORG_B]
+    directory.declare(ORG_B, '/keys', 'rotate', 'rotation-hash', lambda: new, old['kid'])
+    new_env = by_org(wrap(sealed, verified, keys_for={ORG_B:selected()}))[ORG_B]
+    assert (old_env.kid,new_env.kid) == (old['kid'],new['kid'])
+    assert directory.read(ORG_B,old['kid']) == old
+    assert rings['B'].unwrap(old_env) == rings['B'].unwrap(new_env) == sealed.key
+    with pytest.raises(EnvelopeError):
+        KeyRing(ORG_B, {new['kid']:keys['B']}).unwrap(old_env)
+
+
 def test_trousseau_charge_depuis_un_dossier(tmp_path, keys):
     for kid, name in (("org-b-enc-2025", "B-old"), ("org-b-enc-2026", "B")):
         (tmp_path / f"{kid}.pem").write_bytes(keys[name].private_bytes(

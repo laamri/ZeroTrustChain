@@ -123,9 +123,12 @@ class NonceStore:
         self.retention_s = retention_s
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
-        with self._db() as db:
+        db = self._db()
+        try:
             db.execute("CREATE TABLE IF NOT EXISTS exchange_nonces (org_id TEXT NOT NULL, nonce TEXT NOT NULL, "
                        "expires REAL NOT NULL, PRIMARY KEY (org_id, nonce))")
+        finally:
+            db.close()
 
     def _db(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=10, isolation_level=None)

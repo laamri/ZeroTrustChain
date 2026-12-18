@@ -129,14 +129,14 @@ class DirectoryService:
 
         def build_entry():
             pem, fingerprint = public_rsa(data["public_key_pem"])
-            if fingerprint != data["fingerprint_sha256"] or fingerprint != public_rsa(approved.candidate_pem)[1]:
+            if fingerprint != data["fingerprint_sha256"] or (data.get('previous_kid') is None and fingerprint != public_rsa(approved.candidate_pem)[1]):
                 raise ProblemError("VALIDATION_FAILED", "Public key does not match the approved declaration.")
             return dict(org_id=org_id, publisher_account=approved.publisher_account.lower(), kid=data["kid"],
                 alg="RSA-OAEP-256", modulus_bits=3072, public_key_pem=pem, fingerprint_sha256=fingerprint,
                 not_before=self.clock().replace(microsecond=0).isoformat().replace("+00:00", "Z"))
 
         entry, replay = self.store.declare(approved.org_id, target, data["operation_id"],
-                                          hashlib.sha256(body).hexdigest(), build_entry)
+                                          hashlib.sha256(body).hexdigest(), build_entry, data.get('previous_kid'))
         # Even idempotent responses must remain bound to the currently verified account.
         if entry["publisher_account"].lower() != approved.publisher_account.lower():
             raise ProblemError("ACCESS_DENIED")

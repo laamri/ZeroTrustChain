@@ -1,0 +1,18 @@
+# Renouveler une clé de chiffrement — US-036
+
+La rotation ajoute une version publique et conserve les lectures immuables par `kid`. Elle ne change ni le compte de publication ni les paquets déjà chiffrés. Seul l'administrateur de l'organisation, via sa passerelle et une demande d'échange signée, peut la déclencher. Le coordinateur ne reçoit jamais de clé privée.
+
+1. Sauvegarder le trousseau privé de B avec la [procédure chiffrée](backup-restore.md), sous contrôle d'accès local. Conserver chaque ancienne clé sous son ancien `kid` dans le répertoire du trousseau de réception ; ne pas renommer l'ancienne clé en nouvelle version.
+2. Générer localement une nouvelle paire RSA 3072 et un **nouveau kid**. Provisionner la clé privée dans le trousseau local protégé et les références publiques/manifestes du service Sharing. Conserver les références du compte de transaction et de la clé de signature des requêtes. Ne pas réinitialiser toutes les identités de l'organisation pour renouveler sa seule clé de chiffrement.
+3. Redémarrer le service avec ce provisionnement. Dans **Annuaire et clés**, vérifier le nouveau kid et son empreinte publique, puis indiquer le **kid courant** dans « Clé précédente ». Confirmer la rétention des anciennes clés et choisir **Publier cette clé dans l’annuaire**. Pour une première déclaration, laisser « Clé précédente » vide : la clé doit toujours correspondre à celle approuvée à l'admission.
+4. Une rotation doit avoir une date d'activation postérieure à la précédente, à la seconde près. En cas de rotation dans la même seconde, attendre puis réessayer. Un kid déjà utilisé, un mauvais kid précédent, la même clé renommée ou une organisation non active sont refusés. Une demande concurrente périmée doit relire le kid courant avant toute nouvelle décision.
+5. Vérifier dans l'annuaire que la nouvelle version est courante. Les producteurs utilisent cette version pour leurs **nouveaux** brouillons/enveloppes. Les instantanés déjà préparés et les enveloppes anciennes restent liés à leur kid initial. Un nouveau brouillon permet de sélectionner la nouvelle clé ; une rotation ne réécrit pas les instantanés historiques.
+6. Tester un ancien paquet avec l'ancienne clé conservée, puis un nouveau paquet avec la nouvelle clé. La perte d'une ancienne clé peut rendre ses enveloppes illisibles : la rotation ne les récupère pas magiquement. La révocation des copies déjà déchiffrées n'est pas réalisable par ce mécanisme.
+
+API : la déclaration existante accepte `previous_kid` pour demander explicitement une rotation. Le corps reste lié à l'organisation authentifiée, à la signature et à l'idempotence. Les POST de Sharing `/api/v1/sharing/encryption-key` et `/api/v1/sharing/directory/encryption-key` transmettent cette référence ; la clé publique vient du provisionnement local, jamais d'une clé privée fournie par le navigateur.
+
+La migration SQLite copie les anciennes déclarations et opérations dans un historique append-only. Les anciennes réponses idempotentes continuent de retourner leur version initiale après une rotation et après redémarrage. Sauvegarder la base avant la première montée de version ; revenir à un ancien binaire après rotation ne permet pas de comprendre le nouvel historique. Aucun effacement de l'ancienne table n'est effectué.
+
+![Confirmation de rotation, interface réelle et réponses API synthétiques](evidence/US-036/rotation-confirmation.png)
+
+Recette automatisée : `python scripts/admin_service.py test`, tests `services/sharing/tests/test_envelopes.py`, puis `node scripts/e2e_key_rotation_ui.mjs` après compilation du frontend avec Playwright et le navigateur configurés. Cette capture ne prouve pas un échange sur deux hôtes réels.

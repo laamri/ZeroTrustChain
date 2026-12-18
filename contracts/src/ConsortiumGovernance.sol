@@ -38,6 +38,7 @@ contract ConsortiumGovernance {
     uint256 public constant MAX_MEMBERS = 16;
 
     IOrganizationRegistry public registry;
+    address public immutable registryInitializer;
     uint16 public immutable threshold;
     uint64 public immutable proposalLifetimeBlocks;
     uint256 public proposalCount;
@@ -66,6 +67,7 @@ contract ConsortiumGovernance {
     error RegistryAlreadyBound(address registry);
     error RegistryNotGoverned(address registry);
     error RegistryNotBound();
+    error NotRegistryInitializer(address caller);
     error InvalidAction();
     error InvalidProposalTarget();
     error ProposalNotFound(uint256 proposalId);
@@ -79,6 +81,7 @@ contract ConsortiumGovernance {
     }
 
     constructor(address[] memory members_, uint16 threshold_, uint64 lifetimeBlocks) {
+        registryInitializer = msg.sender;
         if (members_.length == 0 || members_.length > MAX_MEMBERS || threshold_ == 0 || threshold_ > members_.length) {
             revert InvalidThreshold(threshold_, members_.length);
         }
@@ -95,10 +98,10 @@ contract ConsortiumGovernance {
         emit GovernanceConfigured(members_, threshold_, lifetimeBlocks);
     }
 
-    /// @notice One-time binding. Safe for anyone to call: only a registry that already names this
-    ///         contract as its immutable governance is accepted.
+    /// @notice One-time binding by the deployment principal to its intended registry.
     function bindRegistry(IOrganizationRegistry registry_) external {
         if (address(registry) != address(0)) revert RegistryAlreadyBound(address(registry));
+        if (msg.sender != registryInitializer) revert NotRegistryInitializer(msg.sender);
         if (address(registry_).code.length == 0 || registry_.governance() != address(this)) {
             revert RegistryNotGoverned(address(registry_));
         }

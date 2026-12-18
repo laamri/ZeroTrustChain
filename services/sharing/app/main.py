@@ -357,20 +357,27 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         return result
 
     @app.post(KEY_PATH, status_code=201)
-    def declare_encryption_key(response: Response,
+    def declare_encryption_key(response: Response, command: dict | None = Body(default=None),
                                idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
                                delegation: str | None = Header(default=None, alias=DELEGATION_HEADER),
                                principal: Principal = Depends(current_principal)) -> dict:
         own_org(principal)
+        if command is not None and (set(command) != {'previous_kid'} or not isinstance(command['previous_kid'],str)
+                                    or not re.fullmatch('[a-z0-9-]{3,64}',command['previous_kid'])):
+            raise ProblemError('VALIDATION_FAILED')
+        previous_kid = command['previous_kid'] if command else None
         if not idempotency_key or not UUID4.fullmatch(idempotency_key):
             raise ProblemError("VALIDATION_FAILED", "En-tête Idempotency-Key absent ou invalide (UUID v4).")
         if not delegation:
             raise ProblemError("INTERNAL", "Jeton de délégation de la passerelle absent.")
         try:
             if isinstance(app.state.directory, DirectoryClient):
-                entry, replayed = app.state.directory.publish(principal, f"Bearer {delegation}", idempotency_key)
+                entry, replayed = app.state.directory.publish(principal, f"Bearer {delegation}", idempotency_key, previous_kid)
             else:
-                entry, replayed = app.state.directory.declare(idempotency_key, delegation)
+                if previous_kid is None:
+                    entry, replayed = app.state.directory.declare(idempotency_key, delegation)
+                else:
+                    entry, replayed = app.state.directory.declare(idempotency_key, delegation, previous_kid)
         except DirectoryUnavailable as exc:
             raise unavailable(exc) from None
         except DirectoryRefused as exc:

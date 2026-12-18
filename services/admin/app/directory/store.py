@@ -50,6 +50,16 @@ class DirectoryStore:
             """)
         if os.name == "posix":
             path.chmod(0o600)
+        # Append-only version history. Legacy declarations remain immutable and are
+        # imported once, along with the exact key returned by old idempotent operations.
+        with self.connection(transaction=True) as db:
+            db.execute("CREATE TABLE IF NOT EXISTS directory_key_versions (org_id TEXT NOT NULL, kid TEXT NOT NULL, entry_json TEXT NOT NULL, PRIMARY KEY(org_id,kid))")
+            db.execute("INSERT OR IGNORE INTO directory_key_versions SELECT org_id,kid,entry_json FROM directory_keys")
+            db.execute("CREATE TABLE IF NOT EXISTS directory_key_operations_v2 (caller TEXT NOT NULL, method TEXT NOT NULL, target TEXT NOT NULL, operation_id TEXT NOT NULL, body_hash TEXT NOT NULL, org_id TEXT NOT NULL, kid TEXT NOT NULL, PRIMARY KEY(caller,method,target,operation_id))")
+            db.execute("INSERT OR IGNORE INTO directory_key_operations_v2 SELECT o.*,k.kid FROM directory_operations o JOIN directory_keys k ON k.org_id=o.org_id")
+            for table in ('directory_key_versions', 'directory_key_operations_v2'):
+                for action in ('UPDATE', 'DELETE'):
+                    db.execute(f"CREATE TRIGGER IF NOT EXISTS immutable_{table}_{action} BEFORE {action} ON {table} BEGIN SELECT RAISE(ABORT, 'immutable key history'); END")
 
     @contextmanager
     def connection(self, *, transaction=False):
@@ -86,36 +96,46 @@ class DirectoryStore:
                 raise ProblemError("REPLAY_DETECTED")
             db.execute("INSERT INTO directory_nonces VALUES(?,?,?)", (org_id, nonce, now + 600))
 
-    def declare(self, caller, target, operation_id, body_hash, build_entry):
+    def declare(self, caller, target, operation_id, body_hash, build_entry, previous_kid=None):
         """External identity checks happen before this transaction, including retries."""
         scope = (caller, "POST", target, operation_id)
         with self.connection(transaction=True) as db:
-            old = db.execute("SELECT * FROM directory_operations WHERE caller=? AND method=? AND target=? AND operation_id=?",
+            old = db.execute("SELECT * FROM directory_key_operations_v2 WHERE caller=? AND method=? AND target=? AND operation_id=?",
                              scope).fetchone()
             if old:
                 if old["body_hash"] != body_hash:
                     raise ProblemError("IDEMPOTENCY_CONFLICT")
-                row = db.execute("SELECT entry_json FROM directory_keys WHERE org_id=?", (old["org_id"],)).fetchone()
+                row = db.execute("SELECT entry_json FROM directory_key_versions WHERE org_id=? AND kid=?", (old["org_id"],old["kid"])).fetchone()
                 if row is None:
                     raise ProblemError("INTERNAL", "Directory storage inconsistent.")
                 return json.loads(row["entry_json"]), True
-            if db.execute("SELECT 1 FROM directory_keys WHERE org_id=?", (caller,)).fetchone():
+            current = db.execute("SELECT entry_json FROM directory_key_versions WHERE org_id=? ORDER BY rowid DESC LIMIT 1", (caller,)).fetchone()
+            if (current is None and previous_kid is not None) or (current is not None and json.loads(current[0])["kid"] != previous_kid):
                 raise ProblemError("CONFLICT")
             entry = build_entry()
-            db.execute("INSERT INTO directory_keys VALUES(?,?,?)",
+            if db.execute("SELECT 1 FROM directory_key_versions WHERE org_id=? AND kid=?", (caller,entry['kid'])).fetchone():
+                raise ProblemError("CONFLICT", "Key version already exists.")
+            if current is not None:
+                prior = json.loads(current[0])
+                if entry['not_before'] <= prior['not_before'] or entry['fingerprint_sha256'] == prior['fingerprint_sha256']:
+                    raise ProblemError("CONFLICT", "Use a new key and retry after the previous activation timestamp.")
+            db.execute("INSERT INTO directory_key_versions VALUES(?,?,?)",
                        (caller, entry["kid"], json.dumps(entry, separators=(",", ":"))))
-            db.execute("INSERT INTO directory_operations VALUES(?,?,?,?,?,?)", (*scope, body_hash, caller))
+            if current is None:
+                db.execute("INSERT INTO directory_keys VALUES(?,?,?)", (caller,entry['kid'],json.dumps(entry,separators=(',',':'))))
+                db.execute("INSERT INTO directory_operations VALUES(?,?,?,?,?,?)", (*scope,body_hash,caller))
+            db.execute("INSERT INTO directory_key_operations_v2 VALUES(?,?,?,?,?,?,?)", (*scope, body_hash, caller,entry['kid']))
             return entry, False
 
     def read(self, org_id, kid):
         with self.connection() as db:
-            row = db.execute("SELECT entry_json FROM directory_keys WHERE org_id=? AND kid=?", (org_id, kid)).fetchone()
+            row = db.execute("SELECT entry_json FROM directory_key_versions WHERE org_id=? AND kid=?", (org_id, kid)).fetchone()
             return json.loads(row["entry_json"]) if row else None
 
     def org_ids(self):
         """Organisations ayant publié une clé (listDirectory, US-020), dans un ordre stable."""
         with self.connection() as db:
-            return [row["org_id"] for row in db.execute("SELECT org_id FROM directory_keys ORDER BY org_id")]
+            return [row["org_id"] for row in db.execute("SELECT DISTINCT org_id FROM directory_key_versions ORDER BY org_id")]
 
     def gateway_enrollment(self, org_id):
         with self.connection() as db:
@@ -141,5 +161,5 @@ class DirectoryStore:
     def current(self, org_id):
         """Clé de chiffrement déclarée par l'organisation (une seule par organisation, immuable)."""
         with self.connection() as db:
-            row = db.execute("SELECT entry_json FROM directory_keys WHERE org_id=?", (org_id,)).fetchone()
+            row = db.execute("SELECT entry_json FROM directory_key_versions WHERE org_id=? ORDER BY rowid DESC LIMIT 1", (org_id,)).fetchone()
             return json.loads(row["entry_json"]) if row else None

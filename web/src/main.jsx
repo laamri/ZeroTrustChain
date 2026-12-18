@@ -1534,6 +1534,8 @@ function Collaborators({ session }) {
 // La clé publique vient du service sharing (provisionnée localement) ; le navigateur ne fournit ni ne voit
 // aucune clé privée. La publication est signée par le service et vérifiée par le coordinateur.
 function EncryptionKeyPanel({ onPublished }) {
+  const [previousKid, setPreviousKid] = useState('');
+  const [retainOldKeys, setRetainOldKeys] = useState(false);
   const [state, setState] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -1551,7 +1553,8 @@ function EncryptionKeyPanel({ onPublished }) {
     setError(null);
     setBusy(true);
     try {
-      const res = await api(KEY_PATH, { method: 'POST', headers: { 'Idempotency-Key': newIdempotencyKey() } });
+      const res = await api(KEY_PATH, { method: 'POST', headers: { 'Idempotency-Key': newIdempotencyKey(), 'Content-Type': 'application/json' },
+        ...(previousKid.trim() ? { body: JSON.stringify({previous_kid: previousKid.trim()}) } : {}) });
       if (res.status === 201) onPublished?.();
       else setError(describeKeyProblem(res.status, await problemOf(res)));
     } catch {
@@ -1579,13 +1582,17 @@ function EncryptionKeyPanel({ onPublished }) {
           </dl>
           <div className="toolbar">
             {canPublish(state) && (
-              <button type="button" disabled={busy} onClick={publish}>Publier cette clé dans l’annuaire</button>
+              <button type="button" disabled={busy || (Boolean(previousKid.trim()) && !retainOldKeys)} onClick={publish}>Publier cette clé dans l’annuaire</button>
             )}
             <button type="button" className="secondary" onClick={() => setShowPem((v) => !v)}>
               {showPem ? 'Masquer la clé publique' : 'Afficher la clé publique'}
             </button>
           </div>
-          {canPublish(state) && <p className="note small">Vérifiez d’abord que l’empreinte est celle approuvée lors de l’admission. Une clé publiée ne peut plus être remplacée ici.</p>}
+          {canPublish(state) && <>
+            <label>Clé précédente (kid, seulement pour une rotation)<input value={previousKid} maxLength={64} onChange={e => {setPreviousKid(e.target.value); setRetainOldKeys(false);}} /></label>
+            {previousKid.trim() && <label><input type="checkbox" checked={retainOldKeys} onChange={e => setRetainOldKeys(e.target.checked)} /> Je conserve les anciennes clés privées protégées pour les enveloppes existantes et je confirme la nouvelle empreinte.</label>}
+            <p className="note small">Première déclaration : empreinte approuvée lors de l’admission. Rotation : provisionner une nouvelle clé et un nouveau kid, puis indiquer le kid courant. Les versions précédentes restent immuables.</p>
+          </>}
           {showPem && <pre className="pem">{state.public_key_pem}</pre>}
         </>
       )}

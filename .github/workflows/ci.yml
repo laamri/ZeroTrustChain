@@ -77,6 +77,10 @@ jobs:
         run: python scripts/e2e_assessments.py
       - name: Consult conflicting opinions and verify protected details (US-045)
         run: python scripts/e2e_assessments.py --partner-view
+      - name: Rotate real directory entries and preserve old envelopes (US-036)
+        env:
+          PYTHONPATH: .:libs/ztc_auth:tools/contracts:services/sharing
+        run: python -m pytest services/sharing/tests/test_envelopes.py -q
       - uses: actions/upload-artifact@v4
         if: always()
         with:

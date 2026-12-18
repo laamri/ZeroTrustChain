@@ -1650,6 +1650,17 @@ paths:
         émis par la passerelle pour l'administrateur connecté. Publication initiale uniquement ; pas de rotation.
       x-roles:
       - org_admin
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [previous_kid]
+              properties:
+                previous_kid:
+                  $ref: ../schemas/common.schema.json#/$defs/Kid
       parameters:
       - name: Idempotency-Key
         in: header
@@ -1750,6 +1761,8 @@ paths:
               additionalProperties: false
               required: [operation_id]
               properties:
+                previous_kid:
+                  $ref: ../schemas/common.schema.json#/$defs/Kid
                 operation_id:
                   type: string
                   format: uuid
