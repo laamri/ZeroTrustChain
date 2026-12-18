@@ -57,6 +57,8 @@ Les statuts des corrections restent en revue jusqu'à validation humaine. Les pr
 
 ## Rejouer et relire
 
+Référence candidate : `qualification-20261218-rc1` (outils de qualification de cette branche, **sans intégration implicite des PR #66/#67**). Depuis un clone propre, récupérer ce tag puis le sélectionner avec `git switch --detach qualification-20261218-rc1`. Cette référence ne remplace pas la future version finale intégrée.
+
 Installer les dépendances Python des services CTI/Sharing, `libs/ztc_auth` et `libs/ztc_chain` avec leurs fichiers de requirements. Depuis la racine de la version candidate :
 
 ```text

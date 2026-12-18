@@ -1,0 +1,126 @@
+{
+  "scenario": "US-033 premier partage A → B, refus C",
+  "mode": "composé en processus",
+  "simule": [
+    "registre Besu",
+    "annuaire du coordinateur",
+    "MISP A et B (PyMISP)"
+  ],
+  "reel": [
+    "applications CTI A/B et sharing A/B/C",
+    "chiffrement, enveloppes, empreintes",
+    "jetons passerelle et appelant",
+    "requêtes d'échange signées"
+  ],
+  "versions": {
+    "commit": "09508ff22fceba8e52b4672c7291c565cf8bd53e",
+    "branch": "SCRUM-63-qualification-and-delivery",
+    "python": "3.14.2"
+  },
+  "generated_at": "2026-12-18T15:57:14Z",
+  "references": {
+    "publication_id": "0x1895af08d80c3b696d498b65ae6c39ee43fd5b173119e448fb398ad7130e021e",
+    "version": 1,
+    "ciphertext_sha256": "0x9306c2d29a81c35ec283f3cd6bd57038f1f29d70e7fcc829588e16e0563143c1",
+    "tx_hash_simule": "0x454b125d583424747581c5b835b8fc2d1491c5271bc92232f39c7f6457e98982",
+    "author_account": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "misp_event_uuid_b": "679e2be1-f3a5-5287-b7bd-d20d4d5f49c3"
+  },
+  "assertions": [
+    {
+      "assertion": "CTI A liste l'événement source",
+      "ok": true
+    },
+    {
+      "assertion": "brouillon créé",
+      "ok": true,
+      "detail": "{\"draft_id\":\"b913dd78-6d3f-4f1e-8e22-79192af517d3\",\"operation_id\":\"426440fe-2fc4-4223-91b9-f5cc6d6ee6e7\",\"state\":\"draft\",\"source_event_uuid\":\"3d6f0c1e-5b2a-4c3d-9e8f-1a2b3c4d5e6f\",\"selected_attribute_"
+    },
+    {
+      "assertion": "publication disponible",
+      "ok": true,
+      "detail": "{\"draft_id\":\"b913dd78-6d3f-4f1e-8e22-79192af517d3\",\"operation_id\":\"426440fe-2fc4-4223-91b9-f5cc6d6ee6e7\",\"state\":\"available\",\"source_event_uuid\":\"3d6f0c1e-5b2a-4c3d-9e8f-1a2b3c4d5e6f\",\"selected_attrib"
+    },
+    {
+      "assertion": "preuve : auteur = A et compte de A",
+      "ok": true
+    },
+    {
+      "assertion": "preuve : empreinte = paquet stocké chez A",
+      "ok": true
+    },
+    {
+      "assertion": "preuve : destinataires = [B]",
+      "ok": true
+    },
+    {
+      "assertion": "paquet de A ne contient pas le clair",
+      "ok": true
+    },
+    {
+      "assertion": "réception B vérifiée",
+      "ok": true,
+      "detail": "{\"import_id\":\"ce9db64b-b5cd-4f58-a22e-abb86289771e\",\"operation_id\":\"f9d1246a-8d70-4e41-929d-2f594e9d40c2\",\"publication_id\":\"0x1895af08d80c3b696d498b65ae6c39ee43fd5b173119e448fb398ad7130e021e\",\"version"
+    },
+    {
+      "assertion": "B : empreinte recalculée = preuve",
+      "ok": true
+    },
+    {
+      "assertion": "prévisualisation = sélection de A",
+      "ok": true,
+      "detail": "['paie-rh.example', '198.51.100.23']"
+    },
+    {
+      "assertion": "restrictions conservées",
+      "ok": true
+    },
+    {
+      "assertion": "note interne de A absente",
+      "ok": true
+    },
+    {
+      "assertion": "import B",
+      "ok": true,
+      "detail": "{\"import_id\":\"ce9db64b-b5cd-4f58-a22e-abb86289771e\",\"operation_id\":\"f9d1246a-8d70-4e41-929d-2f594e9d40c2\",\"publication_id\":\"0x1895af08d80c3b696d498b65ae6c39ee43fd5b173119e448fb398ad7130e021e\",\"version"
+    },
+    {
+      "assertion": "MISP B : bonne publication et version",
+      "ok": true
+    },
+    {
+      "assertion": "MISP B : source A et empreinte",
+      "ok": true
+    },
+    {
+      "assertion": "MISP B : diffusion locale",
+      "ok": true
+    },
+    {
+      "assertion": "second import : même événement, pas de doublon",
+      "ok": true
+    },
+    {
+      "assertion": "C : aucune preuve qui lui soit destinée (404)",
+      "ok": true,
+      "detail": "{\"type\":\"https://contracts.zerotrustchain.local/v1/errors/not-found\",\"title\":\"Ressource introuvable\",\"status\":404,\"code\":\"NOT_FOUND\",\"correlation_id\":\"0ea70a70-6f50-4b49-b8c1-4f8a013bf25e\",\"detail\":\"A"
+    },
+    {
+      "assertion": "C : package refusé par A (403)",
+      "ok": true
+    },
+    {
+      "assertion": "C : key-envelope refusé par A (403)",
+      "ok": true
+    },
+    {
+      "assertion": "C : aucun fichier de réception",
+      "ok": true
+    },
+    {
+      "assertion": "C : aucun MISP alimenté (C n'a pas de CTI ; MISP A et B seuls existent)",
+      "ok": true
+    }
+  ],
+  "result": "succès"
+}

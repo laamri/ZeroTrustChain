@@ -1,5 +1,10 @@
 # Suivi du backlog ZeroTrustChain
 
+Lot US-053 / US-054 / US-057 : [PR #68](https://github.com/laamri/ZeroTrustChain/pull/68).
+Recette QBFT réelle locale réussie, pilote de comparaison et rapport candidat, rejeu composé et preuves dans les dossiers correspondants.
+Limites ouvertes : topologie multi-hôtes, mesures MISP réelles, relecture et accords des cinq membres.
+Rotation US-036 et corrections SCRUM-75/77/74 proposées séparément dans [PR #67](https://github.com/laamri/ZeroTrustChain/pull/67).
+
 [US-056 / SCRUM-68 — guide utilisateurs et administrateurs](https://zerotrustchain.atlassian.net/browse/SCRUM-68) :
 branche `SCRUM-68-us-056-user-guide`, [PR #64 vers develop](https://github.com/laamri/ZeroTrustChain/pull/64), [guide et atelier A → B](../user-guide/README.md),
 [preuves et limites](../evidence/US-056/README.md). Une seule story traitée ; relecture indépendante et
