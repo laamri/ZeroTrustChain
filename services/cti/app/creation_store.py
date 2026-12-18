@@ -7,6 +7,7 @@ conservés ici, jamais le contenu CTI.
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 import threading
 import time
 from dataclasses import dataclass
@@ -28,7 +29,7 @@ class CreationStore:
         self.path = data_dir / "creations.sqlite3"
         # Sérialise les créations de ce processus : deux reprises simultanées ne créent qu'un événement.
         self.lock = threading.Lock()
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS creations ("
                 " idempotency_key TEXT PRIMARY KEY, event_uuid TEXT NOT NULL UNIQUE, fingerprint TEXT NOT NULL,"
@@ -39,7 +40,7 @@ class CreationStore:
         return sqlite3.connect(self.path, timeout=5, isolation_level=None)
 
     def get(self, key: str) -> Creation | None:
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             row = db.execute(
                 "SELECT idempotency_key, event_uuid, fingerprint, user_id, created_at FROM creations"
                 " WHERE idempotency_key = ?", (key,)
@@ -50,7 +51,7 @@ class CreationStore:
 
     def reserve(self, key: str, event_uuid: str, fingerprint: str, user_id: str) -> Creation:
         """Enregistre la demande avant l'appel à MISP ; renvoie l'entrée existante si la clé est connue."""
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             db.execute(
                 "INSERT OR IGNORE INTO creations (idempotency_key, event_uuid, fingerprint, user_id, requested_at)"
                 " VALUES (?, ?, ?, ?, ?)", (key, event_uuid, fingerprint, user_id, int(time.time()))
@@ -60,6 +61,6 @@ class CreationStore:
         return found
 
     def mark_created(self, key: str) -> None:
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             db.execute("UPDATE creations SET created_at = ? WHERE idempotency_key = ? AND created_at IS NULL",
                        (int(time.time()), key))

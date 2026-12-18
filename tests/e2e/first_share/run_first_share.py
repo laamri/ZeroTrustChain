@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import atexit
+import gc
 import base64
 import copy
 import hashlib
@@ -379,6 +380,9 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="ztc-first-share-") as tmp:
         scenario = Scenario(Path(tmp))
         ok = scenario.run()
+        # Windows: legacy test-service SQLite cycles must be released before the
+        # TemporaryDirectory cleanup (SCRUM-77; no operator data is involved).
+        gc.collect()
     report = {"scenario": "US-033 premier partage A → B, refus C", "mode": "composé en processus",
               "simule": ["registre Besu", "annuaire du coordinateur", "MISP A et B (PyMISP)"],
               "reel": ["applications CTI A/B et sharing A/B/C", "chiffrement, enveloppes, empreintes",

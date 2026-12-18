@@ -23,23 +23,23 @@ def main():
     output=args.output_dir.resolve()
     output.mkdir(parents=True,exist_ok=False)
     env={**os.environ,'PYTHONPATH':os.pathsep.join(str(ROOT/p) for p in
-          ('.','libs/ztc_auth','libs/ztc_chain','tools/contracts','services/sharing'))}
+          ('libs/ztc_auth','libs/ztc_chain','tools/contracts','services/sharing'))}
     # The legacy scenario has an atexit cleanup; collecting unreachable SQLite
     # cycles before interpreter shutdown is necessary until SCRUM-77 is integrated.
     composed="import gc,runpy,sys; sys.argv=['run_first_share.py','--report',sys.argv[1]]; runpy.run_path('tests/e2e/first_share/run_first_share.py',run_name='__main__'); gc.collect()"
     commands=[('A publishes / B verifies and imports / C refused',
-               [sys.executable,'-c',composed,str(output/'first-share.json')]),
+               [sys.executable,'-c',composed,str(output/'first-share.json')],ROOT),
               ('Tampered content, corrections, reception restart, partner assessments',
-               [sys.executable,'-m','pytest','services/sharing/tests/test_receptions.py',
-                'services/sharing/tests/test_reception_resume.py','services/sharing/tests/test_recovery.py',
-                'services/sharing/tests/test_corrections.py','services/sharing/tests/test_assessments.py',
-                'services/sharing/tests/test_assessment_view.py','-q','--tb=no'])]
+               [sys.executable,'-m','pytest','tests/test_receptions.py',
+                'tests/test_reception_resume.py','tests/test_recovery.py',
+                'tests/test_corrections.py','tests/test_assessments.py',
+                'tests/test_assessment_view.py','-q','--tb=no'],ROOT/'services/sharing')]
     report={'story':'US-057','revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
             'scope':'Composed services and separate synthetic scenarios; no distributed TLS/MISP demo claimed',
             'steps':[],'five_member_approval':'pending','independent_replay':'pending'}
-    for label,command in commands:
+    for label,command,cwd in commands:
         started=time.monotonic()
-        result=subprocess.run(command,cwd=ROOT,env=env,capture_output=True,text=True,encoding='utf-8',errors='replace')
+        result=subprocess.run(command,cwd=cwd,env=env,capture_output=True,text=True,encoding='utf-8',errors='replace')
         # Export counts and status only; never dump failing request bodies or credentials.
         counts=re.findall(r'\b\d+ (?:passed|failed|skipped|errors?)\b',result.stdout)
         report['steps'].append({'label':label,'returncode':result.returncode,'elapsed_s':round(time.monotonic()-started,3),'counts':counts})
