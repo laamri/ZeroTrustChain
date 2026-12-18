@@ -232,3 +232,10 @@ destinataires que le registre courant. La séquence et les droits sont revérifi
 Le pipeline existant produit un nouvel instantané et un nouveau paquet, puis appelle `publishNextVersion`.
 La tâche V2 reste séparée de V1 ; un échec ne modifie ni l'ancien paquet ni sa preuve. Aucun import automatique
 chez le destinataire. [Preuves, tests et commandes](../../Docs/evidence/US-038/README.md).
+
+## US-044 — Évaluer une version reçue
+
+Le catalogue propose un formulaire après réception vérifiée : verdict, confiance et observations justifiées.
+Le service chiffre le détail pour l'évaluateur et le producteur, puis suit la commande `assess` existante.
+Une tâche persistante distingue préparation, attente, confirmation et rejet ; aucun texte libre n'est envoyé
+au registre. Un avis confirmé n'est pas une preuve de vérité. [Guide, API et recette](../../Docs/assessments.md).

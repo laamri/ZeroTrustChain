@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.zerotrustchain.local/v1/schemas/assessment-task.schema.json",
+  "title": "Tâche d'évaluation (US-044)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["operation_id", "publication_id", "version", "assessor_org_id", "verdict", "confidence", "state", "created_at", "updated_at"],
+  "properties": {
+    "operation_id": {"$ref": "common.schema.json#/$defs/OperationId"},
+    "publication_id": {"$ref": "common.schema.json#/$defs/PublicationId"},
+    "version": {"$ref": "common.schema.json#/$defs/Version"},
+    "assessor_org_id": {"$ref": "common.schema.json#/$defs/OrgId"},
+    "verdict": {"$ref": "assessment.schema.json#/properties/verdict"},
+    "confidence": {"$ref": "assessment.schema.json#/properties/confidence"},
+    "justification_sha256": {"$ref": "common.schema.json#/$defs/Sha256"},
+    "state": {"enum": ["preparing", "pending", "submitted", "confirmed", "reverted", "failed"]},
+    "failure": {"enum": ["PREPARATION_FAILED", "TRANSACTION_REJECTED", "RESULT_PENDING"]},
+    "tx": {
+      "type": "object", "additionalProperties": false, "required": ["tx_hash"],
+      "properties": {
+        "tx_hash": {"$ref": "common.schema.json#/$defs/TxHash"},
+        "block_number": {"type": "integer", "minimum": 0},
+        "confirmed_at": {"$ref": "common.schema.json#/$defs/Timestamp"}
+      }
+    },
+    "created_at": {"$ref": "common.schema.json#/$defs/Timestamp"},
+    "updated_at": {"$ref": "common.schema.json#/$defs/Timestamp"}
+  },
+  "allOf": [{
+    "if": {"properties": {"state": {"const": "confirmed"}}},
+    "then": {"required": ["justification_sha256", "tx"], "properties": {"tx": {"$ref": "common.schema.json#/$defs/TxRef"}}}
+  }]
+}

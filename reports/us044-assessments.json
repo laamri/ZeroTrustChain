@@ -1,0 +1,88 @@
+{
+  "story": "US-044",
+  "revision": "f397c3ac0d4cce143e4cce0ac7e5008811484e67",
+  "passed": true,
+  "checks": [
+    {
+      "scenario": "real-crypto-reception-verified-against-live-registry",
+      "passed": true
+    },
+    {
+      "scenario": "assessment-accepted-without-plaintext-in-task",
+      "passed": true
+    },
+    {
+      "scenario": "real-confirmed-receipt",
+      "passed": true
+    },
+    {
+      "scenario": "contract-attributes-assessor-from-signer",
+      "passed": true
+    },
+    {
+      "scenario": "protected-packet-hash-is-actual-registry-hash",
+      "passed": true
+    },
+    {
+      "scenario": "same-key-replay-does-not-add-chain-transaction",
+      "passed": true
+    },
+    {
+      "scenario": "second-logical-assessment-refused",
+      "passed": true
+    },
+    {
+      "scenario": "local-justification-verified-against-live-history",
+      "passed": true
+    },
+    {
+      "scenario": "producer-receives-confirmed-ciphertext-and-own-envelope",
+      "passed": true
+    },
+    {
+      "scenario": "producer-decrypts-authenticated-protected-detail",
+      "passed": true
+    },
+    {
+      "scenario": "outsider-denied-package-and-envelope",
+      "passed": true
+    },
+    {
+      "scenario": "current-rights-change-blocks-future-detail-transfer",
+      "passed": true
+    }
+  ],
+  "topology": {
+    "registry": "Real Solidity on isolated Hardhat, chain_id=20261; no QBFT",
+    "blockchain": "Real subprocess, loopback HTTP, authenticated sharing caller",
+    "sharing": "Real ASGI API, CTI1/RSA crypto and persistent stores",
+    "directory": "Verified-key and signing-key fixtures",
+    "reception": "Signed mock transport; no MISP or producer HTTP process"
+  },
+  "source_sha256": {
+    "services/sharing/app/assessments.py": "b17e574c40c306b4f9f73f621a817cf288960775258584efd5362396dbc5d91e",
+    "services/sharing/app/packets.py": "5d3b976d2e07e7cb2f6965ec3fd9b46c8fe17fff99809b6fe3ac4ac51a16e9ed",
+    "services/sharing/app/main.py": "222ecb74711d7fcc837e335b628834d1da8896a036bf4e225d4606a3a8d70670",
+    "libs/ztc_auth/ztc_auth/middleware.py": "d68857f4321443c84bee09435838bcd8a302cc7e48498c7687df2cbc9b272c26",
+    "libs/ztc_auth/ztc_auth/matrix.py": "ce6073be06ac576306115408ab5bda26245cdb64775f9f8dbe76c94ddd3152e0",
+    "Docs/contracts/v1/role-matrix.v1.json": "849ebed24c8dea1806d928972611696a6b6a77137ed5553a771e115650b1460d",
+    "scripts/e2e_assessments.py": "0f65825f01e704253bca0614b31c4a362f23e2c63c4ef74044b7308538bfa221",
+    "contracts/src/AssessmentRegistry.sol": "16d01f964444c37dfef41308f636ac41f26fc1107fe52f5eaa885c224ff8d44b"
+  },
+  "contracts": {
+    "OrganizationRegistry": {
+      "address": "0xaF880adb2bA0fa37a91A177601041Dce7744A386",
+      "runtime_code_sha256": "ba49b278fcd7a8e8b59cabba8e2903e55cd119421cfb1e163bf77ecfc84388d7"
+    },
+    "PublicationRegistry": {
+      "address": "0x105f8BFcbA7fD7Ddd0B37e04b60bA8B4Ca7A00d5",
+      "runtime_code_sha256": "7ff20a53de0a0a62a86d9d55f78f1cdd2354389400d042def8c7dc3580a481b2"
+    },
+    "AssessmentRegistry": {
+      "address": "0x16ccba0022b6afEcffA917cffC0b7d243478EBA7",
+      "runtime_code_sha256": "a2f8002d8adb37065560727e9f1cedb5229630bdddde50befa9adcb1a3f672d9"
+    }
+  },
+  "receipt_block": 8,
+  "cleanup_completed": true
+}

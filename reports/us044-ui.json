@@ -1,0 +1,44 @@
+{
+  "story": "US-044",
+  "revision": "f397c3ac0d4cce143e4cce0ac7e5008811484e67",
+  "topology": "Compiled React, synthetic API responses, local browser",
+  "passed": true,
+  "checks": [
+    {
+      "scenario": "lost-reply-reuses-same-key-and-body",
+      "passed": true
+    },
+    {
+      "scenario": "submitted-never-displays-confirmed-justification",
+      "passed": true
+    },
+    {
+      "scenario": "reload-restores-same-task-without-new-post",
+      "passed": true
+    },
+    {
+      "scenario": "only-receipt-confirmation-displays-attributed-opinion",
+      "passed": true
+    },
+    {
+      "scenario": "rejected-integrity-detail-is-not-rendered",
+      "passed": true
+    },
+    {
+      "scenario": "synthetic-detail-rendered-as-text-without-script-execution",
+      "passed": true
+    },
+    {
+      "scenario": "revert-is-visible-without-false-success",
+      "passed": true
+    },
+    {
+      "scenario": "reader-does-not-see-submission-form",
+      "passed": true
+    },
+    {
+      "scenario": "no-browser-errors",
+      "passed": true
+    }
+  ]
+}

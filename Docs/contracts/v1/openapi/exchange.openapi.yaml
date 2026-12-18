@@ -22,6 +22,69 @@ components:
       name: CTI-Share-Signature
       description: Ed25519 sur la chaîne canonique ; en-têtes CTI-Share-Org, -Kid, -Date, -Nonce, -Content-SHA256 obligatoires.
 paths:
+  /exchange/v1/assessments/{publication_id}/versions/{version}/package:
+    get:
+      operationId: getAssessmentPackage
+      summary: Télécharger la justification CTI1 confirmée chez son évaluateur
+      description: 'US-044 : demande signée, limitée au producteur original et à l’évaluateur.
+        Droits courants et empreinte de AssessmentRegistry relus avant chaque réponse.
+        Le destinataire vérifie le hash du registre et ouvre le profil assessment-plaintext explicite.'
+      x-roles: [org:recipient]
+      parameters:
+      - name: publication_id
+        in: path
+        required: true
+        schema: {$ref: ../schemas/common.schema.json#/$defs/PublicationId}
+      - name: version
+        in: path
+        required: true
+        schema: {$ref: ../schemas/common.schema.json#/$defs/Version}
+      responses:
+        '200':
+          description: Octets chiffrés exacts, sans enveloppes
+          content:
+            application/octet-stream:
+              schema: {type: string, contentMediaType: application/octet-stream}
+        '401': {$ref: '#/paths/~1exchange~1v1~1publications~1{publication_id}~1versions~1{version}~1package/get/responses/401'}
+        '403': {$ref: '#/paths/~1exchange~1v1~1publications~1{publication_id}~1versions~1{version}~1package/get/responses/403'}
+        '404': {$ref: '#/paths/~1exchange~1v1~1publications~1{publication_id}~1versions~1{version}~1package/get/responses/404'}
+        '409':
+          description: Empreinte ou contexte incohérent
+          content:
+            application/problem+json:
+              schema: {$ref: ../schemas/error.schema.json}
+        '410': {$ref: '#/paths/~1exchange~1v1~1publications~1{publication_id}~1versions~1{version}~1package/get/responses/410'}
+        '503': {$ref: '#/paths/~1exchange~1v1~1publications~1{publication_id}~1versions~1{version}~1package/get/responses/503'}
+  /exchange/v1/assessments/{publication_id}/versions/{version}/key-envelope:
+    get:
+      operationId: getAssessmentKeyEnvelope
+      summary: Obtenir uniquement son enveloppe de justification confirmée
+      x-roles: [org:recipient]
+      parameters:
+      - name: publication_id
+        in: path
+        required: true
+        schema: {$ref: ../schemas/common.schema.json#/$defs/PublicationId}
+      - name: version
+        in: path
+        required: true
+        schema: {$ref: ../schemas/common.schema.json#/$defs/Version}
+      responses:
+        '200':
+          description: Une enveloppe RSA-OAEP-256 pour le demandeur
+          content:
+            application/json:
+              schema: {$ref: ../schemas/package.schema.json#/properties/envelopes/items}
+        '401': {$ref: '#/paths/~1exchange~1v1~1publications~1{publication_id}~1versions~1{version}~1package/get/responses/401'}
+        '403': {$ref: '#/paths/~1exchange~1v1~1publications~1{publication_id}~1versions~1{version}~1package/get/responses/403'}
+        '404': {$ref: '#/paths/~1exchange~1v1~1publications~1{publication_id}~1versions~1{version}~1package/get/responses/404'}
+        '409':
+          description: Empreinte ou contexte incohérent
+          content:
+            application/problem+json:
+              schema: {$ref: ../schemas/error.schema.json}
+        '410': {$ref: '#/paths/~1exchange~1v1~1publications~1{publication_id}~1versions~1{version}~1package/get/responses/410'}
+        '503': {$ref: '#/paths/~1exchange~1v1~1publications~1{publication_id}~1versions~1{version}~1package/get/responses/503'}
   /exchange/v1/publications/{publication_id}/versions/{version}/package:
     get:
       operationId: getPackage

@@ -1,5 +1,12 @@
 # Suivi du backlog ZeroTrustChain
 
+[US-044 / SCRUM-59 — soumettre une évaluation justifiée](https://zerotrustchain.atlassian.net/browse/SCRUM-59) :
+branche `SCRUM-59-us-044-assessments`, [PR #62 vers develop](https://github.com/laamri/ZeroTrustChain/pull/62),
+[preuves et limites](../evidence/US-044/README.md), [guide](../assessments.md).
+Livraison pour revue ; correction d'authentification préexistante suivie séparément dans
+[SCRUM-76](https://zerotrustchain.atlassian.net/browse/SCRUM-76). Registre réel sur Hardhat jetable ;
+annuaire, transport initial de réception et réponses du parcours navigateur explicitement simulés.
+
 [US-047 / SCRUM-54 — sauvegarde chiffrée et restauration isolée](https://zerotrustchain.atlassian.net/browse/SCRUM-54) :
 branche `SCRUM-54-us-047-backup-restore`, [PR #61 vers develop](https://github.com/laamri/ZeroTrustChain/pull/61),
 [preuves et limites](../evidence/US-047/README.md), [guide](../backup-restore.md).

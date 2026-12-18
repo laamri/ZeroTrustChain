@@ -18,6 +18,7 @@ from ztc_auth.problems import STATUS, TITLES
 from ztc_auth.service_tokens import Principal
 
 from app import schemas
+from app import assessments as assessment_api
 from app.config import SERVICE_NAME, load_settings
 from app.cti_client import CtiClient, sharing_caller_issuer
 from app.directory import DirectoryRefused, DirectoryUnavailable, RecipientRejected, directory_from_env
@@ -134,6 +135,9 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         client=ExchangeClient(lambda: app.state.directory.request_signer(), transport=exchange_transport,
                               ca_file=os.environ.get("EXCHANGE_CA_FILE", "").strip() or None),
         keyring=keyring or keyring_from_env(settings.org_id), cti=lambda: app.state.cti)
+    app.state.assessments = assessment_api.Assessments(settings.data_dir, org_id=settings.org_id,
+        chain=_Late(app, "chain"), directory=_Late(app, "directory"), receiver=_Late(app, "receiver"),
+        ledger=lambda: app.state.publisher.ledger)
     app.state.recipient_access = RecipientAccess(
         store=AccessStore(settings.data_dir), packets_store=app.state.packet_store,
         chain=_Late(app, "chain"), directory=_Late(app, "directory"),
@@ -532,6 +536,54 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
                                  principal: Principal = Depends(current_principal)) -> dict:
         response.headers["Cache-Control"] = "no-store"
         return app.state.receiver.comparison(import_id)
+
+    # ------------------------------------------------------------ évaluations protégées (US-044)
+    @app.get(assessment_api.BASE)
+    def get_own_assessment(publication_id: str, version: str, response: Response,
+                           principal: Principal = Depends(current_principal)) -> dict:
+        own_org(principal)
+        response.headers["Cache-Control"] = "no-store"
+        return app.state.assessments.for_version(publication_id, version)
+
+    @app.post(assessment_api.BASE, status_code=202)
+    def submit_assessment(response: Response, payload: object = Body(default=None),
+                          idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+                          principal: Principal = Depends(current_principal)) -> dict:
+        own_org(principal)
+        task, started = app.state.assessments.request(idempotency_key, payload, principal.user_id)
+        response.headers.update({"Cache-Control": "no-store", "Idempotency-Replayed": str(not started).lower(),
+                                 "Location": assessment_api.BASE + "/" + task["operation_id"]})
+        if not started:
+            response.status_code = 200
+        return task
+
+    @app.get(assessment_api.BASE + "/{operation_id}")
+    def get_assessment(operation_id: str, response: Response,
+                       principal: Principal = Depends(current_principal)) -> dict:
+        own_org(principal)
+        response.headers["Cache-Control"] = "no-store"
+        return app.state.assessments.get(operation_id)
+
+    @app.get(assessment_api.BASE + "/{operation_id}/justification")
+    def assessment_justification(operation_id: str, response: Response,
+                                 principal: Principal = Depends(current_principal)) -> dict:
+        own_org(principal)
+        response.headers["Cache-Control"] = "no-store"
+        return app.state.assessments.justification(operation_id)
+
+    @app.get(assessment_api.EXCHANGE + "/package")
+    def exchange_assessment_package(publication_id: str, version: str, request: Request):
+        caller = current_exchange_caller(request)
+        stored = app.state.assessments.package(publication_id, version, caller.org_id)
+        return StreamingResponse(exchange_api.chunks(stored.blob), media_type="application/octet-stream",
+            headers={"Digest-SHA256": stored.sha256, "Content-Length": str(stored.size),
+                     "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+
+    @app.get(assessment_api.EXCHANGE + "/key-envelope")
+    def exchange_assessment_envelope(publication_id: str, version: str, request: Request, response: Response):
+        caller = current_exchange_caller(request)
+        response.headers["Cache-Control"] = "no-store"
+        return app.state.assessments.envelope(publication_id, version, caller.org_id)
 
     # ------------------------------------------------------------ échange producteur (US-029)
     @app.get(exchange_api.PACKAGE_PATH)

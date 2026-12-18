@@ -54,6 +54,7 @@ import { Icon, Logo } from './icons.jsx';
 import RecipientAccessPanel from './RecipientAccessPanel.jsx';
 import AuditPanel from './AuditPanel.jsx';
 import OperationsPanel from './OperationsPanel.jsx';
+import AssessmentPanel from './AssessmentPanel.jsx';
 import { publishedVersions } from './recipientAccess.js';
 import {
   BLOCKS_PATH, HEALTH_LABELS, NETWORK_PATH, ageLabel, blocksUrl, describeChainProblem, faultTolerance, networkHealth,
@@ -1752,6 +1753,7 @@ function ReceptionPanel({ publication }) {
               <li key={i}><span><code>{a.type}</code> {a.value}</span><span className="note small">{a.category}</span></li>
             ))}
           </ul>
+          <AssessmentPanel key={`${publication.publication_id}:${publication.version}`} publication={publication} api={api} />
         </>
       )}
     </div>

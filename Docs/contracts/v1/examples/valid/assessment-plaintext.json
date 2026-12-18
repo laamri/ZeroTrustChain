@@ -1,0 +1,12 @@
+{
+  "schema": "cti-share/assessment-plaintext/v1",
+  "publication_id": "0x1212121212121212121212121212121212121212121212121212121212121212",
+  "version": 1,
+  "producer_org_id": "0xabababababababababababababababababababababababababababababababab",
+  "content": {
+    "author_org_id": "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+    "verdict": "doubtful",
+    "confidence": 0,
+    "justification": "Observation synthétique, vérification encore indéterminée."
+  }
+}

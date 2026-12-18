@@ -21,7 +21,7 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | blockchain | GET | `/api/v1/chain/operations/status` | ✅ | ✅ | — | — |  |
 | blockchain | GET | `/api/v1/chain/operations/traces/{trace_id}` | ✅ | ✅ | — | — |  |
 | blockchain | GET | `/api/v1/chain/organizations/{org_id}` | — | ✅ | ✅ | ✅ | service:* |
-| blockchain | GET | `/api/v1/chain/proofs/{publication_id}/history` | — | ✅ | ✅ | ✅ |  |
+| blockchain | GET | `/api/v1/chain/proofs/{publication_id}/history` | — | ✅ | ✅ | ✅ | service:sharing |
 | blockchain | GET | `/api/v1/chain/proofs/{publication_id}/timeline` | — | ✅ | ✅ | ✅ |  |
 | blockchain | GET | `/api/v1/chain/proofs/{publication_id}/versions/{version}` | — | ✅ | ✅ | ✅ | service:sharing |
 | blockchain | GET | `/internal/chain/health` | — | — | — | — | service:* |
@@ -51,7 +51,10 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | gateway | PATCH | `/api/v1/auth/users/{user_id}` | — | ✅ | — | — |  |
 | gateway | POST | `/api/v1/auth/users/{user_id}/invitation` | — | ✅ | — | — |  |
 | gateway | GET | `/internal/gateway/health` | — | — | — | — | service:* |
+| sharing | GET | `/api/v1/sharing/assessments` | — | ✅ | ✅ | ✅ |  |
 | sharing | POST | `/api/v1/sharing/assessments` | — | ✅ | ✅ | — |  |
+| sharing | GET | `/api/v1/sharing/assessments/{operation_id}` | — | ✅ | ✅ | ✅ |  |
+| sharing | GET | `/api/v1/sharing/assessments/{operation_id}/justification` | — | ✅ | ✅ | ✅ |  |
 | sharing | GET | `/api/v1/sharing/catalog` | — | ✅ | ✅ | ✅ |  |
 | sharing | GET | `/api/v1/sharing/catalog/{publication_id}/versions/{version}` | — | ✅ | ✅ | ✅ |  |
 | sharing | GET | `/api/v1/sharing/directory` | — | ✅ | ✅ | ✅ |  |
@@ -79,6 +82,8 @@ Règles : refus par défaut (route absente, absence de session, rôle inconnu) ;
 | sharing | POST | `/api/v1/sharing/receptions/{import_id}/import` | — | ✅ | ✅ | — |  |
 | sharing | GET | `/api/v1/sharing/receptions/{import_id}/preview` | — | ✅ | ✅ | ✅ |  |
 | sharing | POST | `/api/v1/sharing/receptions/{import_id}/retry` | — | ✅ | ✅ | — |  |
+| sharing | GET | `/exchange/v1/assessments/{publication_id}/versions/{version}/key-envelope` | — | — | — | — | org:recipient |
+| sharing | GET | `/exchange/v1/assessments/{publication_id}/versions/{version}/package` | — | — | — | — | org:recipient |
 | sharing | GET | `/exchange/v1/publications/{publication_id}/versions/{version}/key-envelope` | — | — | — | — | org:recipient |
 | sharing | GET | `/exchange/v1/publications/{publication_id}/versions/{version}/package` | — | — | — | — | org:recipient |
 | sharing | GET | `/internal/sharing/health` | — | — | — | — | service:* |

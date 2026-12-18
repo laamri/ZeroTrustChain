@@ -38,6 +38,10 @@ def make_app(tmp_path, service: str, allowed: tuple[str, ...]):
     @app.post(SUBMIT)
     @app.get(SUBMIT + "/{operation_id}")
     @app.post("/internal/cti/filtered-events")
+    @app.get("/api/v1/chain/proofs/{publication_id}/versions/{version}")
+    @app.get("/api/v1/chain/proofs/{publication_id}/history")
+    @app.get("/api/v1/chain/organizations/{org_id}")
+    @app.get("/api/v1/chain/network")
     def echo(request: Request):
         p = current_principal(request)
         return {"role": p.role, "org_id": p.org_id}
@@ -104,3 +108,38 @@ def test_role_d_appelant_hors_matrice_refuse(tmp_path):
     admin, sharing = FakeCaller(keys, "org-a", "admin"), FakeCaller(keys, "org-a", "sharing")
     assert client.post("/internal/cti/filtered-events", headers=admin.headers("cti")).json()["code"] == "ROLE_FORBIDDEN"
     assert client.post("/internal/cti/filtered-events", headers=sharing.headers("cti")).status_code == 200
+
+
+def test_mixed_read_accepts_gateway_user_and_explicit_sharing_caller(env):
+    client, _, gateway, sharing, admin = env
+    pub = "0x" + "ab" * 32
+    for target in (f"/api/v1/chain/proofs/{pub}/versions/1", f"/api/v1/chain/proofs/{pub}/history"):
+        assert client.get(target, headers=gateway.headers("reader", "blockchain")).status_code == 200
+        assert client.get(target, headers=sharing.headers("blockchain")).status_code == 200
+        assert client.get(target, headers=admin.headers("blockchain")).status_code == 403
+        assert client.get(target, headers=gateway.headers("coordinator", "blockchain")).status_code == 403
+
+
+def test_mixed_service_wildcard_applies_only_to_authenticated_services(env):
+    client, _, gateway, sharing, admin = env
+    target = "/api/v1/chain/organizations/0x" + "ab" * 32
+    for caller in (sharing, admin):
+        assert client.get(target, headers=caller.headers("blockchain")).status_code == 200
+    assert client.get(target).status_code == 401
+    assert client.get(target, headers=gateway.headers("coordinator", "blockchain")).status_code == 403
+
+
+@pytest.mark.parametrize("variant", ["key", "organization", "audience", "expired", "role"])
+def test_mixed_read_still_refuses_forged_or_crossed_caller_tokens(env, variant):
+    client, _, _, sharing, _ = env
+    changes = {"key": {"key": Ed25519PrivateKey.generate()}, "organization": {"iss": caller_issuer_for("org-b", "sharing")},
+               "audience": {"aud": "ztc:cti"}, "expired": {"iat": int(time.time()) - 120, "exp": int(time.time()) - 60},
+               "role": {"role": "service:admin"}}[variant]
+    target = "/api/v1/chain/proofs/0x" + "ab" * 32 + "/versions/1"
+    assert client.get(target, headers=bearer(sharing.raw_token("blockchain", **changes))).status_code == 401
+
+
+def test_human_only_route_does_not_gain_service_access(env):
+    client, _, gateway, sharing, _ = env
+    assert client.get("/api/v1/chain/network", headers=sharing.headers("blockchain")).status_code == 401
+    assert client.get("/api/v1/chain/network", headers=gateway.headers("reader", "blockchain")).status_code == 200
