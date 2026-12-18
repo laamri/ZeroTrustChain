@@ -75,3 +75,7 @@ La recette libère désormais les cycles SQLite avant nettoyage Windows.
 
 US-044 et la correction SCRUM-76 sont livrées pour **In Review**, en attente de relecture
 indépendante et de qualification sur la topologie cible. Aucune fusion automatique.
+
+## Captures reutilisables pour le rapport
+
+[Galerie des captures, legendes et provenance](captures.md). Voir aussi le [catalogue general](../README.md). Les limites de verification de cette recette restent applicables.

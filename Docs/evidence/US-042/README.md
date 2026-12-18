@@ -87,3 +87,7 @@ docker compose config --quiet
 Pour le navigateur, lancer `node web/node_modules/vite/bin/vite.js web --host 127.0.0.1 --port 15173 --strictPort`.
 Installer Playwright 1.66.0 hors du dépôt comme indiqué dans les preuves US-038, définir `ZTC_PLAYWRIGHT_MODULE`
 et éventuellement `ZTC_BROWSER_CHANNEL=msedge`, puis exécuter `node scripts/e2e_version_updates_ui.mjs`.
+
+## Captures reutilisables pour le rapport
+
+[Galerie des captures, legendes et provenance](captures.md). Voir aussi le [catalogue general](../README.md). Les limites de verification de cette recette restent applicables.

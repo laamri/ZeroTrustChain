@@ -63,3 +63,7 @@ Le service `admin-org-d` (HTTPS, port 8444, réseau `org-d` seulement) est ajout
 - **Certificat de développement** : `admin-tls-init` ne sert qu'à la pile locale. Hors développement, l'opérateur fournit les certificats (US-020).
 - **Limitation par adresse derrière la passerelle** : le service admin ne fait pas confiance aux en-têtes de proxy. Les dépôts relayés par `gateway-org-d` partagent donc une même adresse cliente, et la limite de 5 dépôts par heure devient globale.
 - Relecture par un autre membre à faire.
+
+## Captures reutilisables pour le rapport
+
+[Galerie des captures, legendes et provenance](captures.md). Voir aussi le [catalogue general](../README.md). Les limites de verification de cette recette restent applicables.

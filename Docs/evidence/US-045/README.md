@@ -56,3 +56,7 @@ index explicitement non à jour, sans réparer ni modifier sa base.
 
 Les processus et fichiers temporaires du passage sont nettoyés. **In Review** pour relecture
 indépendante et qualification sur la topologie cible ; aucune fusion automatique.
+
+## Captures reutilisables pour le rapport
+
+[Galerie des captures, legendes et provenance](captures.md). Voir aussi le [catalogue general](../README.md). Les limites de verification de cette recette restent applicables.
