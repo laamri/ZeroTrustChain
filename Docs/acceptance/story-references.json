@@ -233,7 +233,7 @@
     {
       "key": "SCRUM-48",
       "summary": "[US-036] Renouveler une clé de chiffrement sans perdre les anciennes versions",
-      "status": "To Do",
+      "status": "In Review",
       "traceability": "Épic EPIC-01. Cahier des charges v1.0 : N01 N06."
     },
     {
@@ -323,13 +323,13 @@
     {
       "key": "SCRUM-63",
       "summary": "[US-053] Vérifier la reprise après panne et l’indisponibilité des contenus",
-      "status": "To Do",
+      "status": "In Progress",
       "traceability": "Épic EPIC-09. Cahier des charges v1.0 : N04 N06 T08 T09 T10."
     },
     {
       "key": "SCRUM-64",
       "summary": "[US-054] Mesurer le coût du registre par rapport au partage MISP seul",
-      "status": "To Do",
+      "status": "In Progress",
       "traceability": "Épic EPIC-09. Cahier des charges v1.0 : N07."
     },
     {
@@ -359,7 +359,7 @@
     {
       "key": "SCRUM-69",
       "summary": "[US-057] Livrer le rapport final et une démonstration reproductible",
-      "status": "To Do",
+      "status": "In Progress",
       "traceability": "Épic EPIC-09. Cahier des charges v1.0 : F01-F12 N01-N08."
     },
     {

@@ -1,5 +1,5 @@
 {
-  "revision_of_inventory": "3f5583231bdc50bd8494e0aeacf5dad6e8b93f61",
+  "revision_of_inventory": "c149c61931267d6425977eacdea1fba4b4479846",
   "reference_cdc": null,
   "warning": "Matrice preparatoire : libelles non disponibles, liens declares par Jira, aucune exigence certifiee.",
   "requirements": [
@@ -22,16 +22,16 @@
           "jira": "SCRUM-25",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-014/README.md",
-          "proof_sha256": "556fc9c1cada28bcb5127058f50933baeef5ea083d18bf4a7418005e067e3b25",
-          "proof_commit": "c54ad3873cd0f3c8a660fa9fddeda577c31f4db3"
+          "proof_sha256": "47ddc3c54e261993de1e3af98ece94b5a9a19e4b537b569fad0a8bc4fba4d479",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-015",
           "jira": "SCRUM-26",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-015/README.md",
-          "proof_sha256": "74c72cc9bf5b128f8868118f320257860bd999ead989cc53f4b90d73e22d6609",
-          "proof_commit": "84c309cdaf5cd29618a55bda95c815ddb6b93f3f"
+          "proof_sha256": "9aa72b00398aab8062e2154045b3bcd08fbf9e7007598b2c990fb15145080227",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-020",
@@ -61,25 +61,25 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-056",
           "jira": "SCRUM-68",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-056/README.md",
-          "proof_sha256": "d0cc4a1ac97e62599f4667c9e460753fa818238df96c70dee0b777bdcda7850e",
-          "proof_commit": "f439ac0bc0f9ae2ae1ad40a64748d8f9ca5d1a46"
+          "proof_sha256": "33c34a04301d831a5e8135bd70e3ce9a68615997ee7e5894128bc219e1f4c383",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -94,16 +94,16 @@
           "jira": "SCRUM-15",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-008/README.md",
-          "proof_sha256": "e0337ce97bde2fdb03b77dd4ca174cbcd1f6a6ce3afba86b38d47309046e6ba0",
-          "proof_commit": "bc9dc8e36247a4a8c74753ca43dafc140a70c809"
+          "proof_sha256": "24e0b1b31c5a869dc6ef2047240a5ddcc4eda1893c2e0cb2bf310cc14556fd78",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-009",
           "jira": "SCRUM-16",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-009/README.md",
-          "proof_sha256": "1c3ca6bb1d71162c799b6344c2e4bb5eb5fceb6208ab76d7abfab91a77414757",
-          "proof_commit": "8db60cf37caed8f7a592280eedea48ec7084c4a3"
+          "proof_sha256": "0615b6125276d6ceb25a037976dad7bc7a51516abb81046454946ae09b8dbe51",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-016",
@@ -126,32 +126,32 @@
           "jira": "SCRUM-56",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-059/README.md",
-          "proof_sha256": "b7b99bfaaaa271ab3229519c43008ac2f3e062a5033566ab45ac1cfc63b6f06e",
-          "proof_commit": "ff2711cfaf3a6ab213cd3ebfad8bbdef91972a90"
+          "proof_sha256": "bc5bb783050f7f320ba387f661cebe306f268a15fa273b47cab5f45a23270054",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-056",
           "jira": "SCRUM-68",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-056/README.md",
-          "proof_sha256": "d0cc4a1ac97e62599f4667c9e460753fa818238df96c70dee0b777bdcda7850e",
-          "proof_commit": "f439ac0bc0f9ae2ae1ad40a64748d8f9ca5d1a46"
+          "proof_sha256": "33c34a04301d831a5e8135bd70e3ce9a68615997ee7e5894128bc219e1f4c383",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -221,25 +221,25 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-056",
           "jira": "SCRUM-68",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-056/README.md",
-          "proof_sha256": "d0cc4a1ac97e62599f4667c9e460753fa818238df96c70dee0b777bdcda7850e",
-          "proof_commit": "f439ac0bc0f9ae2ae1ad40a64748d8f9ca5d1a46"
+          "proof_sha256": "33c34a04301d831a5e8135bd70e3ce9a68615997ee7e5894128bc219e1f4c383",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -277,25 +277,25 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-056",
           "jira": "SCRUM-68",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-056/README.md",
-          "proof_sha256": "d0cc4a1ac97e62599f4667c9e460753fa818238df96c70dee0b777bdcda7850e",
-          "proof_commit": "f439ac0bc0f9ae2ae1ad40a64748d8f9ca5d1a46"
+          "proof_sha256": "33c34a04301d831a5e8135bd70e3ce9a68615997ee7e5894128bc219e1f4c383",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -357,25 +357,25 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-056",
           "jira": "SCRUM-68",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-056/README.md",
-          "proof_sha256": "d0cc4a1ac97e62599f4667c9e460753fa818238df96c70dee0b777bdcda7850e",
-          "proof_commit": "f439ac0bc0f9ae2ae1ad40a64748d8f9ca5d1a46"
+          "proof_sha256": "33c34a04301d831a5e8135bd70e3ce9a68615997ee7e5894128bc219e1f4c383",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -430,8 +430,8 @@
           "jira": "SCRUM-26",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-015/README.md",
-          "proof_sha256": "74c72cc9bf5b128f8868118f320257860bd999ead989cc53f4b90d73e22d6609",
-          "proof_commit": "84c309cdaf5cd29618a55bda95c815ddb6b93f3f"
+          "proof_sha256": "9aa72b00398aab8062e2154045b3bcd08fbf9e7007598b2c990fb15145080227",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-025",
@@ -469,25 +469,25 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-056",
           "jira": "SCRUM-68",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-056/README.md",
-          "proof_sha256": "d0cc4a1ac97e62599f4667c9e460753fa818238df96c70dee0b777bdcda7850e",
-          "proof_commit": "f439ac0bc0f9ae2ae1ad40a64748d8f9ca5d1a46"
+          "proof_sha256": "33c34a04301d831a5e8135bd70e3ce9a68615997ee7e5894128bc219e1f4c383",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -525,25 +525,25 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-056",
           "jira": "SCRUM-68",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-056/README.md",
-          "proof_sha256": "d0cc4a1ac97e62599f4667c9e460753fa818238df96c70dee0b777bdcda7850e",
-          "proof_commit": "f439ac0bc0f9ae2ae1ad40a64748d8f9ca5d1a46"
+          "proof_sha256": "33c34a04301d831a5e8135bd70e3ce9a68615997ee7e5894128bc219e1f4c383",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -614,32 +614,32 @@
           "jira": "SCRUM-52",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-040/README.md",
-          "proof_sha256": "fb24ea161bfe972fef88b767713ba082ea803acc20e49de1752e0b4da95a2e83",
-          "proof_commit": "400e2cc8b9888741edd9d9c75cd3c92d44736b8d"
+          "proof_sha256": "2c51a478c1ad005d8c4e77c1c7831d4dad523c20bb547bcebd349d8a75e3937f",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-056",
           "jira": "SCRUM-68",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-056/README.md",
-          "proof_sha256": "d0cc4a1ac97e62599f4667c9e460753fa818238df96c70dee0b777bdcda7850e",
-          "proof_commit": "f439ac0bc0f9ae2ae1ad40a64748d8f9ca5d1a46"
+          "proof_sha256": "33c34a04301d831a5e8135bd70e3ce9a68615997ee7e5894128bc219e1f4c383",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -686,32 +686,32 @@
           "jira": "SCRUM-58",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-042/README.md",
-          "proof_sha256": "61c6132fb395e308240c75e7bb52ae6cae252daf6b88f6105b367b63252014cc",
-          "proof_commit": "c945e66eab987ff4917c777ce78d64deeed695da"
+          "proof_sha256": "9366d7ade4d4e614c9c2aa64e7f933fbe78d31447e963948221cb74c0845ccbf",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-056",
           "jira": "SCRUM-68",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-056/README.md",
-          "proof_sha256": "d0cc4a1ac97e62599f4667c9e460753fa818238df96c70dee0b777bdcda7850e",
-          "proof_commit": "f439ac0bc0f9ae2ae1ad40a64748d8f9ca5d1a46"
+          "proof_sha256": "33c34a04301d831a5e8135bd70e3ce9a68615997ee7e5894128bc219e1f4c383",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -750,8 +750,8 @@
           "jira": "SCRUM-50",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-038/README.md",
-          "proof_sha256": "07e468d8adc4adaf8ce74b27f8ec345190d3971a791ba9264b9c0d5eb48a1341",
-          "proof_commit": "faf83d6ea2ce15d2ebafedee29417f369ae3dadb"
+          "proof_sha256": "fc7804744b79395c1f7ea2ca4d44f0841cabe22506a43bccd2578f37f28681c0",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-039",
@@ -766,8 +766,8 @@
           "jira": "SCRUM-52",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-040/README.md",
-          "proof_sha256": "fb24ea161bfe972fef88b767713ba082ea803acc20e49de1752e0b4da95a2e83",
-          "proof_commit": "400e2cc8b9888741edd9d9c75cd3c92d44736b8d"
+          "proof_sha256": "2c51a478c1ad005d8c4e77c1c7831d4dad523c20bb547bcebd349d8a75e3937f",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-041",
@@ -782,8 +782,8 @@
           "jira": "SCRUM-58",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-042/README.md",
-          "proof_sha256": "61c6132fb395e308240c75e7bb52ae6cae252daf6b88f6105b367b63252014cc",
-          "proof_commit": "c945e66eab987ff4917c777ce78d64deeed695da"
+          "proof_sha256": "9366d7ade4d4e614c9c2aa64e7f933fbe78d31447e963948221cb74c0845ccbf",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-052",
@@ -797,25 +797,25 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-056",
           "jira": "SCRUM-68",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-056/README.md",
-          "proof_sha256": "d0cc4a1ac97e62599f4667c9e460753fa818238df96c70dee0b777bdcda7850e",
-          "proof_commit": "f439ac0bc0f9ae2ae1ad40a64748d8f9ca5d1a46"
+          "proof_sha256": "33c34a04301d831a5e8135bd70e3ce9a68615997ee7e5894128bc219e1f4c383",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -838,16 +838,16 @@
           "jira": "SCRUM-59",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-044/README.md",
-          "proof_sha256": "7afdf2c9ca937b174c65bc2a74b35664a4a2609f918b8c5b509e91d20dacde83",
-          "proof_commit": "2ef334a52a56162b72b3b7f0fbbbbf422b15ba06"
+          "proof_sha256": "0f36248ab8731070dae4e05c06ee619e53a081891e197d91159def087461f8b3",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-045",
           "jira": "SCRUM-60",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-045/README.md",
-          "proof_sha256": "68b3da6cd52c9131a96e0624f70d1b04362f0400ac894ad83d3ed41be8e62413",
-          "proof_commit": "c0fe05cfbdbef8dbabddf050d0df227137f98819"
+          "proof_sha256": "92c9a352190b08f24b7bb4f2e52ad92efd8f07ea70b599d37281739edf384a6d",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-052",
@@ -861,25 +861,25 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-056",
           "jira": "SCRUM-68",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-056/README.md",
-          "proof_sha256": "d0cc4a1ac97e62599f4667c9e460753fa818238df96c70dee0b777bdcda7850e",
-          "proof_commit": "f439ac0bc0f9ae2ae1ad40a64748d8f9ca5d1a46"
+          "proof_sha256": "33c34a04301d831a5e8135bd70e3ce9a68615997ee7e5894128bc219e1f4c383",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -942,16 +942,16 @@
           "jira": "SCRUM-58",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-042/README.md",
-          "proof_sha256": "61c6132fb395e308240c75e7bb52ae6cae252daf6b88f6105b367b63252014cc",
-          "proof_commit": "c945e66eab987ff4917c777ce78d64deeed695da"
+          "proof_sha256": "9366d7ade4d4e614c9c2aa64e7f933fbe78d31447e963948221cb74c0845ccbf",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-050",
@@ -964,10 +964,10 @@
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -998,8 +998,8 @@
           "jira": "SCRUM-15",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-008/README.md",
-          "proof_sha256": "e0337ce97bde2fdb03b77dd4ca174cbcd1f6a6ce3afba86b38d47309046e6ba0",
-          "proof_commit": "bc9dc8e36247a4a8c74753ca43dafc140a70c809"
+          "proof_sha256": "24e0b1b31c5a869dc6ef2047240a5ddcc4eda1893c2e0cb2bf310cc14556fd78",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-017",
@@ -1109,14 +1109,14 @@
           "story": "US-049",
           "jira": "SCRUM-47",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-049/README.md",
+          "proof_sha256": "fe67ee97808d1225a394a6f1554a1cef7bde9a923e6860157956fdaf11c88fd3",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-036",
           "jira": "SCRUM-48",
-          "jira_status": "To Do",
+          "jira_status": "In Review",
           "proof": null,
           "proof_sha256": null,
           "proof_commit": null
@@ -1126,16 +1126,16 @@
           "jira": "SCRUM-52",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-040/README.md",
-          "proof_sha256": "fb24ea161bfe972fef88b767713ba082ea803acc20e49de1752e0b4da95a2e83",
-          "proof_commit": "400e2cc8b9888741edd9d9c75cd3c92d44736b8d"
+          "proof_sha256": "2c51a478c1ad005d8c4e77c1c7831d4dad523c20bb547bcebd349d8a75e3937f",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-046",
           "jira": "SCRUM-53",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-046/README.md",
-          "proof_sha256": "09fcb5898a0094f75c0a6b2e1d184a07bb7425b3b0a4b146ea0ce77f48b05a60",
-          "proof_commit": "e6b558ba4292fcc012c295decc3d07e7f0d4c1fe"
+          "proof_sha256": "d623f2a2e8e5634d0c7462469461f0476443f3751e76b510627a95cd8a5caa24",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-047",
@@ -1150,16 +1150,16 @@
           "jira": "SCRUM-56",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-059/README.md",
-          "proof_sha256": "b7b99bfaaaa271ab3229519c43008ac2f3e062a5033566ab45ac1cfc63b6f06e",
-          "proof_commit": "ff2711cfaf3a6ab213cd3ebfad8bbdef91972a90"
+          "proof_sha256": "bc5bb783050f7f320ba387f661cebe306f268a15fa273b47cab5f45a23270054",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-044",
           "jira": "SCRUM-59",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-044/README.md",
-          "proof_sha256": "7afdf2c9ca937b174c65bc2a74b35664a4a2609f918b8c5b509e91d20dacde83",
-          "proof_commit": "2ef334a52a56162b72b3b7f0fbbbbf422b15ba06"
+          "proof_sha256": "0f36248ab8731070dae4e05c06ee619e53a081891e197d91159def087461f8b3",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-051",
@@ -1173,17 +1173,17 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -1214,16 +1214,16 @@
           "jira": "SCRUM-15",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-008/README.md",
-          "proof_sha256": "e0337ce97bde2fdb03b77dd4ca174cbcd1f6a6ce3afba86b38d47309046e6ba0",
-          "proof_commit": "bc9dc8e36247a4a8c74753ca43dafc140a70c809"
+          "proof_sha256": "24e0b1b31c5a869dc6ef2047240a5ddcc4eda1893c2e0cb2bf310cc14556fd78",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-009",
           "jira": "SCRUM-16",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-009/README.md",
-          "proof_sha256": "1c3ca6bb1d71162c799b6344c2e4bb5eb5fceb6208ab76d7abfab91a77414757",
-          "proof_commit": "8db60cf37caed8f7a592280eedea48ec7084c4a3"
+          "proof_sha256": "0615b6125276d6ceb25a037976dad7bc7a51516abb81046454946ae09b8dbe51",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-006",
@@ -1262,16 +1262,16 @@
           "jira": "SCRUM-25",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-014/README.md",
-          "proof_sha256": "556fc9c1cada28bcb5127058f50933baeef5ea083d18bf4a7418005e067e3b25",
-          "proof_commit": "c54ad3873cd0f3c8a660fa9fddeda577c31f4db3"
+          "proof_sha256": "47ddc3c54e261993de1e3af98ece94b5a9a19e4b537b569fad0a8bc4fba4d479",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-015",
           "jira": "SCRUM-26",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-015/README.md",
-          "proof_sha256": "74c72cc9bf5b128f8868118f320257860bd999ead989cc53f4b90d73e22d6609",
-          "proof_commit": "84c309cdaf5cd29618a55bda95c815ddb6b93f3f"
+          "proof_sha256": "9aa72b00398aab8062e2154045b3bcd08fbf9e7007598b2c990fb15145080227",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-016",
@@ -1350,8 +1350,8 @@
           "jira": "SCRUM-52",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-040/README.md",
-          "proof_sha256": "fb24ea161bfe972fef88b767713ba082ea803acc20e49de1752e0b4da95a2e83",
-          "proof_commit": "400e2cc8b9888741edd9d9c75cd3c92d44736b8d"
+          "proof_sha256": "2c51a478c1ad005d8c4e77c1c7831d4dad523c20bb547bcebd349d8a75e3937f",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-051",
@@ -1373,17 +1373,17 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -1422,24 +1422,24 @@
           "jira": "SCRUM-60",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-045/README.md",
-          "proof_sha256": "68b3da6cd52c9131a96e0624f70d1b04362f0400ac894ad83d3ed41be8e62413",
-          "proof_commit": "c0fe05cfbdbef8dbabddf050d0df227137f98819"
+          "proof_sha256": "92c9a352190b08f24b7bb4f2e52ad92efd8f07ea70b599d37281739edf384a6d",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -1470,8 +1470,8 @@
           "jira": "SCRUM-26",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-015/README.md",
-          "proof_sha256": "74c72cc9bf5b128f8868118f320257860bd999ead989cc53f4b90d73e22d6609",
-          "proof_commit": "84c309cdaf5cd29618a55bda95c815ddb6b93f3f"
+          "proof_sha256": "9aa72b00398aab8062e2154045b3bcd08fbf9e7007598b2c990fb15145080227",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-025",
@@ -1510,8 +1510,8 @@
           "jira": "SCRUM-50",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-038/README.md",
-          "proof_sha256": "07e468d8adc4adaf8ce74b27f8ec345190d3971a791ba9264b9c0d5eb48a1341",
-          "proof_commit": "faf83d6ea2ce15d2ebafedee29417f369ae3dadb"
+          "proof_sha256": "fc7804744b79395c1f7ea2ca4d44f0841cabe22506a43bccd2578f37f28681c0",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-039",
@@ -1526,16 +1526,16 @@
           "jira": "SCRUM-53",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-046/README.md",
-          "proof_sha256": "09fcb5898a0094f75c0a6b2e1d184a07bb7425b3b0a4b146ea0ce77f48b05a60",
-          "proof_commit": "e6b558ba4292fcc012c295decc3d07e7f0d4c1fe"
+          "proof_sha256": "d623f2a2e8e5634d0c7462469461f0476443f3751e76b510627a95cd8a5caa24",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-059",
           "jira": "SCRUM-56",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-059/README.md",
-          "proof_sha256": "b7b99bfaaaa271ab3229519c43008ac2f3e062a5033566ab45ac1cfc63b6f06e",
-          "proof_commit": "ff2711cfaf3a6ab213cd3ebfad8bbdef91972a90"
+          "proof_sha256": "bc5bb783050f7f320ba387f661cebe306f268a15fa273b47cab5f45a23270054",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-041",
@@ -1550,16 +1550,16 @@
           "jira": "SCRUM-59",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-044/README.md",
-          "proof_sha256": "7afdf2c9ca937b174c65bc2a74b35664a4a2609f918b8c5b509e91d20dacde83",
-          "proof_commit": "2ef334a52a56162b72b3b7f0fbbbbf422b15ba06"
+          "proof_sha256": "0f36248ab8731070dae4e05c06ee619e53a081891e197d91159def087461f8b3",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-045",
           "jira": "SCRUM-60",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-045/README.md",
-          "proof_sha256": "68b3da6cd52c9131a96e0624f70d1b04362f0400ac894ad83d3ed41be8e62413",
-          "proof_commit": "c0fe05cfbdbef8dbabddf050d0df227137f98819"
+          "proof_sha256": "92c9a352190b08f24b7bb4f2e52ad92efd8f07ea70b599d37281739edf384a6d",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-052",
@@ -1572,26 +1572,26 @@
         {
           "story": "US-053",
           "jira": "SCRUM-63",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-053/README.md",
+          "proof_sha256": "16bfb8e6280fb1f9bee09a859a0eec395c8b077625e2a6dc7cfc54609b90a39c",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         },
         {
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -1614,8 +1614,8 @@
           "jira": "SCRUM-11",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-002/demarrage.md",
-          "proof_sha256": "ab519a5278ab265e9f03a81aebc9e017e5b6217626df2200f70b2b31159a1702",
-          "proof_commit": "810ee60e73be83e7c73d6952c3a393176a45a31e"
+          "proof_sha256": "5e8daea438ff5575d7ed2235939b6627a690a6e134609a681788806c8c4b9f97",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-003",
@@ -1661,33 +1661,33 @@
           "story": "US-049",
           "jira": "SCRUM-47",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-049/README.md",
+          "proof_sha256": "fe67ee97808d1225a394a6f1554a1cef7bde9a923e6860157956fdaf11c88fd3",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-055",
           "jira": "SCRUM-67",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-055/README.md",
+          "proof_sha256": "a99ef885587fe05109120c9188d357725823fe50b07c16f84e34449d66476147",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -1733,14 +1733,14 @@
           "story": "US-049",
           "jira": "SCRUM-47",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-049/README.md",
+          "proof_sha256": "fe67ee97808d1225a394a6f1554a1cef7bde9a923e6860157956fdaf11c88fd3",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-036",
           "jira": "SCRUM-48",
-          "jira_status": "To Do",
+          "jira_status": "In Review",
           "proof": null,
           "proof_sha256": null,
           "proof_commit": null
@@ -1764,18 +1764,18 @@
         {
           "story": "US-053",
           "jira": "SCRUM-63",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-053/README.md",
+          "proof_sha256": "16bfb8e6280fb1f9bee09a859a0eec395c8b077625e2a6dc7cfc54609b90a39c",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         },
         {
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-050",
@@ -1789,17 +1789,17 @@
           "story": "US-055",
           "jira": "SCRUM-67",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-055/README.md",
+          "proof_sha256": "a99ef885587fe05109120c9188d357725823fe50b07c16f84e34449d66476147",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -1814,24 +1814,24 @@
           "jira": "SCRUM-53",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-046/README.md",
-          "proof_sha256": "09fcb5898a0094f75c0a6b2e1d184a07bb7425b3b0a4b146ea0ce77f48b05a60",
-          "proof_commit": "e6b558ba4292fcc012c295decc3d07e7f0d4c1fe"
+          "proof_sha256": "d623f2a2e8e5634d0c7462469461f0476443f3751e76b510627a95cd8a5caa24",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-054",
           "jira": "SCRUM-64",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-054/README.md",
+          "proof_sha256": "1acabb2f41ec1bfcbc35b610d71fcb5f6d67bb53a50645712a33ce42d79a599f",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         },
         {
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-050",
@@ -1844,10 +1844,10 @@
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -1918,24 +1918,24 @@
           "jira": "SCRUM-58",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-042/README.md",
-          "proof_sha256": "61c6132fb395e308240c75e7bb52ae6cae252daf6b88f6105b367b63252014cc",
-          "proof_commit": "c945e66eab987ff4917c777ce78d64deeed695da"
+          "proof_sha256": "9366d7ade4d4e614c9c2aa64e7f933fbe78d31447e963948221cb74c0845ccbf",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         },
         {
           "story": "US-057",
           "jira": "SCRUM-69",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-057/README.md",
+          "proof_sha256": "4143c648b7e2c9d20c230bc59cfda14bf75bc82dd4dade4149ea3037a446e283",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         }
       ]
     },
@@ -1973,9 +1973,9 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         }
       ]
     },
@@ -1997,9 +1997,9 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         }
       ]
     },
@@ -2029,9 +2029,9 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         }
       ]
     },
@@ -2069,9 +2069,9 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         }
       ]
     },
@@ -2093,9 +2093,9 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         }
       ]
     },
@@ -2125,9 +2125,9 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         }
       ]
     },
@@ -2157,9 +2157,9 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         }
       ]
     },
@@ -2188,42 +2188,42 @@
         {
           "story": "US-053",
           "jira": "SCRUM-63",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-053/README.md",
+          "proof_sha256": "16bfb8e6280fb1f9bee09a859a0eec395c8b077625e2a6dc7cfc54609b90a39c",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         },
         {
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         }
       ]
     },
     {
       "id": "T09",
       "label": null,
-      "status": "non valide",
+      "status": "partiel",
       "reason": "CdC de reference non fourni : libelle et correspondance du test a confirmer",
       "declared_story_references": [
         {
           "story": "US-053",
           "jira": "SCRUM-63",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-053/README.md",
+          "proof_sha256": "16bfb8e6280fb1f9bee09a859a0eec395c8b077625e2a6dc7cfc54609b90a39c",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         },
         {
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         }
       ]
     },
@@ -2244,18 +2244,18 @@
         {
           "story": "US-053",
           "jira": "SCRUM-63",
-          "jira_status": "To Do",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "jira_status": "In Progress",
+          "proof": "Docs/evidence/US-053/README.md",
+          "proof_sha256": "16bfb8e6280fb1f9bee09a859a0eec395c8b077625e2a6dc7cfc54609b90a39c",
+          "proof_commit": "54ede5353c494d94f330e41a8f2cca0982545cb3"
         },
         {
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         }
       ]
     },
@@ -2285,9 +2285,9 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         }
       ]
     },
@@ -2310,16 +2310,16 @@
           "jira": "SCRUM-59",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-044/README.md",
-          "proof_sha256": "7afdf2c9ca937b174c65bc2a74b35664a4a2609f918b8c5b509e91d20dacde83",
-          "proof_commit": "2ef334a52a56162b72b3b7f0fbbbbf422b15ba06"
+          "proof_sha256": "0f36248ab8731070dae4e05c06ee619e53a081891e197d91159def087461f8b3",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         }
       ]
     },
@@ -2341,9 +2341,9 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         }
       ]
     },
@@ -2366,8 +2366,8 @@
           "jira": "SCRUM-52",
           "jira_status": "Done",
           "proof": "Docs/evidence/US-040/README.md",
-          "proof_sha256": "fb24ea161bfe972fef88b767713ba082ea803acc20e49de1752e0b4da95a2e83",
-          "proof_commit": "400e2cc8b9888741edd9d9c75cd3c92d44736b8d"
+          "proof_sha256": "2c51a478c1ad005d8c4e77c1c7831d4dad523c20bb547bcebd349d8a75e3937f",
+          "proof_commit": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb"
         },
         {
           "story": "US-051",
@@ -2381,9 +2381,9 @@
           "story": "US-060",
           "jira": "SCRUM-65",
           "jira_status": "In Progress",
-          "proof": null,
-          "proof_sha256": null,
-          "proof_commit": null
+          "proof": "Docs/evidence/US-060/README.md",
+          "proof_sha256": "51d7d4b22c7b6799dee0e91ef63fa5cc099590f4c09714df01bae62a3efa2bc8",
+          "proof_commit": "7c29d1811acce99f5badf6ccf21c5ba474d3a845"
         }
       ]
     }

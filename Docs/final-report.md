@@ -2,6 +2,8 @@
 
 Date : 18 décembre 2026. **Version candidate de qualification, pas une déclaration de recette finale complète.** Les validations multi-hôtes, mesures MISP et approbations de l'équipe restent ouvertes. Les branches de travail proposées ne deviennent pas réalisées dans `develop` par leur seule présence dans une PR.
 
+Actualisation : [audit exhaustif du backlog](tracking/project-audit-2026-12-18.md). La PR #66 est désormais fusionnée dans develop et présente dans cette branche actualisée ; la PR #67 reste ouverte. Le tag RC1 ci-dessous conserve son contenu historique antérieur à cette actualisation.
+
 ## Problème et architecture réalisée
 
 Le projet vise le partage de renseignements CTI entre organisations avec sélection du contenu, confidentialité et historique commun. Chaque organisation garde son MISP. CTI prépare le contenu partageable ; Sharing fige un instantané, chiffre le paquet et protège sa clé pour les destinataires ; le service blockchain signe et suit les transactions sur les registres Besu. La passerelle rattache les actions à une session et un rôle locaux. Le coordinateur instruit les admissions et publie l'annuaire authentifié des identités publiques.

@@ -6,6 +6,8 @@ Partage de renseignements sur les menaces entre organisations : MISP pour les re
 
 Suivi des user stories, statuts Jira relevés et preuves de vérification : [backlog et suivi des changements](Docs/tracking/backlog.md).
 
+État de clôture : [audit des 63 US, livraisons récentes et validations restantes](Docs/tracking/project-audit-2026-12-18.md).
+
 Pour préparer le rapport : [catalogue des captures par user story](Docs/evidence/README.md), avec légendes, provenance et limites des tests.
 
 Utiliser la plateforme : [guide illustré des utilisateurs et administrateurs (US-056)](Docs/user-guide/README.md), [atelier synthétique A → B](Docs/user-guide/workshop.md).

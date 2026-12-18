@@ -1,0 +1,461 @@
+{
+  "observed_at": "2026-12-18",
+  "source": "Live Jira project SCRUM; all pages read (hasNextPage false). GitHub PRs and origin/develop fetched in this session.",
+  "develop": "7c66222476ae4f6673815babf2c280c376bcbb7e",
+  "stories_total": 63,
+  "stories_done": 56,
+  "stories_open": 7,
+  "tasks_in_review": 4,
+  "project_fully_accepted": false,
+  "pull_requests": [
+    {
+      "number": 65,
+      "state": "closed",
+      "merged": true,
+      "head_sha": "501ea9ba0bc1a94e3df64be63f7962fd4b4fdddb",
+      "merge_commit_sha": "a9cec57d9285d3bf3fd8e7d4e59e33214bb1831f"
+    },
+    {
+      "number": 66,
+      "state": "closed",
+      "merged": true,
+      "head_sha": "7c29d1811acce99f5badf6ccf21c5ba474d3a845",
+      "merge_commit_sha": "7c66222476ae4f6673815babf2c280c376bcbb7e"
+    },
+    {
+      "number": 67,
+      "state": "open",
+      "merged": false,
+      "head_sha": "efbd359bd8b3abacc4383c76892a92fdb4ffc519",
+      "merge_commit_sha": null
+    },
+    {
+      "number": 68,
+      "state": "open",
+      "merged": false,
+      "head_sha": "dc17ccd59122508ddebae2145cb92d436578c9f7",
+      "merge_commit_sha": "336428af93000e3bff062c725789301e46214293"
+    }
+  ],
+  "items": [
+    {
+      "key": "SCRUM-10",
+      "story": "US-001",
+      "title": "[US-001] Figer les contrats d’interface et les décisions du socle",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-11",
+      "story": "US-002",
+      "title": "[US-002] Créer le dépôt et les applications minimales exécutables",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-12",
+      "story": "US-003",
+      "title": "[US-003] Démarrer quatre validateurs Besu QBFT sans frais de transaction",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-13",
+      "story": "US-005",
+      "title": "[US-005] Provisionner les secrets et les clés propres à chaque organisation",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-14",
+      "story": "US-007",
+      "title": "[US-007] Implémenter le registre des organisations et des habilitations",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-15",
+      "story": "US-008",
+      "title": "[US-008] Se connecter et fermer une session utilisateur locale",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-16",
+      "story": "US-009",
+      "title": "[US-009] Appliquer les rôles et l’isolation entre organisations",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-17",
+      "story": "US-004",
+      "title": "[US-004] Préparer le corpus synthétique de référence A, B et C",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-18",
+      "story": "US-006",
+      "title": "[US-006] Installer deux MISP isolés avec stockage persistant",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-19",
+      "story": "US-017",
+      "title": "[US-017] Vérifier les changements par un pipeline reproductible",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-20",
+      "story": "US-010",
+      "title": "[US-010] Connecter le service CTI au MISP local et diagnostiquer la liaison",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-21",
+      "story": "US-011",
+      "title": "[US-011] Implémenter le contrat des publications et de leur cycle de vie",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-22",
+      "story": "US-012",
+      "title": "[US-012] Déployer les contrats du socle et publier leurs adresses",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-23",
+      "story": "US-013",
+      "title": "[US-013] Soumettre une transaction signée depuis le service blockchain local",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-24",
+      "story": "US-018",
+      "title": "[US-018] Parcourir et consulter les événements du MISP local",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-25",
+      "story": "US-014",
+      "title": "[US-014] Déposer et suivre une demande d’adhésion d’entreprise",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-26",
+      "story": "US-015",
+      "title": "[US-015] Approuver une entreprise et lier son compte au registre",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-27",
+      "story": "US-020",
+      "title": "[US-020] Publier un annuaire authentifié des clés publiques de chiffrement",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-28",
+      "story": "US-016",
+      "title": "[US-016] Créer et habiliter les collaborateurs de son entreprise",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-29",
+      "story": "US-019",
+      "title": "[US-019] Créer un événement local avec des IOC valides syntaxiquement",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-30",
+      "story": "US-021",
+      "title": "[US-021] Préparer un brouillon avec champs et destinataires choisis",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-31",
+      "story": "US-022",
+      "title": "[US-022] Produire un paquet chiffré et son empreinte de référence",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-32",
+      "story": "US-023",
+      "title": "[US-023] Protéger la clé du paquet pour les destinataires autorisés",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-33",
+      "story": "US-024",
+      "title": "[US-024] Conserver un paquet chiffré dans un stockage privé atomique",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-34",
+      "story": "US-025",
+      "title": "[US-025] Consulter une preuve et ses droits depuis le registre de référence",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-35",
+      "story": "US-026",
+      "title": "[US-026] Publier un brouillon jusqu’à confirmation de sa preuve",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-36",
+      "story": "US-028",
+      "title": "[US-028] Authentifier une requête d’échange et empêcher son rejeu",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-37",
+      "story": "US-048",
+      "title": "[US-048] Protéger les interfaces et échanges par TLS et des règles réseau",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-38",
+      "story": "US-027",
+      "title": "[US-027] Indexer les événements confirmés et reprendre après redémarrage",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-39",
+      "story": "US-034",
+      "title": "[US-034] Documenter les observations et le contexte ATT&CK d’un événement",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-40",
+      "story": "US-029",
+      "title": "[US-029] Servir uniquement le paquet d’une publication autorisée",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-41",
+      "story": "US-030",
+      "title": "[US-030] Consulter un catalogue de publications accessibles à son entreprise",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-42",
+      "story": "US-031",
+      "title": "[US-031] Récupérer, vérifier et prévisualiser un paquet reçu",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-43",
+      "story": "US-032",
+      "title": "[US-032] Importer une publication vérifiée dans son MISP sans doublon",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-44",
+      "story": "US-033",
+      "title": "[US-033] Démontrer le premier parcours complet A vers B avec refus pour C",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-45",
+      "story": "US-035",
+      "title": "[US-035] Suspendre une entreprise et faire appliquer son statut courant",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-46",
+      "story": "US-037",
+      "title": "[US-037] Reprendre une publication interrompue sans la dupliquer",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-47",
+      "story": "US-049",
+      "title": "[US-049] Répartir le laboratoire sur plusieurs machines",
+      "status": "In Progress"
+    },
+    {
+      "key": "SCRUM-48",
+      "story": "US-036",
+      "title": "[US-036] Renouveler une clé de chiffrement sans perdre les anciennes versions",
+      "status": "In Review"
+    },
+    {
+      "key": "SCRUM-49",
+      "story": "US-043",
+      "title": "[US-043] Déployer un registre d’évaluations attribuées aux organisations",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-50",
+      "story": "US-038",
+      "title": "[US-038] Publier une correction liée à la version précédente",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-51",
+      "story": "US-039",
+      "title": "[US-039] Retirer une publication tout en conservant sa trace",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-52",
+      "story": "US-040",
+      "title": "[US-040] Accorder ou retirer l’accès d’un destinataire à une publication",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-53",
+      "story": "US-046",
+      "title": "[US-046] Corréler les opérations et surveiller l’état des services",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-54",
+      "story": "US-047",
+      "title": "[US-047] Sauvegarder et restaurer les données hors chaîne et secrets protégés",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-55",
+      "story": "US-058",
+      "title": "[US-058] Suivre et reprendre une réception interrompue sans double import",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-56",
+      "story": "US-059",
+      "title": "[US-059] Auditer les actions des utilisateurs sans exposer leurs secrets",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-57",
+      "story": "US-041",
+      "title": "[US-041] Consulter la chronologie des versions et décisions de partage",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-58",
+      "story": "US-042",
+      "title": "[US-042] Importer une nouvelle version sans écraser l’analyse locale",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-59",
+      "story": "US-044",
+      "title": "[US-044] Soumettre une évaluation documentée d’un renseignement reçu",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-60",
+      "story": "US-045",
+      "title": "[US-045] Afficher les évaluations sans les confondre avec une preuve de vérité",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-61",
+      "story": "US-051",
+      "title": "[US-051] Exécuter la recette de sécurité des API et de l’isolation",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-62",
+      "story": "US-052",
+      "title": "[US-052] Vérifier les invariants des contrats face aux appels abusifs",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-63",
+      "story": "US-053",
+      "title": "[US-053] Vérifier la reprise après panne et l’indisponibilité des contenus",
+      "status": "In Progress"
+    },
+    {
+      "key": "SCRUM-64",
+      "story": "US-054",
+      "title": "[US-054] Mesurer le coût du registre par rapport au partage MISP seul",
+      "status": "In Progress"
+    },
+    {
+      "key": "SCRUM-65",
+      "story": "US-060",
+      "title": "[US-060] Relier les exigences du cahier des charges aux preuves de recette",
+      "status": "In Progress"
+    },
+    {
+      "key": "SCRUM-66",
+      "story": "US-050",
+      "title": "[US-050] Limiter le stockage et nettoyer les préparations orphelines",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-67",
+      "story": "US-055",
+      "title": "[US-055] Rédiger et faire tester le guide de déploiement et de récupération",
+      "status": "In Progress"
+    },
+    {
+      "key": "SCRUM-68",
+      "story": "US-056",
+      "title": "[US-056] Rédiger le guide des utilisateurs et des administrateurs",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-69",
+      "story": "US-057",
+      "title": "[US-057] Livrer le rapport final et une démonstration reproductible",
+      "status": "In Progress"
+    },
+    {
+      "key": "SCRUM-70",
+      "story": null,
+      "title": "Ajouter les routes de santé de sharing et blockchain aux contrats OpenAPI v1",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-71",
+      "story": "US-061",
+      "title": "[US-061] Naviguer dans l'application par une barre de navigation et des pages dédiées",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-72",
+      "story": "US-062",
+      "title": "[US-062] Observer le réseau blockchain et vérifier une preuve depuis l'application",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-73",
+      "story": "US-063",
+      "title": "[US-063] Gouverner les admissions par un vote multi-signatures du consortium",
+      "status": "Done"
+    },
+    {
+      "key": "SCRUM-74",
+      "story": null,
+      "title": "Test instable : test_ecritures_concurrentes_une_seule_gagne (sharing/test_storage.py)",
+      "status": "In Review"
+    },
+    {
+      "key": "SCRUM-75",
+      "story": null,
+      "title": "[Défaut sécurité] Protéger la première liaison de gouvernance contre la substitution de registre",
+      "status": "In Review"
+    },
+    {
+      "key": "SCRUM-76",
+      "story": null,
+      "title": "[Défaut intégration] Autoriser les jetons internes sur les lectures mixtes du registre",
+      "status": "In Review"
+    },
+    {
+      "key": "SCRUM-77",
+      "story": null,
+      "title": "[Défaut tests Windows] Fermer la connexion SQLite d'initialisation de NonceStore",
+      "status": "In Review"
+    }
+  ],
+  "snapshot_stage": "Initial live snapshot, before updating the open PR branches; Jira statuses were not changed by this audit.",
+  "branch_updates": [
+    {
+      "pr": 67,
+      "merge_develop_commit": "81ebb87424d4626df5a2b93c85448c0f4fdd4b9f"
+    },
+    {
+      "pr": 68,
+      "merge_develop_commit": "c149c61931267d6425977eacdea1fba4b4479846"
+    }
+  ]
+}
