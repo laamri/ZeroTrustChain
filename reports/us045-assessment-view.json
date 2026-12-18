@@ -1,0 +1,120 @@
+{
+  "story": "US-045",
+  "revision": "1e071afd58c40e23d16bc230f8243b4e1bb11934",
+  "passed": true,
+  "checks": [
+    {
+      "scenario": "real-crypto-reception-verified-against-live-registry",
+      "passed": true
+    },
+    {
+      "scenario": "assessment-accepted-without-plaintext-in-task",
+      "passed": true
+    },
+    {
+      "scenario": "real-confirmed-receipt",
+      "passed": true
+    },
+    {
+      "scenario": "contract-attributes-assessor-from-signer",
+      "passed": true
+    },
+    {
+      "scenario": "protected-packet-hash-is-actual-registry-hash",
+      "passed": true
+    },
+    {
+      "scenario": "same-key-replay-does-not-add-chain-transaction",
+      "passed": true
+    },
+    {
+      "scenario": "second-logical-assessment-refused",
+      "passed": true
+    },
+    {
+      "scenario": "local-justification-verified-against-live-history",
+      "passed": true
+    },
+    {
+      "scenario": "producer-receives-confirmed-ciphertext-and-own-envelope",
+      "passed": true
+    },
+    {
+      "scenario": "producer-decrypts-authenticated-protected-detail",
+      "passed": true
+    },
+    {
+      "scenario": "outsider-denied-package-and-envelope",
+      "passed": true
+    },
+    {
+      "scenario": "view-index-not-up-to-date-is-explicit",
+      "passed": true
+    },
+    {
+      "scenario": "view-direct-registry-read-works-with-index-behind",
+      "passed": true
+    },
+    {
+      "scenario": "view-pending-transaction-is-not-a-confirmed-opinion",
+      "passed": true
+    },
+    {
+      "scenario": "view-second-opinion-receipt-mined",
+      "passed": true
+    },
+    {
+      "scenario": "view-contradictory-opinions-keep-authors-and-version",
+      "passed": true
+    },
+    {
+      "scenario": "view-producer-opens-verified-justification-via-api",
+      "passed": true
+    },
+    {
+      "scenario": "view-corrupt-detail-refused-before-envelope-fetch",
+      "passed": true
+    },
+    {
+      "scenario": "current-rights-change-blocks-future-detail-transfer",
+      "passed": true
+    }
+  ],
+  "topology": {
+    "registry": "Real Solidity on isolated Hardhat, chain_id=20261; no QBFT",
+    "blockchain": "Real subprocess, loopback HTTP, authenticated sharing caller",
+    "sharing": "Real ASGI API, CTI1/RSA crypto and persistent stores",
+    "directory": "Verified-key and signing-key fixtures",
+    "reception": "Signed mock transport; no MISP or producer HTTP process",
+    "consultation": "Producer Sharing with its own blockchain HTTP service; signed mock assessor transport; deliberately lagging index and real pending transaction"
+  },
+  "source_sha256": {
+    "services/sharing/app/assessments.py": "20d54a9ac7ccf0c264ed1b903518fab391abc50faee1cab73842d3d5fa9ed187",
+    "services/sharing/app/packets.py": "5d3b976d2e07e7cb2f6965ec3fd9b46c8fe17fff99809b6fe3ac4ac51a16e9ed",
+    "services/sharing/app/main.py": "58a7dd158c9ee719569fd8eb0e0474b50ff85747449747a713389ad845a84b24",
+    "libs/ztc_auth/ztc_auth/middleware.py": "d68857f4321443c84bee09435838bcd8a302cc7e48498c7687df2cbc9b272c26",
+    "libs/ztc_auth/ztc_auth/matrix.py": "ce6073be06ac576306115408ab5bda26245cdb64775f9f8dbe76c94ddd3152e0",
+    "Docs/contracts/v1/role-matrix.v1.json": "9bda24610eb87ed95cdb90a6f7bbc7ee80f8f0d8f3bceca34939ca8c25a5cd6e",
+    "scripts/e2e_assessments.py": "6f75c489b391b9a750c2cb903f37577229a5a85422f21015468a940696c0cb14",
+    "contracts/src/AssessmentRegistry.sol": "16d01f964444c37dfef41308f636ac41f26fc1107fe52f5eaa885c224ff8d44b",
+    "scripts/assessment_view_recipe.py": "b466705f9e733916ad8528c675bfc2c8a91bef5387d438f2481eb74919f6d101",
+    "services/sharing/app/assessment_view.py": "d8b5c260b0deb0cb2242c4cfa7606108a91b2131afac1d19e972057f1431ebf6",
+    "services/blockchain/app/ledger/reads.py": "7b6b678c8777e196b6e8c691abf7ac1a57d726386def93bdee6606a3ac3b5bad"
+  },
+  "contracts": {
+    "OrganizationRegistry": {
+      "address": "0x7ac58708a5830aAF3642E91818E6f678fdEB6A90",
+      "runtime_code_sha256": "1687269c7e200112e1325526fb8b90c44c6c823e4f2daf3e9ec2336a382d97b8"
+    },
+    "PublicationRegistry": {
+      "address": "0xdc3181e636Eddec7dA8A8443a1ecDD2e3D180760",
+      "runtime_code_sha256": "5920cce1767288ca65d8cb6bdea26f5b51e9ca5a1aea715c9410badef8a665a7"
+    },
+    "AssessmentRegistry": {
+      "address": "0xF7689a0Ae773071AC9f6418D618c33f373f28998",
+      "runtime_code_sha256": "e4a6f700f491ad18af0e2e64b6f52e9d284487c81fff2f7e366ee87fc0caa52d"
+    }
+  },
+  "receipt_block": 8,
+  "cleanup_completed": true
+}

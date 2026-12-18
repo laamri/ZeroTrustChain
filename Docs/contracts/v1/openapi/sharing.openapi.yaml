@@ -21,6 +21,40 @@ components:
         application/problem+json:
           schema: {$ref: '../schemas/error.schema.json'}
   schemas:
+    PartnerAssessments:
+      type: object
+      additionalProperties: false
+      required: [publication_id, version, source, items]
+      properties:
+        publication_id: {$ref: ../schemas/common.schema.json#/$defs/PublicationId}
+        version: {$ref: ../schemas/common.schema.json#/$defs/Version}
+        source: {const: registry}
+        items:
+          type: array
+          maxItems: 33
+          items:
+            type: object
+            additionalProperties: false
+            required: [assessment, display_name, justification_access]
+            properties:
+              assessment: {$ref: ../schemas/assessment.schema.json}
+              display_name: {type: [string, 'null'], maxLength: 80}
+              justification_access: {enum: [eligible, restricted]}
+    PartnerJustification:
+      type: object
+      additionalProperties: false
+      required: [assessment, justification, integrity]
+      properties:
+        assessment: {$ref: ../schemas/assessment.schema.json}
+        justification: {type: string, minLength: 10, maxLength: 4000}
+        integrity:
+          type: object
+          additionalProperties: false
+          required: [expected_sha256, computed_sha256, match]
+          properties:
+            expected_sha256: {$ref: ../schemas/common.schema.json#/$defs/Sha256}
+            computed_sha256: {$ref: ../schemas/common.schema.json#/$defs/Sha256}
+            match: {const: true}
     RecipientChange:
       type: object
       additionalProperties: false
@@ -135,6 +169,49 @@ components:
       description: Jeton court émis par la passerelle (aud = service cible, org_id, user_id, role). Appels internes uniquement,
         réseau privé de l'organisation.
 paths:
+  /api/v1/sharing/publications/{publication_id}/versions/{version}/assessments:
+    get:
+      operationId: listVersionAssessments
+      summary: Consulter les avis confirmés de la version accessible (US-045)
+      description: 'Droits courants relus ; métadonnées du registre uniquement. Les tâches locales et le retard de l’index sont présentés séparément par leurs interfaces existantes.'
+      x-roles: [reader, contributor, org_admin]
+      parameters:
+      - {name: publication_id, in: path, required: true, schema: {$ref: ../schemas/common.schema.json#/$defs/PublicationId}}
+      - {name: version, in: path, required: true, schema: {$ref: ../schemas/common.schema.json#/$defs/Version}}
+      responses:
+        '200':
+          description: Avis confirmés, auteur et version, sans verdict automatique
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PartnerAssessments'}
+        '401': {$ref: '#/components/responses/DirectoryError'}
+        '403': {$ref: '#/components/responses/DirectoryError'}
+        '404': {$ref: '#/components/responses/DirectoryError'}
+        '422': {$ref: '#/components/responses/DirectoryError'}
+        '503': {$ref: '#/components/responses/DirectoryError'}
+  /api/v1/sharing/publications/{publication_id}/versions/{version}/assessments/{assessor_org_id}/justification:
+    get:
+      operationId: getPartnerAssessmentJustification
+      summary: Ouvrir une justification autorisée et vérifiée (US-045)
+      description: 'Politique US-044 : évaluateur et producteur original. Échange HTTPS signé, empreinte du registre avant déchiffrement, profil et contexte vérifiés, droits relus avant restitution. Aucun cache du clair.'
+      x-roles: [reader, contributor, org_admin]
+      parameters:
+      - {name: publication_id, in: path, required: true, schema: {$ref: ../schemas/common.schema.json#/$defs/PublicationId}}
+      - {name: version, in: path, required: true, schema: {$ref: ../schemas/common.schema.json#/$defs/Version}}
+      - {name: assessor_org_id, in: path, required: true, schema: {$ref: ../schemas/common.schema.json#/$defs/OrgId}}
+      responses:
+        '200':
+          description: Justification vérifiée, Cache-Control no-store
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PartnerJustification'}
+        '401': {$ref: '#/components/responses/DirectoryError'}
+        '403': {$ref: '#/components/responses/DirectoryError'}
+        '404': {$ref: '#/components/responses/DirectoryError'}
+        '409': {$ref: '#/components/responses/DirectoryError'}
+        '410': {$ref: '#/components/responses/DirectoryError'}
+        '422': {$ref: '#/components/responses/DirectoryError'}
+        '503': {$ref: '#/components/responses/DirectoryError'}
   /api/v1/sharing/operations/status:
     get:
       operationId: getSharingOperations

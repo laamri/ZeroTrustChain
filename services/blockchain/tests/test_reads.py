@@ -516,3 +516,34 @@ def test_avis_incoherent_echec_ferme(setup):
     with pytest.raises(ProblemError) as exc:
         reader.history(PUB)
     assert exc.value.code == "CHAIN_UNREACHABLE"
+
+
+def test_version_specific_opinions_are_bounded_and_do_not_read_other_versions(setup):
+    reader, chain, _ = setup
+    with_assessments(reader, chain)
+    chain.assessments[(bytes.fromhex(PUB[2:]), 2)] = [('malformed-unrelated-version',)]
+    result = reader.assessments(PUB, 1)
+    assert result['publication_id'] == PUB and result['version'] == 1
+    assert [row['verdict'] for row in result['assessments']] == ['corroborated', 'doubtful']
+    assert all(row['version'] == 1 for row in result['assessments'])
+
+
+def test_unknown_assessment_version_is_not_an_empty_success(setup):
+    reader, chain, _ = setup
+    with_assessments(reader, chain)
+    with pytest.raises(ProblemError) as error: reader.assessments(PUB, 2)
+    assert error.value.code == 'NOT_FOUND'
+
+
+@pytest.mark.parametrize('variant', ['duplicate', 'oversized', 'malformed', 'unknown-verdict'])
+def test_invalid_version_assessment_records_fail_closed(setup, variant):
+    reader, chain, _ = setup
+    with_assessments(reader, chain)
+    pub = bytes.fromhex(PUB[2:])
+    rows = chain.assessments[(pub, 1)]
+    if variant == 'duplicate': rows.append(rows[0])
+    if variant == 'oversized': chain.assessments[(pub, 1)] = [rows[0]] * 34
+    if variant == 'malformed': chain.assessments[(pub, 1)] = [('invalid',)]
+    if variant == 'unknown-verdict': chain.assessments[(pub, 1)] = [(bytes.fromhex(ORG_B[2:]), ACCOUNT_A, 9, 30, b'\xe1' * 32, 12)]
+    with pytest.raises(ProblemError) as error: reader.assessments(PUB, 1)
+    assert error.value.code == 'CHAIN_UNREACHABLE'

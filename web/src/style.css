@@ -249,6 +249,16 @@ form.verifier input[spellcheck] { font-family: ui-monospace, monospace; font-siz
 
 /* Chronologie d'une publication (US-041) */
 .stack { display: grid; gap: 1.25rem; align-content: start; min-width: 0; }
+.partner-assessments { margin-block: 1.25rem; }
+.assessment-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.assessment-heading h4 { margin: 0; }
+.assessment-cards { display: grid; gap: 1rem; }
+.assessment-card { padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); overflow-wrap: anywhere; }
+.assessment-card h5 { margin: 0 0 .5rem; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.assessment-local { padding: .75rem; border-left: 3px solid var(--muted); background: var(--surface); }
+.assessment-detail { margin-top: 1rem; padding: .75rem; background: var(--surface); }
+.assessment-detail p { white-space: pre-wrap; }
+@media (max-width: 640px) { .assessment-card .kv { grid-template-columns: minmax(0, 1fr); } }
 .timeline { list-style: none; margin: 0; padding: 0; position: relative; }
 .timeline::before { content: ''; position: absolute; left: 7px; top: 6px; bottom: 6px; width: 2px; background: var(--line); }
 .tl-item { position: relative; padding: 0 0 1.1rem 1.9rem; }

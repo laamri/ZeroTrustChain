@@ -205,6 +205,7 @@ def test_aucune_route_ne_sert_les_paquets(monkeypatch, tmp_path):
     # dans le registre avant toute transmission (tests/test_exchange.py).
     from app import exchange, assessments
     assert paths <= {exchange.PACKAGE_PATH, exchange.ENVELOPE_PATH, main.HEALTH_PATH, main.DRAFTS_PATH, main.DRAFT_PATH, main.PREVIEW_PATH, main.PUBLISH_PATH, main.RETRY_PATH,
+                     main.ASSESSMENT_VIEW_PATH, main.ASSESSMENT_VIEW_PATH + "/{assessor_org_id}/justification",  # US-045 : avis et détail vérifié
                      assessments.BASE, assessments.BASE + "/{operation_id}", assessments.BASE + "/{operation_id}/justification",
                      assessments.EXCHANGE + "/package", assessments.EXCHANGE + "/key-envelope",  # US-044 : contrôle signé et reçu confirmé
                      main.DIRECTORY_PATH, main.KEY_PATH, main.CATALOG_PATH, main.CATALOG_ENTRY_PATH,

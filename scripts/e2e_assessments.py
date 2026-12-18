@@ -53,6 +53,7 @@ def await_ready(process, probe, timeout=30):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report', type=Path, default=ROOT / 'reports/us044-assessments.json')
+    parser.add_argument('--partner-view', action='store_true', help='Also exercise US-045 consultation on the real registry')
     parser.add_argument('--diagnostics', type=Path, help='Private NEW file outside repository; never publish')
     args = parser.parse_args()
     if args.diagnostics and (args.diagnostics.resolve() == ROOT or ROOT in args.diagnostics.resolve().parents):
@@ -62,10 +63,18 @@ def main():
             blockchain='Real subprocess, loopback HTTP, authenticated sharing caller',
             sharing='Real ASGI API, CTI1/RSA crypto and persistent stores',
             directory='Verified-key and signing-key fixtures', reception='Signed mock transport; no MISP or producer HTTP process'))
+    if args.partner_view:
+        report['story'] = 'US-045'
+        report['topology']['consultation'] = 'Producer Sharing with its own blockchain HTTP service; signed mock assessor transport; deliberately lagging index and real pending transaction'
+        if args.report == ROOT / 'reports/us044-assessments.json': args.report = ROOT / 'reports/us045-assessment-view.json'
     report['source_sha256'] = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in (
         'services/sharing/app/assessments.py', 'services/sharing/app/packets.py', 'services/sharing/app/main.py',
         'libs/ztc_auth/ztc_auth/middleware.py', 'libs/ztc_auth/ztc_auth/matrix.py', 'Docs/contracts/v1/role-matrix.v1.json',
         'scripts/e2e_assessments.py', 'contracts/src/AssessmentRegistry.sol')}
+    if args.partner_view:
+        for name in ('scripts/assessment_view_recipe.py', 'services/sharing/app/assessment_view.py',
+                     'services/blockchain/app/ledger/reads.py'):
+            report['source_sha256'][name] = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
     phase = 'initialization'
     with recovery.private_temp() as work, ExitStack() as stack:
         processes = []
@@ -196,6 +205,13 @@ def main():
             clear = packets.open_packet(blob.content, key, packets.PacketContext(PUB, 1, ORG_A), task['justification_sha256'], profile=assessments.PROFILE)
             check('producer-decrypts-authenticated-protected-detail', clear['content']['justification'] == body['justification'])
             check('outsider-denied-package-and-envelope', all(download(ORG_C, kind).status_code == 404 for kind in ('package', 'key-envelope')))
+            if args.partner_view:
+                phase = 'consult partner assessments (US-045)'
+                from assessment_view_recipe import exercise
+                exercise(root=ROOT, work=work, stack=stack, launch=launch, await_ready=await_ready, free_port=free_port,
+                    check=check, w3=w3, rpc=rpc, manifest_file=manifest_file, contracts=contracts, accounts=accounts,
+                    transact=transact, owner=app, owner_http=client, signing=signing, rsa=RSA,
+                    pub=PUB, assessor=ORG_A, producer=ORG_B, other=ORG_C, expected=body['justification'])
             phase = 'revoke recipient rights and recheck access'
             transact(contracts['PublicationRegistry'].functions.updateRecipients(PUB, 1, [ORG_C]), 'producer')
             check('current-rights-change-blocks-future-detail-transfer', download(ORG_B, 'package').status_code == 404)
@@ -214,7 +230,7 @@ def main():
                     for name in ('deployment', 'blockchain'):
                         path = work / (name + '.log')
                         if path.exists(): diagnostic.write(path.read_bytes())
-            print('US-044 failed during: ' + phase, file=sys.stderr)
+            print(report.get('story', 'US-044') + ' failed during: ' + phase, file=sys.stderr)
         finally:
             report['cleanup_completed'] = True
             for process in reversed(processes):
@@ -227,7 +243,7 @@ def main():
             gc.collect()  # Release temporary SQLite connection cycles before Windows directory cleanup.
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
-    print(f"US-044: {len(report['checks'])} checks; passed={report['passed']}")
+    print(f"{report['story']}: {len(report['checks'])} checks; passed={report['passed']}")
     return 0 if report['passed'] else 1
 
 

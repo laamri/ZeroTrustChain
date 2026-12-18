@@ -85,6 +85,9 @@ class ChainReader:
     def history(self, publication_id: str) -> dict:
         return self._get(f"/api/v1/chain/proofs/{publication_id}/history")
 
+    def assessments(self, publication_id: str, version: int) -> dict:
+        return self._get(f"/api/v1/chain/proofs/{publication_id}/versions/{version}/assessments")
+
     def candidates(self, recipient: str) -> dict:
         """US-030 : références candidates de l'index (listIndexedPublications) ; droits à relire avec proof()."""
         return self._get(f"/internal/chain/index/publications?recipient={recipient}")

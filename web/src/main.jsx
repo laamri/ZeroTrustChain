@@ -55,6 +55,7 @@ import RecipientAccessPanel from './RecipientAccessPanel.jsx';
 import AuditPanel from './AuditPanel.jsx';
 import OperationsPanel from './OperationsPanel.jsx';
 import AssessmentPanel from './AssessmentPanel.jsx';
+import PartnerAssessmentsPanel, { AssessmentVersions } from './PartnerAssessmentsPanel.jsx';
 import { publishedVersions } from './recipientAccess.js';
 import {
   BLOCKS_PATH, HEALTH_LABELS, NETWORK_PATH, ageLabel, blocksUrl, describeChainProblem, faultTolerance, networkHealth,
@@ -1821,6 +1822,7 @@ function CatalogEntry({ item, onClose, canReceive = false, canTimeline = false }
       <p className="note small">
         Métadonnées du registre uniquement. Le contenu ne sera obtenu qu’auprès du producteur, par l’échange autorisé.
       </p>
+      {pubn && <PartnerAssessmentsPanel key={`${pubn.publication_id}/${pubn.version}`} publicationId={pubn.publication_id} version={pubn.version} api={api} />}
       {pubn && canReceive && pubn.status === 'active' && <ReceptionPanel publication={pubn} />}
       <button type="button" onClick={onClose}>Fermer</button>
     </div>
@@ -2362,6 +2364,8 @@ function TimelinePage({ role }) {
                 </ul>
               )}
             </section>
+            {['producer', 'recipient'].includes(data.access) && <AssessmentVersions publicationId={data.publication_id}
+              versions={publishedVersions(data.entries)} api={api} indexInfo={data.index} />}
           </div>
         </div>
       )}
