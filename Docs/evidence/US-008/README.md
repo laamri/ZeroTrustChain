@@ -44,3 +44,7 @@ Sur `http://org-a.localhost:5173`, après connexion de `lecteur-a` :
 - Le verrouillage temporaire par identifiant permet à un tiers de bloquer un compte 15 minutes en se trompant volontairement ; c'est le compromis classique retenu ici.
 - Contrat : ajout additif du code `RATE_LIMITED` (429), annoncé par la réponse 429 de `login` mais absent de l'énumération ; ajout facultatif de `username` et `org_name` à la réponse de session pour l'affichage ; documentation de `/internal/gateway/health`.
 - Hors périmètre : routes `/api/v1/auth/users`, invitation, adhésion. Relecture par un autre membre : à faire.
+
+## Captures reutilisables pour le rapport
+
+[Galerie des captures, legendes et provenance](captures.md). Voir aussi le [catalogue general](../README.md). Les limites de verification de cette recette restent applicables.

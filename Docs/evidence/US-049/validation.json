@@ -1,0 +1,9 @@
+{
+  "revision": "bd201ca256725be663929cc522769b257a9c53cc",
+  "passed": true,
+  "unit_tests": 5,
+  "compose_profiles_checked": 4,
+  "RPC_observations": "simulated",
+  "multi_host_TLS_exchange": "not executed; hosts not supplied",
+  "independent_review": "pending"
+}

@@ -78,3 +78,7 @@ Le script réécrit son rapport et sa capture dans ce dossier. `ZTC_UI_BASE_URL`
 ## Limites de livraison
 
 Le contrat existant exige **1 à 32 destinataires**. Pour arrêter tout partage, utiliser le retrait de publication US-039. Le producteur doit conserver la clé privée correspondant à son enveloppe d'origine (`ENCRYPTION_PRIVATE_KEY_DIR`, fichiers `<kid>.pem`) ; un ajout est refusé si elle manque. Les rotations de clés, le TLS du laboratoire et le nettoyage des opérations historiques restent dans leurs stories respectives. La définition de terminé Jira exige encore une relecture humaine.
+
+## Captures reutilisables pour le rapport
+
+[Galerie des captures, legendes et provenance](captures.md). Voir aussi le [catalogue general](../README.md). Les limites de verification de cette recette restent applicables.

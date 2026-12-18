@@ -70,3 +70,7 @@ Le premier commit `8417261` a été poussé après les suites de services, les t
 La relecture par un autre membre reste à enregistrer avant Done. Une seule user story est livrée.
 La [PR #57](https://github.com/laamri/ZeroTrustChain/pull/57) est ouverte vers develop ; la branche est poussée,
 le ticket Jira est **In Review** et le pipeline de la dernière révision est visible dans la PR.
+
+## Captures reutilisables pour le rapport
+
+[Galerie des captures, legendes et provenance](captures.md). Voir aussi le [catalogue general](../README.md). Les limites de verification de cette recette restent applicables.
