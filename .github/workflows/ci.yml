@@ -15,6 +15,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  multihost:
+    name: Multi-host profiles and refusal cases (US-049)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest tests.test_multihost -v
+
   user-guide:
     name: Illustrated user guide rehearsal (US-056)
     runs-on: ubuntu-latest

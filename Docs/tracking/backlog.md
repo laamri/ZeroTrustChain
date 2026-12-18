@@ -1,5 +1,9 @@
 # Suivi du backlog ZeroTrustChain
 
+Lot US-049 / US-055 / US-060 : [PR #66](https://github.com/laamri/ZeroTrustChain/pull/66), branche `SCRUM-47-us049-us055-us060-delivery`.
+Profils multi-hôtes testés localement, [guide opérateur](../deployment-guide.md), [matrice préparatoire](../acceptance/README.md).
+En cours : accès aux hôtes, cahier des charges de référence et relectures indépendantes manquants. Aucun passage à Done ; US-053/054 et livraison finale restent dépendantes des validations réelles.
+
 [US-056 / SCRUM-68 — guide utilisateurs et administrateurs](https://zerotrustchain.atlassian.net/browse/SCRUM-68) :
 branche `SCRUM-68-us-056-user-guide`, [PR #64 vers develop](https://github.com/laamri/ZeroTrustChain/pull/64), [guide et atelier A → B](../user-guide/README.md),
 [preuves et limites](../evidence/US-056/README.md). Une seule story traitée ; relecture indépendante et

@@ -1,0 +1,10 @@
+test_each_profile_only_mounts_own_organization (tests.test_multihost.InventoryTests.test_each_profile_only_mounts_own_organization) ... ok
+test_genesis_mismatch_writes_nothing (tests.test_multihost.InventoryTests.test_genesis_mismatch_writes_nothing) ... ok
+test_network_observation_accepts_only_matching_chain_peers_and_validators (tests.test_multihost.InventoryTests.test_network_observation_accepts_only_matching_chain_peers_and_validators) ... ok
+test_rejects_missing_address_private_fields_duplicate_identity (tests.test_multihost.InventoryTests.test_rejects_missing_address_private_fields_duplicate_identity) ... ok
+test_rejects_shared_ab_host (tests.test_multihost.InventoryTests.test_rejects_shared_ab_host) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.377s
+
+OK
