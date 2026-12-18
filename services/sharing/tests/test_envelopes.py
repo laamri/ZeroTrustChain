@@ -262,7 +262,9 @@ def test_ancienne_enveloppe_reste_lisible_apres_renouvellement(sealed, verified,
 
 def test_rotation_versioned_directory_selects_new_key_without_rewriting_old_envelope(tmp_path, sealed, verified, rings, keys):
     # Exercise the real append-only directory persistence and existing wrapping code together.
-    from services.admin.app.directory.store import DirectoryStore
+    # Minimal sharing-only images omit the admin package; the repository CI runs
+    # this integration explicitly with both services present.
+    DirectoryStore = pytest.importorskip('services.admin.app.directory.store').DirectoryStore
     directory = DirectoryStore(tmp_path / 'rotation.sqlite3')
     def record(kid, name, stamp):
         public = keys[name].public_key()
