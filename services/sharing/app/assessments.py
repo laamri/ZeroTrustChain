@@ -251,6 +251,9 @@ class Assessments:
                         raise ValueError()
                 except (ValueError, AttributeError):
                     raise LedgerUnavailable() from None
+                stored = self.material.get(row["publication_id"], row["version"])
+                if not hmac.compare_digest(stored.sha256, row["justification_sha256"]):
+                    raise ProblemError("HASH_MISMATCH")
                 self.material.confirm(row["publication_id"], row["version"])
                 return self.store.update(operation, state="confirmed", failure=None, **tx)
             if state in ("reverted", "failed"):

@@ -270,3 +270,12 @@ def test_own_task_survives_page_reload_lookup(app, client, ready):
                           headers=app.state.gateway.headers("reader", "sharing"))
     assert response.status_code == 200 and response.json()["operation_id"] == task["operation_id"]
     assert "justification" not in response.json()
+
+
+def test_local_packet_corrupted_before_receipt_never_becomes_confirmed_task(app, client, ready):
+    task = send(app, client).json()
+    (ready.material.packets / PUB / '1' / 'packet.cti1').write_bytes(b'corrupt')
+    app.state.publisher.ledger.confirm(task['operation_id'])
+    observed = read(app, client, task['operation_id']).json()
+    assert observed['state'] == 'submitted' and observed['failure'] == 'RESULT_PENDING'
+    assert read(app, client, task['operation_id'], '/justification').status_code == 404

@@ -10,6 +10,14 @@ Statut : **proposé** (ADR-001). Vecteurs : `vectors/packet-v1.json`. Référenc
 
 ## 2. Chiffrement du contenu
 
+US-044 réutilise ce format et ces primitives pour les justifications d'évaluation, dans un magasin séparé.
+Le profil `cti-share/assessment-plaintext/v1` est validé par `assessment-plaintext.schema.json` et doit être
+explicitement choisi à la préparation et à l'ouverture. L'ouverture normale d'un paquet de renseignement
+continue d'exiger `plaintext.schema.json` : aucun profil n'est autodétecté. Le contexte de justification est
+la publication évaluée, sa version et l'organisation évaluatrice (`producer_org_id` du paquet de justification).
+Le producteur original, le verdict et la confiance sont aussi liés au contenu authentifié. Le hash enregistré
+dans AssessmentRegistry porte sur le fichier CTI1 chiffré complet. L'audience v1 est évaluateur + producteur original.
+
 | Paramètre | Valeur |
 |---|---|
 | Algorithme | AES-256-GCM (`A256GCM`) |
