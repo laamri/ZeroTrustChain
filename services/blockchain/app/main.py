@@ -30,6 +30,7 @@ HEALTH_PATH = "/internal/chain/health"
 TX_PATH = "/internal/chain/transactions"
 PROOF_PATH = "/api/v1/chain/proofs/{publication_id}/versions/{version}"
 HISTORY_PATH = "/api/v1/chain/proofs/{publication_id}/history"
+ASSESSMENTS_PATH = PROOF_PATH + "/assessments"
 TIMELINE_PATH = "/api/v1/chain/proofs/{publication_id}/timeline"
 ORG_STATUS_PATH = "/api/v1/chain/organizations/{org_id}"
 INDEX_PATH = "/internal/chain/index/publications"
@@ -126,6 +127,13 @@ def create_app() -> FastAPI:
         current_principal(request)
         _bytes32(publication_id, "/publication_id")
         return RegistryReader(require_ledger()).history(publication_id)
+
+    @app.get(ASSESSMENTS_PATH)
+    def get_version_assessments(publication_id: str, version: str, request: Request):
+        current_principal(request)
+        if not re.fullmatch(r"[1-9][0-9]{0,4}", version) or int(version) > 65535:
+            raise ProblemError("VALIDATION_FAILED", "Version : entier de 1 à 65535.")
+        return RegistryReader(require_ledger()).assessments(publication_id, int(version))
 
     # US-041 : chronologie filtrée selon les droits courants de l'organisation appelante (jeton, jamais la requête).
     @app.get(TIMELINE_PATH)

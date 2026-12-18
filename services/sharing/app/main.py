@@ -19,6 +19,7 @@ from ztc_auth.service_tokens import Principal
 
 from app import schemas
 from app import assessments as assessment_api
+from app.assessment_view import AssessmentView, BASE as ASSESSMENT_VIEW_PATH
 from app.config import SERVICE_NAME, load_settings
 from app.cti_client import CtiClient, sharing_caller_issuer
 from app.directory import DirectoryRefused, DirectoryUnavailable, RecipientRejected, directory_from_env
@@ -138,6 +139,9 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
     app.state.assessments = assessment_api.Assessments(settings.data_dir, org_id=settings.org_id,
         chain=_Late(app, "chain"), directory=_Late(app, "directory"), receiver=_Late(app, "receiver"),
         ledger=lambda: app.state.publisher.ledger)
+    app.state.assessment_view = AssessmentView(org_id=settings.org_id, chain=_Late(app, "chain"),
+        directory=_Late(app, "directory"), client=app.state.receiver.client,
+        keyring=lambda: app.state.receiver.keyring(), own=_Late(app, "assessments"))
     app.state.recipient_access = RecipientAccess(
         store=AccessStore(settings.data_dir), packets_store=app.state.packet_store,
         chain=_Late(app, "chain"), directory=_Late(app, "directory"),
@@ -538,6 +542,20 @@ def create_app(*, cti=None, directory=None, directory_transport=None, ledger=Non
         return app.state.receiver.comparison(import_id)
 
     # ------------------------------------------------------------ évaluations protégées (US-044)
+    @app.get(ASSESSMENT_VIEW_PATH)
+    def list_version_assessments(publication_id: str, version: str, response: Response,
+                                 principal: Principal = Depends(current_principal)):
+        own_org(principal)
+        response.headers["Cache-Control"] = "no-store"
+        return app.state.assessment_view.listing(publication_id, version)
+
+    @app.get(ASSESSMENT_VIEW_PATH + "/{assessor_org_id}/justification")
+    def open_partner_justification(publication_id: str, version: str, assessor_org_id: str, response: Response,
+                                   principal: Principal = Depends(current_principal)):
+        own_org(principal)
+        response.headers["Cache-Control"] = "no-store"
+        return app.state.assessment_view.open(publication_id, version, assessor_org_id)
+
     @app.get(assessment_api.BASE)
     def get_own_assessment(publication_id: str, version: str, response: Response,
                            principal: Principal = Depends(current_principal)) -> dict:

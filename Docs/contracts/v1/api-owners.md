@@ -49,6 +49,7 @@ Routes de santé : `GET /internal/{gateway,cti,sharing,chain}/health` renvoient 
 | `GET /api/v1/directory/organizations/{org_id}` | **admin** | admin.openapi.yaml | org:member | coordinateur |
 | `GET /api/v1/chain/proofs/{publication_id}/versions/{version}` | **blockchain** | blockchain.openapi.yaml | reader, contributor, org_admin, service:sharing | navigateur via passerelle |
 | `GET /api/v1/chain/proofs/{publication_id}/history` | **blockchain** | blockchain.openapi.yaml | reader, contributor, org_admin, service:sharing | navigateur et service de partage |
+| `GET /api/v1/chain/proofs/{publication_id}/versions/{version}/assessments` | **blockchain** | blockchain.openapi.yaml | reader, contributor, org_admin, service:sharing | navigateur et service de partage |
 | `GET /api/v1/chain/proofs/{publication_id}/timeline` | **blockchain** | blockchain.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `GET /api/v1/chain/organizations/{org_id}` | **blockchain** | blockchain.openapi.yaml | reader, contributor, org_admin, service:* | navigateur via passerelle |
 | `GET /api/v1/chain/network` | **blockchain** | blockchain.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle (US-062) |
@@ -100,6 +101,8 @@ Routes de santé : `GET /internal/{gateway,cti,sharing,chain}/health` renvoient 
 | `GET /api/v1/sharing/receptions/{import_id}/comparison` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `POST /api/v1/sharing/receptions/{import_id}/import` | **sharing** | sharing.openapi.yaml | contributor, org_admin | navigateur via passerelle |
 | `POST /api/v1/sharing/assessments` | **sharing** | sharing.openapi.yaml | contributor, org_admin | navigateur via passerelle |
+| `GET /api/v1/sharing/publications/{publication_id}/versions/{version}/assessments` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
+| `GET /api/v1/sharing/publications/{publication_id}/versions/{version}/assessments/{assessor_org_id}/justification` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `GET /api/v1/sharing/assessments` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `GET /api/v1/sharing/assessments/{operation_id}` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |
 | `GET /api/v1/sharing/assessments/{operation_id}/justification` | **sharing** | sharing.openapi.yaml | reader, contributor, org_admin | navigateur via passerelle |

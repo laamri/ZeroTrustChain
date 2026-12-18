@@ -165,22 +165,36 @@ class RegistryReader:
         """
         if "AssessmentRegistry" not in ((self.ledger.manifest or {}).get("contracts") or {}):
             return []
-        contract = self._registry("AssessmentRegistry")
         items = []
         for version in range(1, latest + 1):
-            rows = self._call(contract.functions.assessmentsOf(pub, version))
-            try:
-                for org, _account, verdict, confidence, justification, recorded_at in rows:
-                    if int(verdict) not in VERDICT_NAMES or not 0 <= int(confidence) <= 100:
-                        raise ValueError("verdict")
-                    items.append({
-                        "publication_id": "0x" + pub.hex(), "version": version, "assessor_org_id": _hex32(org),
-                        "verdict": VERDICT_NAMES[int(verdict)], "confidence": int(confidence),
-                        "justification_sha256": _hex32(justification), "created_at": _timestamp(recorded_at),
-                    })
-            except (TypeError, ValueError):
-                raise ProblemError("CHAIN_UNREACHABLE", "Réponse du registre incohérente.") from None
+            items.extend(self._assessment_version(pub, version))
         return items
+
+    def _assessment_version(self, pub: bytes, version: int) -> list[dict]:
+        contract = self._registry("AssessmentRegistry")
+        rows = self._call(contract.functions.assessmentsOf(pub, version))
+        try:
+            if not isinstance(rows, (tuple, list)) or len(rows) > 33:
+                raise ValueError("bounds")
+            items, seen = [], set()
+            for org, _account, verdict, confidence, justification, recorded_at in rows:
+                org_id = _hex32(org)
+                if int(verdict) not in VERDICT_NAMES or not 0 <= int(confidence) <= 100 or org_id in seen:
+                    raise ValueError("assessment")
+                seen.add(org_id)
+                items.append({"publication_id": "0x" + pub.hex(), "version": version, "assessor_org_id": org_id,
+                              "verdict": VERDICT_NAMES[int(verdict)], "confidence": int(confidence),
+                              "justification_sha256": _hex32(justification), "created_at": _timestamp(recorded_at)})
+            return items
+        except (TypeError, ValueError, OverflowError, OSError):
+            raise ProblemError("CHAIN_UNREACHABLE", "Réponse du registre incohérente.") from None
+
+    def assessments(self, publication_id: str, version: int) -> dict:
+        """US-045: bounded confirmed opinions for exactly one existing version, independent of the index."""
+        pub, number = _bytes32(publication_id, "/publication_id"), _version(version)
+        self.proof(publication_id, number)  # unknown version is never presented as an empty list
+        return {"publication_id": publication_id, "version": number,
+                "assessments": self._assessment_version(pub, number)}
 
     # ------------------------------------------------------------------ organisations
     def org_status(self, org_id: str) -> dict:

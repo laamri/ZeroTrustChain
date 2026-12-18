@@ -194,6 +194,18 @@
       ]
     },
     {
+      "operation_id": "getVersionAssessments",
+      "service": "blockchain",
+      "method": "GET",
+      "path": "/api/v1/chain/proofs/{publication_id}/versions/{version}/assessments",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin",
+        "service:sharing"
+      ]
+    },
+    {
       "operation_id": "chainHealth",
       "service": "blockchain",
       "method": "GET",
@@ -642,6 +654,28 @@
       "method": "GET",
       "path": "/api/v1/sharing/operations/traces/{trace_id}",
       "roles": [
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "listVersionAssessments",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/publications/{publication_id}/versions/{version}/assessments",
+      "roles": [
+        "reader",
+        "contributor",
+        "org_admin"
+      ]
+    },
+    {
+      "operation_id": "getPartnerAssessmentJustification",
+      "service": "sharing",
+      "method": "GET",
+      "path": "/api/v1/sharing/publications/{publication_id}/versions/{version}/assessments/{assessor_org_id}/justification",
+      "roles": [
+        "reader",
+        "contributor",
         "org_admin"
       ]
     },

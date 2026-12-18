@@ -48,6 +48,40 @@ components:
           type: string
           maxLength: 200
 paths:
+  /api/v1/chain/proofs/{publication_id}/versions/{version}/assessments:
+    get:
+      operationId: getVersionAssessments
+      summary: Avis confirmés d'une version, lus directement dans AssessmentRegistry (US-045)
+      description: Lecture bornée à 33 avis au plus, indépendante de l'index ; aucune transaction pending ni justification en clair.
+      x-roles: [reader, contributor, org_admin, service:sharing]
+      parameters:
+      - {name: publication_id, in: path, required: true, schema: {$ref: ../schemas/common.schema.json#/$defs/PublicationId}}
+      - {name: version, in: path, required: true, schema: {$ref: ../schemas/common.schema.json#/$defs/Version}}
+      responses:
+        '200':
+          description: Avis attribués du registre, sans score de vérité
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [publication_id, version, assessments]
+                properties:
+                  publication_id: {$ref: ../schemas/common.schema.json#/$defs/PublicationId}
+                  version: {$ref: ../schemas/common.schema.json#/$defs/Version}
+                  assessments:
+                    type: array
+                    maxItems: 33
+                    items: {$ref: ../schemas/assessment.schema.json}
+        '401': {$ref: '#/paths/~1api~1v1~1chain~1proofs~1{publication_id}~1versions~1{version}/get/responses/401'}
+        '403': {$ref: '#/paths/~1api~1v1~1chain~1proofs~1{publication_id}~1versions~1{version}/get/responses/403'}
+        '404': {$ref: '#/paths/~1api~1v1~1chain~1proofs~1{publication_id}~1versions~1{version}/get/responses/404'}
+        '422':
+          description: Référence de version invalide
+          content:
+            application/problem+json:
+              schema: {$ref: ../schemas/error.schema.json}
+        '503': {$ref: '#/paths/~1api~1v1~1chain~1proofs~1{publication_id}~1versions~1{version}/get/responses/503'}
   /api/v1/chain/operations/status:
     get:
       operationId: getChainOperations
